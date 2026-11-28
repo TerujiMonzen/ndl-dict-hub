@@ -351,8 +351,80 @@ function searchDictionary(dictData, rawQuery) {
       readingCandidates: [],
       readingSource: '',
       validationMsg: '',
+      isLoadingKuromoji: false,
+      kuromojiTokenizer: null,
+      kuromojiPromise: null,
       history: []
     };
+
+    function loadKuromojiTokenizer() {
+      if (state.kuromojiTokenizer) return Promise.resolve(state.kuromojiTokenizer);
+      if (state.kuromojiPromise) return state.kuromojiPromise;
+
+      state.kuromojiPromise = new Promise((resolve, reject) => {
+        // Patch XMLHttpRequest.open for kuromoji.js path.join() https:/ bug on CDN URLs
+        if (!window.__KUROMOJI_XHR_PATCHED__) {
+          window.__KUROMOJI_XHR_PATCHED__ = true;
+          const origOpen = XMLHttpRequest.prototype.open;
+          XMLHttpRequest.prototype.open = function (method, url) {
+            if (typeof url === 'string' && /^https?:\/[^\/]/.test(url)) {
+              arguments[1] = url.replace(/^(https?:)\//, '$1//');
+            }
+            return origOpen.apply(this, arguments);
+          };
+        }
+
+        const buildTokenizer = () => {
+          if (!window.kuromoji) {
+            reject(new Error('kuromoji not loaded'));
+            return;
+          }
+          window.kuromoji.builder({
+            dicPath: 'https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/'
+          }).build((err, tokenizer) => {
+            if (err || !tokenizer) {
+              state.kuromojiPromise = null;
+              reject(err || new Error('kuromoji build failed'));
+              return;
+            }
+            state.kuromojiTokenizer = tokenizer;
+            resolve(tokenizer);
+          });
+        };
+
+        if (window.kuromoji) {
+          buildTokenizer();
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js';
+        script.async = true;
+        script.onload = buildTokenizer;
+        script.onerror = () => {
+          state.kuromojiPromise = null;
+          reject(new Error('kuromoji script load failed'));
+        };
+        document.head.appendChild(script);
+      });
+      return state.kuromojiPromise;
+    }
+
+    async function analyzeWithKuromoji(text) {
+      const tokenizer = await loadKuromojiTokenizer();
+      const tokens = tokenizer.tokenize(text);
+      if (!tokens || !tokens.length) return '';
+      let reading = '';
+      for (const t of tokens) {
+        if (t.reading && t.reading !== '*') {
+          reading += toHiragana(t.reading);
+        } else if (t.surface_form && /^[ぁ-んァ-ヶーｰ]+$/.test(t.surface_form)) {
+          reading += toHiragana(t.surface_form);
+        } else {
+          return '';
+        }
+      }
+      return reading;
+    }
 
     function escapeHtml(s) {
       return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -468,8 +540,29 @@ function searchDictionary(dictData, rawQuery) {
             state.readingSource = source;
             state.resolvedQuery = (preferredReading && candidates.includes(preferredReading)) ? preferredReading : candidates[0];
           } else {
+            // (3) On-demand kuromoji.js (IPA dictionary) fallback from CDN
+            state.isLoadingKuromoji = true;
             state.resolvedQuery = '';
-            state.validationMsg = `「${raw}」の読みを自動判別できませんでした。ひらがな・カタカナで入力してください（キーボードでかな変換して入力すると自動で読みを取得できます）。`;
+            renderFeedback();
+            if (window.lucide) window.lucide.createIcons();
+            try {
+              const kReading = await analyzeWithKuromoji(raw);
+              if (state.query.trim() !== raw) return; // User typed something else while loading
+              state.isLoadingKuromoji = false;
+              if (kReading) {
+                state.readingCandidates = [kReading];
+                state.readingSource = '形態素解析辞書';
+                state.resolvedQuery = kReading;
+              } else {
+                state.resolvedQuery = '';
+                state.validationMsg = `「${raw}」の読みを自動判別できませんでした。ひらがな・カタカナで入力してください（キーボードでかな変換して入力すると自動で読みを取得できます）。`;
+              }
+            } catch (e) {
+              if (state.query.trim() !== raw) return;
+              state.isLoadingKuromoji = false;
+              state.resolvedQuery = '';
+              state.validationMsg = `「${raw}」の読みを自動判別できませんでした。ひらがな・カタカナで入力してください。`;
+            }
           }
         }
       } else {
@@ -490,6 +583,12 @@ function searchDictionary(dictData, rawQuery) {
       if (!raw) {
         box.className = 'hidden';
         box.innerHTML = '';
+        return;
+      }
+
+      if (state.isLoadingKuromoji) {
+        box.className = 'p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 flex items-center gap-2';
+        box.innerHTML = `<span class="inline-block w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span><span>「${escapeHtml(raw)}」の読みを解析しています（初回のみ辞書読み込みに数秒かかります）…</span>`;
         return;
       }
 
