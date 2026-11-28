@@ -351,6 +351,7 @@ function searchDictionary(dictData, rawQuery) {
       isLoadingKuromoji: false,
       kuromojiTokenizer: null,
       kuromojiPromise: null,
+      autoHistoryTimer: null,
       history: []
     };
 
@@ -445,8 +446,28 @@ function searchDictionary(dictData, rawQuery) {
     function saveHistory(q) {
       const clean = q.trim();
       if (!clean) return;
+      if (state.autoHistoryTimer) {
+        clearTimeout(state.autoHistoryTimer);
+        state.autoHistoryTimer = null;
+      }
       state.history = [clean, ...state.history.filter(x => x !== clean)].slice(0, 20);
       try { localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history)); } catch (e) {}
+    }
+
+    function scheduleAutoHistory(q) {
+      if (state.autoHistoryTimer) {
+        clearTimeout(state.autoHistoryTimer);
+        state.autoHistoryTimer = null;
+      }
+      const clean = String(q || '').trim();
+      if (!clean) return;
+      state.autoHistoryTimer = setTimeout(() => {
+        state.autoHistoryTimer = null;
+        if (state.query.trim() === clean && state.resolvedQuery.trim()) {
+          saveHistory(clean);
+          renderHistory();
+        }
+      }, 1000);
     }
 
     function getAvailableScripts() {
@@ -821,6 +842,12 @@ function searchDictionary(dictData, rawQuery) {
       grid.innerHTML = cards.length
         ? cards.join('')
         : '<div class="col-span-full bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">該当する辞典がありません（入力文字種やカテゴリ設定を確認してください）。</div>';
+      if (cards.length > 0 && state.query.trim()) {
+        scheduleAutoHistory(state.query);
+      } else if (state.autoHistoryTimer) {
+        clearTimeout(state.autoHistoryTimer);
+        state.autoHistoryTimer = null;
+      }
     }
 
     function renderDirectory() {
