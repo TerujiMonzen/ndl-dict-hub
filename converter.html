@@ -36,6 +36,7 @@
           <label class="block text-xs font-semibold text-stone-600 mb-1">文字種・並び順ルール</label>
           <select id="cvRule" class="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg bg-white">
             <option value="kana_reikai">あいうえお（例解国語辞典・表音式／小字先）</option>
+            <option value="kana_modern_seidaku">あいうえお（現代・小字先／清濁半濁順）</option>
             <option value="kana_modern">あいうえお（現代・清濁同視）</option>
             <option value="kana_seidaku">あいうえお（古い辞典・清濁区別）</option>
             <option value="kana_old">あいうえお（旧仮名・ゐゑ保持）</option>
@@ -168,8 +169,8 @@ function makeSortKey(raw, rule) {
     return String(raw).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
   }
   let hira = expandChoon(toHiragana(raw));
-  if (rule === 'kana_reikai') {
-    hira = normalizeReikaiOu(hira);
+  if (rule === 'kana_reikai' || rule === 'kana_modern_seidaku') {
+    if (rule === 'kana_reikai') hira = normalizeReikaiOu(hira);
     let pri = '';
     let sec = '';
     for (const ch of hira) {

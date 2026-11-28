@@ -65,9 +65,26 @@
 
     <!-- Search Results -->
     <section id="resultsSection" class="space-y-3">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
         <h2 id="resultsHeading" class="text-sm font-bold text-slate-900">検索結果</h2>
-        <span id="resultsCount" class="text-xs text-stone-500"></span>
+        <div class="flex items-center gap-2.5">
+          <button id="toggleOrderBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg transition">
+            <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i> 表示順を変更
+          </button>
+          <span id="resultsCount" class="text-xs text-stone-500"></span>
+        </div>
+      </div>
+      <div id="orderPanel" class="hidden bg-white rounded-2xl border border-stone-200 shadow-sm p-3.5 sm:p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="list-ordered" class="w-3.5 h-3.5 text-stone-500"></i> 辞典の表示順（自動保存）
+          </span>
+          <div class="flex items-center gap-2.5">
+            <button id="resetOrderBtn" type="button" class="text-xs text-stone-500 hover:text-slate-900 underline">初期順に戻す</button>
+            <button id="closeOrderBtn" type="button" class="px-2.5 py-1 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800">完了</button>
+          </div>
+        </div>
+        <div id="orderList" class="space-y-1.5"></div>
       </div>
       <div id="resultsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
@@ -194,8 +211,8 @@ function makeSortKey(raw, rule) {
     return String(raw).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
   }
   let hira = expandChoon(toHiragana(raw));
-  if (rule === 'kana_reikai') {
-    hira = normalizeReikaiOu(hira);
+  if (rule === 'kana_reikai' || rule === 'kana_modern_seidaku') {
+    if (rule === 'kana_reikai') hira = normalizeReikaiOu(hira);
     let pri = '';
     let sec = '';
     for (const ch of hira) {
@@ -333,6 +350,7 @@ function searchDictionary(dictData, rawQuery) {
 
 
     const HISTORY_KEY = 'ndl_dict_hub_history_v1';
+    const ORDER_KEY = 'ndl_dict_hub_order_v1';
     const state = {
       catalog: null,
       loadedData: {},
@@ -352,7 +370,9 @@ function searchDictionary(dictData, rawQuery) {
       kuromojiTokenizer: null,
       kuromojiPromise: null,
       autoHistoryTimer: null,
-      history: []
+      history: [],
+      dictOrder: [],
+      isOrderOpen: false
     };
 
     function loadKuromojiTokenizer() {
@@ -480,6 +500,97 @@ function searchDictionary(dictData, rawQuery) {
           renderHistory();
         }
       }, 3000);
+    }
+
+    function mergeDictOrder(catalogDicts, savedOrder) {
+      const catalogIds = (catalogDicts || []).map(d => d.id);
+      const validSet = new Set(catalogIds);
+      const merged = [];
+      (Array.isArray(savedOrder) ? savedOrder : []).forEach(id => {
+        if (validSet.has(id) && !merged.includes(id)) merged.push(id);
+      });
+      catalogIds.forEach(id => {
+        if (!merged.includes(id)) merged.push(id);
+      });
+      return merged;
+    }
+
+    function loadDictOrder() {
+      const dicts = (state.catalog && state.catalog.dictionaries) || [];
+      let saved = [];
+      try {
+        const raw = localStorage.getItem(ORDER_KEY);
+        if (raw) saved = JSON.parse(raw) || [];
+      } catch (e) {}
+      state.dictOrder = mergeDictOrder(dicts, saved);
+    }
+
+    function saveDictOrder() {
+      try {
+        localStorage.setItem(ORDER_KEY, JSON.stringify(state.dictOrder));
+      } catch (e) {}
+    }
+
+    function getOrderedDictionaries() {
+      const dicts = (state.catalog && state.catalog.dictionaries) || [];
+      if (!state.dictOrder.length) return dicts;
+      const byId = new Map(dicts.map(d => [d.id, d]));
+      const ordered = [];
+      state.dictOrder.forEach(id => {
+        if (byId.has(id)) {
+          ordered.push(byId.get(id));
+          byId.delete(id);
+        }
+      });
+      byId.forEach(d => ordered.push(d));
+      return ordered;
+    }
+
+    function moveDictInVisibleOrder(dictId, delta) {
+      const visibleIds = getTargetDictionaries().map(d => d.id);
+      const vIdx = visibleIds.indexOf(dictId);
+      const targetVIdx = vIdx + delta;
+      if (vIdx < 0 || targetVIdx < 0 || targetVIdx >= visibleIds.length) return;
+      const swapId = visibleIds[targetVIdx];
+      const idxA = state.dictOrder.indexOf(dictId);
+      const idxB = state.dictOrder.indexOf(swapId);
+      if (idxA < 0 || idxB < 0) return;
+      const next = [...state.dictOrder];
+      next[idxA] = swapId;
+      next[idxB] = dictId;
+      state.dictOrder = next;
+      saveDictOrder();
+      renderOrderPanel();
+      renderResults();
+      renderDirectory();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function reorderVisibleDicts(fromId, toId) {
+      if (!fromId || !toId || fromId === toId) return;
+      const idxFrom = state.dictOrder.indexOf(fromId);
+      const idxTo = state.dictOrder.indexOf(toId);
+      if (idxFrom < 0 || idxTo < 0) return;
+      const next = [...state.dictOrder];
+      next.splice(idxFrom, 1);
+      next.splice(idxTo, 0, fromId);
+      state.dictOrder = next;
+      saveDictOrder();
+      renderOrderPanel();
+      renderResults();
+      renderDirectory();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function resetDictOrder() {
+      const dicts = (state.catalog && state.catalog.dictionaries) || [];
+      state.dictOrder = dicts.map(d => d.id);
+      try { localStorage.removeItem(ORDER_KEY); } catch (e) {}
+      renderOrderPanel();
+      renderResults();
+      renderDirectory();
+      if (window.lucide) window.lucide.createIcons();
+      showToast('表示順を初期状態に戻しました');
     }
 
     function getAvailableScripts() {
@@ -697,11 +808,12 @@ function searchDictionary(dictData, rawQuery) {
         return;
       }
       loadHistory();
+      loadDictOrder();
       renderAll();
     }
 
     function getTargetDictionaries() {
-      const dicts = (state.catalog && state.catalog.dictionaries) || [];
+      const dicts = getOrderedDictionaries();
       if (state.singleBookId) {
         return dicts.filter(d => d.id === state.singleBookId);
       }
@@ -792,11 +904,64 @@ function searchDictionary(dictData, rawQuery) {
       }).join('');
     }
 
+    function renderOrderPanel() {
+      const btn = document.getElementById('toggleOrderBtn');
+      const panel = document.getElementById('orderPanel');
+      const listEl = document.getElementById('orderList');
+      if (!btn || !panel || !listEl) return;
+
+      const targets = getTargetDictionaries();
+      if (state.singleBookId || targets.length <= 1) {
+        btn.classList.add('hidden');
+        panel.classList.add('hidden');
+        state.isOrderOpen = false;
+        return;
+      }
+
+      btn.classList.remove('hidden');
+      btn.className = state.isOrderOpen
+        ? 'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-slate-900 border border-slate-900 text-white rounded-lg transition'
+        : 'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg transition';
+
+      if (!state.isOrderOpen) {
+        panel.classList.add('hidden');
+        return;
+      }
+
+      panel.classList.remove('hidden');
+      listEl.innerHTML = targets.map((meta, idx) => {
+        const badge = meta.script === 'kana'
+          ? '<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold shrink-0">あいうえお</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-semibold shrink-0">ABC</span>';
+        const isFirst = idx === 0;
+        const isLast = idx === targets.length - 1;
+        return `
+          <div draggable="true" data-order-id="${escapeHtml(meta.id)}" class="order-row flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stone-50 border border-stone-200/80 cursor-grab active:cursor-grabbing">
+            <div class="flex items-center gap-2 min-w-0">
+              <i data-lucide="grip-vertical" class="w-3.5 h-3.5 text-stone-400 shrink-0 hidden sm:inline"></i>
+              <span class="w-5 text-center text-xs font-mono font-bold text-stone-400 shrink-0">${idx + 1}</span>
+              ${badge}
+              <span class="text-xs sm:text-sm font-semibold text-slate-900 truncate">${escapeHtml(meta.title)}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-move-up="${escapeHtml(meta.id)}" ${isFirst ? 'disabled' : ''} aria-label="上へ" class="p-1.5 rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-30 disabled:pointer-events-none">
+                <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-move-down="${escapeHtml(meta.id)}" ${isLast ? 'disabled' : ''} aria-label="下へ" class="p-1.5 rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-30 disabled:pointer-events-none">
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function renderResults() {
       const grid = document.getElementById('resultsGrid');
       const countEl = document.getElementById('resultsCount');
       const q = state.resolvedQuery.trim();
       const targets = getTargetDictionaries();
+      renderOrderPanel();
 
       if (!state.query.trim()) {
         countEl.textContent = `対象辞典：${targets.length}冊`;
@@ -863,7 +1028,7 @@ function searchDictionary(dictData, rawQuery) {
     }
 
     function renderDirectory() {
-      const dicts = (state.catalog && state.catalog.dictionaries) || [];
+      const dicts = getOrderedDictionaries();
       document.getElementById('dictTotalBadge').textContent = `全${dicts.length}冊`;
       document.getElementById('directoryList').innerHTML = dicts.map(d => `
         <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1032,6 +1197,64 @@ function searchDictionary(dictData, rawQuery) {
     };
     document.getElementById('homeBtn').addEventListener('click', goHome);
     document.getElementById('backToAllBtn').addEventListener('click', goHome);
+
+    document.getElementById('toggleOrderBtn').addEventListener('click', () => {
+      state.isOrderOpen = !state.isOrderOpen;
+      renderOrderPanel();
+      if (window.lucide) window.lucide.createIcons();
+    });
+
+    document.getElementById('closeOrderBtn').addEventListener('click', () => {
+      state.isOrderOpen = false;
+      renderOrderPanel();
+      if (window.lucide) window.lucide.createIcons();
+    });
+
+    document.getElementById('resetOrderBtn').addEventListener('click', () => {
+      resetDictOrder();
+    });
+
+    const orderListEl = document.getElementById('orderList');
+    orderListEl.addEventListener('click', (e) => {
+      const upBtn = e.target.closest('button[data-move-up]');
+      if (upBtn) {
+        moveDictInVisibleOrder(upBtn.dataset.moveUp, -1);
+        return;
+      }
+      const downBtn = e.target.closest('button[data-move-down]');
+      if (downBtn) {
+        moveDictInVisibleOrder(downBtn.dataset.moveDown, 1);
+      }
+    });
+
+    let dragSourceId = null;
+    orderListEl.addEventListener('dragstart', (e) => {
+      const row = e.target.closest('.order-row');
+      if (!row) return;
+      dragSourceId = row.dataset.orderId;
+      row.classList.add('opacity-50');
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+    });
+    orderListEl.addEventListener('dragend', (e) => {
+      const row = e.target.closest('.order-row');
+      if (row) row.classList.remove('opacity-50');
+      dragSourceId = null;
+    });
+    orderListEl.addEventListener('dragover', (e) => {
+      const row = e.target.closest('.order-row');
+      if (!row || !dragSourceId) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    });
+    orderListEl.addEventListener('drop', (e) => {
+      const row = e.target.closest('.order-row');
+      if (!row || !dragSourceId) return;
+      e.preventDefault();
+      const targetId = row.dataset.orderId;
+      const srcId = dragSourceId;
+      dragSourceId = null;
+      reorderVisibleDicts(srcId, targetId);
+    });
 
     initData();
   })();

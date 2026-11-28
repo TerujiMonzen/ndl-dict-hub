@@ -29,6 +29,20 @@
       "volumesCount": 1,
       "dataFile": "data/iwanami_eiwa.json",
       "note": ""
+    },
+    {
+      "id": "shinkokugo",
+      "title": "新国語辞典",
+      "author": "石井庄司・小西甚一 編",
+      "publisher": "大修館書店",
+      "year": "1963",
+      "category": "国語・ことば",
+      "script": "kana",
+      "sortRule": "kana_modern_seidaku",
+      "access": "個人送信サービス限定",
+      "volumesCount": 1,
+      "dataFile": "data/shinkokugo.json",
+      "note": ""
     }
   ]
 }
