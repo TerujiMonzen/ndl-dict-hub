@@ -103,7 +103,7 @@
         <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
           <i data-lucide="history" class="w-4 h-4 text-stone-500"></i> 検索履歴
         </h2>
-        <button id="clearHistoryBtn" type="button" class="text-xs text-stone-500 hover:text-red-600">消去</button>
+        <button id="clearHistoryBtn" type="button" class="text-xs text-stone-500 hover:text-red-600">すべて消去</button>
       </div>
       <div id="historyList" class="flex flex-wrap gap-2"></div>
     </section>
@@ -454,6 +454,18 @@ function searchDictionary(dictData, rawQuery) {
       try { localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history)); } catch (e) {}
     }
 
+    function removeHistoryItem(q) {
+      state.history = state.history.filter(x => x !== q);
+      try {
+        if (state.history.length) {
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history));
+        } else {
+          localStorage.removeItem(HISTORY_KEY);
+        }
+      } catch (e) {}
+      renderHistory();
+    }
+
     function scheduleAutoHistory(q) {
       if (state.autoHistoryTimer) {
         clearTimeout(state.autoHistoryTimer);
@@ -467,7 +479,7 @@ function searchDictionary(dictData, rawQuery) {
           saveHistory(clean);
           renderHistory();
         }
-      }, 1000);
+      }, 3000);
     }
 
     function getAvailableScripts() {
@@ -873,9 +885,12 @@ function searchDictionary(dictData, rawQuery) {
         box.innerHTML = '<span class="text-xs text-stone-400">履歴はまだありません。</span>';
         return;
       }
-      box.innerHTML = state.history.map(q =>
-        `<button type="button" data-hist="${escapeHtml(q)}" class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-medium text-stone-700">${escapeHtml(q)}</button>`
-      ).join('');
+      box.innerHTML = state.history.map(q => `
+        <span class="inline-flex items-center rounded-lg bg-stone-100 hover:bg-stone-200/80 text-xs font-medium text-stone-700 overflow-hidden transition">
+          <button type="button" data-hist="${escapeHtml(q)}" class="pl-2.5 pr-1.5 py-1 hover:text-slate-900">${escapeHtml(q)}</button>
+          <button type="button" data-del-hist="${escapeHtml(q)}" aria-label="${escapeHtml(q)} を履歴から削除" title="この履歴を削除" class="pr-2 pl-1 py-1 text-stone-400 hover:text-red-600 hover:bg-stone-200 leading-none">×</button>
+        </span>
+      `).join('');
     }
 
     function renderAll() {
@@ -986,6 +1001,11 @@ function searchDictionary(dictData, rawQuery) {
     });
 
     document.getElementById('historyList').addEventListener('click', (e) => {
+      const delBtn = e.target.closest('button[data-del-hist]');
+      if (delBtn) {
+        removeHistoryItem(delBtn.dataset.delHist);
+        return;
+      }
       const btn = e.target.closest('button[data-hist]');
       if (!btn) return;
       state.query = btn.dataset.hist;
