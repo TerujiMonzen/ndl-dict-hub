@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Excel→辞典JSON変換ツール｜NDLデジコレ検索ハブ</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>body { background-color: #FAF8F4; color: #1C2430; font-family: "Inter", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }</style>
+</head>
+<body class="min-h-screen p-4 sm:p-8">
+  <div class="max-w-4xl mx-auto space-y-6">
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold text-slate-900">Excel → 辞典JSON 変換＆順番チェックツール</h1>
+        <p class="text-xs sm:text-sm text-stone-500 mt-0.5">Excelの「A列：コマ番号、B列：見出し語」をそのままコピペすると、並び順エラーを検査して data/*.json を生成します。</p>
+      </div>
+      <a href="./index.html" class="px-3 py-2 text-xs font-semibold bg-white border border-stone-200 rounded-lg hover:bg-stone-50">検索サイトへ戻る</a>
+    </div>
+
+    <section class="bg-white rounded-2xl border border-stone-200 p-5 space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">辞典ID（半角英数・ファイル名）</label>
+          <input id="cvId" type="text" value="my_dict_01" class="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg font-mono">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-stone-600 mb-1">書名</label>
+          <input id="cvTitle" type="text" value="新しい辞典（サンプル）" class="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">NDL PID（数字）</label>
+          <input id="cvPid" type="text" value="12579848" class="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg font-mono">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">文字種・並び順ルール</label>
+          <select id="cvRule" class="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg bg-white">
+            <option value="kana_reikai">あいうえお（例解国語辞典・表音式／小字先）</option>
+            <option value="kana_modern">あいうえお（現代・清濁同視）</option>
+            <option value="kana_seidaku">あいうえお（古い辞典・清濁区別）</option>
+            <option value="kana_old">あいうえお（旧仮名・ゐゑ保持）</option>
+            <option value="latin_std">ABC（英和・外国語）</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">入力密度</label>
+          <select id="cvMode" class="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg bg-white">
+            <option value="exact">全コマ入力（完全一致）</option>
+            <option value="interpolated">間引き入力（補間あり）</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-stone-600 mb-1">Excelから貼り付け（タブ区切り or カンマ区切り：1行＝「コマ番号 見出し語」）</label>
+        <textarea id="cvInput" rows="8" class="w-full p-3 text-xs font-mono bg-stone-50 border border-stone-300 rounded-xl" placeholder="10&#9;あ&#10;11&#9;あい&#10;12&#9;あお">10&#9;あ
+11&#9;あい
+12&#9;あお
+13&#9;あか</textarea>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button id="cvConvertBtn" type="button" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl">変換＆順番チェック</button>
+        <button id="cvDownloadBtn" type="button" class="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold rounded-xl">JSONをダウンロード</button>
+      </div>
+
+      <div id="cvErrors" class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 space-y-1"></div>
+      <div id="cvSummary" class="text-xs text-stone-600"></div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-stone-700">生成された data/&lt;id&gt;.json</span>
+            <button id="cvCopyDataBtn" type="button" class="text-xs text-slate-700 underline">コピー</button>
+          </div>
+          <textarea id="cvDataOut" rows="10" readonly class="w-full p-2.5 text-[11px] font-mono bg-stone-50 border border-stone-200 rounded-lg"></textarea>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-stone-700">catalog.json 追記用スニペット</span>
+            <button id="cvCopyCatBtn" type="button" class="text-xs text-slate-700 underline">コピー</button>
+          </div>
+          <textarea id="cvCatOut" rows="10" readonly class="w-full p-2.5 text-[11px] font-mono bg-stone-50 border border-stone-200 rounded-lg"></textarea>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    
+const KANA_BASE_ORDER = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわゐゑをん';
+const KANA_SEIDAKU_ORDER = [
+  'あ','ぁ','い','ぃ','う','ぅ','ゔ','え','ぇ','お','ぉ',
+  'か','が','き','ぎ','く','ぐ','け','げ','こ','ご',
+  'さ','ざ','し','じ','す','ず','せ','ぜ','そ','ぞ',
+  'た','だ','ち','ぢ','つ','っ','づ','て','で','と','ど',
+  'な','に','ぬ','ね','の',
+  'は','ば','ぱ','ひ','び','ぴ','ふ','ぶ','ぷ','へ','べ','ぺ','ほ','ぼ','ぽ',
+  'ま','み','む','め','も',
+  'や','ゃ','ゆ','ゅ','よ','ょ',
+  'ら','り','る','れ','ろ',
+  'わ','ゎ','ゐ','ゑ','を','ん'
+].join('');
+
+const DAKUTEN_MAP = {
+  'が':'か','ぎ':'き','ぐ':'く','げ':'け','ご':'こ',
+  'ざ':'さ','じ':'し','ず':'す','ぜ':'せ','ぞ':'そ',
+  'だ':'た','ぢ':'ち','づ':'つ','で':'て','ど':'と',
+  'ば':'は','び':'ひ','ぶ':'ふ','べ':'へ','ぼ':'ほ',
+  'ぱ':'は','ぴ':'ひ','ぷ':'ふ','ぺ':'へ','ぽ':'ほ',
+  'ゔ':'う'
+};
+const HANDAKUTEN_SET = new Set(['ぱ','ぴ','ぷ','ぺ','ぽ']);
+const SMALL_KANA_MAP = {
+  'ぁ':'あ','ぃ':'い','ぅ':'う','ぇ':'え','ぉ':'お',
+  'ゃ':'や','ゅ':'ゆ','ょ':'よ','っ':'つ','ゎ':'わ'
+};
+const VOWEL_ROW = {
+  'あ':'あ','か':'あ','さ':'あ','た':'あ','な':'あ','は':'あ','ま':'あ','や':'あ','ら':'あ','わ':'あ',
+  'い':'い','き':'い','し':'い','ち':'い','に':'い','ひ':'い','み':'い','り':'い','ゐ':'い',
+  'う':'う','く':'う','す':'う','つ':'う','ぬ':'う','ふ':'う','む':'う','ゆ':'う','る':'う',
+  'え':'え','け':'え','せ':'え','て':'え','ね':'え','へ':'え','め':'え','れ':'え','ゑ':'え',
+  'お':'お','こ':'お','そ':'お','と':'お','の':'お','ほ':'お','も':'お','よ':'お','ろ':'お','を':'お'
+};
+const O_ROW_SET = new Set(['お','こ','ご','そ','ぞ','と','ど','の','ほ','ぼ','ぽ','も','よ','ょ','ろ','を','ぉ']);
+
+function toHiragana(str) {
+  return String(str || '').normalize('NFKC').replace(/[\u30A1-\u30F6]/g, (ch) =>
+    String.fromCharCode(ch.charCodeAt(0) - 0x60)
+  );
+}
+
+function expandChoon(hira) {
+  let out = '';
+  for (let i = 0; i < hira.length; i++) {
+    const ch = hira[i];
+    if (ch === 'ー' || ch === 'ｰ') {
+      if (out.length > 0) {
+        const prev = out[out.length - 1];
+        const base = SMALL_KANA_MAP[DAKUTEN_MAP[prev] || prev] || DAKUTEN_MAP[prev] || prev;
+        out += VOWEL_ROW[base] || '';
+      }
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function normalizeReikaiOu(hira) {
+  let out = '';
+  for (let i = 0; i < hira.length; i++) {
+    const ch = hira[i];
+    if (ch === 'う' && out.length > 0 && O_ROW_SET.has(out[out.length - 1])) {
+      out += 'お';
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function makeSortKey(raw, rule) {
+  if (!raw) return '';
+  if (rule === 'latin_std') {
+    return String(raw).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+  }
+  let hira = expandChoon(toHiragana(raw));
+  if (rule === 'kana_reikai') {
+    hira = normalizeReikaiOu(hira);
+    let pri = '';
+    let sec = '';
+    for (const ch of hira) {
+      const isSmall = Object.prototype.hasOwnProperty.call(SMALL_KANA_MAP, ch);
+      const isHandaku = HANDAKUTEN_SET.has(ch);
+      const isDaku = Object.prototype.hasOwnProperty.call(DAKUTEN_MAP, ch) && !isHandaku;
+      let c = DAKUTEN_MAP[ch] || ch;
+      c = SMALL_KANA_MAP[c] || c;
+      if (c === 'ゐ') c = 'い';
+      if (c === 'ゑ') c = 'え';
+      if (c === 'を') c = 'お';
+      const idx = KANA_BASE_ORDER.indexOf(c);
+      if (idx >= 0) {
+        pri += String.fromCharCode(0x40 + idx);
+        const sizeRank = isSmall ? 0 : 1;
+        const voiceRank = isHandaku ? 2 : (isDaku ? 1 : 0);
+        sec += String.fromCharCode(0x30 + sizeRank * 3 + voiceRank);
+      }
+    }
+    return pri ? (pri + '\u0001' + sec) : '';
+  }
+  if (rule === 'kana_modern') {
+    let key = '';
+    for (const ch of hira) {
+      let c = DAKUTEN_MAP[ch] || ch;
+      c = SMALL_KANA_MAP[c] || c;
+      if (c === 'ゐ') c = 'い';
+      if (c === 'ゑ') c = 'え';
+      const idx = KANA_BASE_ORDER.indexOf(c);
+      if (idx >= 0) key += String.fromCharCode(0x40 + idx);
+    }
+    return key;
+  }
+  if (rule === 'kana_seidaku' || rule === 'kana_old') {
+    let key = '';
+    for (const ch of hira) {
+      let c = ch;
+      if (rule === 'kana_seidaku') {
+        if (c === 'ゐ') c = 'い';
+        if (c === 'ゑ') c = 'え';
+      }
+      const idx = KANA_SEIDAKU_ORDER.indexOf(c);
+      if (idx >= 0) key += String.fromCharCode(0x40 + idx);
+    }
+    return key;
+  }
+  return String(raw).toLowerCase().trim();
+}
+
+function detectScript(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return 'unknown';
+  if (/^[ぁ-んァ-ヶーｰ\s・　]+$/.test(s)) return 'kana';
+  if (/^[a-zA-Z\s'\-\.]+$/.test(s)) return 'latin';
+  if (/[\u4E00-\u9FFF々]/.test(s)) return 'kanji';
+  if (/[ぁ-んァ-ヶー]/.test(s)) return 'kana';
+  if (/[a-zA-Z]/.test(s)) return 'latin';
+  return 'invalid';
+}
+
+function latinScore(norm) {
+  let score = 0;
+  const len = Math.min(norm.length, 6);
+  for (let i = 0; i < len; i++) {
+    const v = norm.charCodeAt(i) - 97;
+    if (v >= 0 && v < 26) score += v / Math.pow(26, i + 1);
+  }
+  return score;
+}
+
+function searchDictionary(dictData, rawQuery) {
+  const rule = dictData.sortRule || (dictData.script === 'latin' ? 'latin_std' : 'kana_modern');
+  const qKey = makeSortKey(rawQuery, rule);
+  if (!qKey) return null;
+
+  const flat = [];
+  (dictData.volumes || []).forEach((vol) => {
+    (vol.entries || []).forEach(([frame, headword]) => {
+      const key = makeSortKey(headword, rule);
+      if (key) {
+        flat.push({
+          pid: vol.pid,
+          volLabel: vol.label || '',
+          frame: Number(frame),
+          headword: String(headword),
+          key
+        });
+      }
+    });
+  });
+
+  if (!flat.length) return null;
+
+  let lo = 0, hi = flat.length - 1, ans = 0;
+  if (qKey < flat[0].key) {
+    ans = 0;
+  } else {
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (flat[mid].key <= qKey) {
+        ans = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+  }
+
+  const lower = flat[ans];
+  const upper = flat[ans + 1] || null;
+  let targetFrame = lower.frame;
+  let isInterpolated = false;
+  const isBeyondLast = (ans === flat.length - 1 && qKey > flat[flat.length - 1].key);
+
+  if (dictData.mode === 'interpolated' && upper && upper.pid === lower.pid && upper.frame > lower.frame + 1 && dictData.script === 'latin') {
+    const sLow = latinScore(lower.key);
+    const sHigh = latinScore(upper.key);
+    const sCur = latinScore(qKey);
+    if (sHigh > sLow) {
+      const ratio = Math.max(0, Math.min(1, (sCur - sLow) / (sHigh - sLow)));
+      targetFrame = Math.round(lower.frame + ratio * (upper.frame - lower.frame));
+      isInterpolated = true;
+    }
+  }
+
+  return {
+    pid: lower.pid,
+    volLabel: lower.volLabel,
+    frame: targetFrame,
+    matchedHeadword: lower.headword,
+    nextHeadword: upper ? upper.headword : null,
+    isInterpolated,
+    isBeyondLast,
+    url: `https://dl.ndl.go.jp/pid/${lower.pid}/1/${targetFrame}`
+  };
+}
+
+    function runConvert() {
+      const id = (document.getElementById('cvId').value || 'dict').trim();
+      const title = (document.getElementById('cvTitle').value || '無題の辞典').trim();
+      const pid = (document.getElementById('cvPid').value || '').trim();
+      const rule = document.getElementById('cvRule').value;
+      const script = rule === 'latin_std' ? 'latin' : 'kana';
+      const mode = document.getElementById('cvMode').value;
+      const lines = document.getElementById('cvInput').value.split(/\r?\n/);
+
+      const entries = [];
+      const errors = [];
+      let prevKey = '';
+      let prevFrame = -1;
+
+      lines.forEach((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#')) return;
+        const parts = line.includes('\t') ? line.split('\t') : line.split(',');
+        if (parts.length < 2) return;
+        const frame = parseInt(parts[0].trim(), 10);
+        const word = parts.slice(1).join(',').trim();
+        if (isNaN(frame) || !word || word === '-') return;
+
+        const key = makeSortKey(word, rule);
+        if (prevFrame >= 0 && frame <= prevFrame) {
+          errors.push(`行${idx + 1}: コマ番号が逆転しています（${prevFrame} → ${frame}）`);
+        }
+        if (prevKey && key && key < prevKey) {
+          errors.push(`行${idx + 1}: 見出し語の順番が逆転しています（${frame}コマ: 「${word}」）`);
+        }
+        prevFrame = frame;
+        if (key) prevKey = key;
+        entries.push([frame, word]);
+      });
+
+      const errBox = document.getElementById('cvErrors');
+      if (errors.length) {
+        errBox.classList.remove('hidden');
+        errBox.innerHTML = '<strong>順番・コマ番号の警告（' + errors.length + '件）：</strong><br>' + errors.slice(0, 20).join('<br>');
+      } else {
+        errBox.classList.add('hidden');
+        errBox.innerHTML = '';
+      }
+
+      const dataObj = {
+        id, title, script, sortRule: rule, mode,
+        toc: [{ label: '表紙', pid, frame: 1 }],
+        volumes: [{ label: '全1巻', pid, entries }]
+      };
+      const catObj = {
+        id, title, author: '', publisher: '', year: '',
+        category: script === 'kana' ? '国語・ことば' : '英語・外国語',
+        script, sortRule: rule, access: '送信サービス限定',
+        volumesCount: 1, dataFile: `data/${id}.json`, note: ''
+      };
+
+      document.getElementById('cvSummary').textContent = `有効エントリ数：${entries.length}件 ／ 警告：${errors.length}件`;
+      document.getElementById('cvDataOut').value = JSON.stringify(dataObj, null, 2);
+      document.getElementById('cvCatOut').value = JSON.stringify(catObj, null, 2);
+    }
+
+    function copyEl(id) {
+      const el = document.getElementById(id);
+      el.select();
+      document.execCommand('copy');
+    }
+
+    document.getElementById('cvConvertBtn').addEventListener('click', runConvert);
+    document.getElementById('cvCopyDataBtn').addEventListener('click', () => copyEl('cvDataOut'));
+    document.getElementById('cvCopyCatBtn').addEventListener('click', () => copyEl('cvCatOut'));
+    document.getElementById('cvDownloadBtn').addEventListener('click', () => {
+      runConvert();
+      const id = (document.getElementById('cvId').value || 'dict').trim();
+      const blob = new Blob([document.getElementById('cvDataOut').value], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${id}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    runConvert();
+  })();
+  </script>
+</body>
+</html>

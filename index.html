@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NDLデジコレ 横断辞典検索</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body { background-color: #FAF8F4; color: #1C2430; font-family: "Inter", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <header class="bg-white border-b border-stone-200 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button id="homeBtn" type="button" class="flex items-center gap-3 text-left min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+          <i data-lucide="library" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 id="siteTitleEl" class="text-sm sm:text-base font-bold text-slate-900 truncate">NDLデジコレ 横断辞典検索</h1>
+          <p id="siteSubtitleEl" class="text-xs text-stone-500 truncate hidden sm:block">国立国会図書館デジタルコレクション 見出し語コマ検索</p>
+        </div>
+      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="backToAllBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-800 rounded-lg">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> 全辞典の検索へ
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Single Book Banner -->
+    <div id="singleBookBanner" class="hidden bg-slate-900 text-white rounded-2xl p-4 sm:p-5 space-y-3"></div>
+
+    <!-- Unified Search Box -->
+    <section class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-6 space-y-4">
+      <div id="scriptBar" class="hidden flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex bg-stone-100 p-1 rounded-lg text-xs font-semibold" id="scriptFilterGroup">
+          <button type="button" data-script="auto" class="script-tab px-3 py-1.5 rounded-md bg-white text-slate-900 shadow-sm">自動判別</button>
+          <button type="button" data-script="kana" class="script-tab px-3 py-1.5 rounded-md text-stone-600 hover:text-slate-900">あいうえお</button>
+          <button type="button" data-script="latin" class="script-tab px-3 py-1.5 rounded-md text-stone-600 hover:text-slate-900">ABC</button>
+        </div>
+        <span id="detectedHint" class="text-xs text-stone-500">ひらがな・カタカナ → 日本語系 ／ 英字 → 外国語系</span>
+      </div>
+
+      <form id="searchForm" class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-5 h-5 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="queryInput" type="text" autocomplete="off" spellcheck="false"
+            placeholder="見出し語を入力（ひらがな・カタカナ・漢字に対応）"
+            class="w-full pl-11 pr-10 py-3 text-base sm:text-lg font-medium bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10">
+          <button id="clearBtn" type="button" aria-label="クリア" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700">
+            <i data-lucide="x-circle" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <button type="submit" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow-sm">
+          <i data-lucide="search" class="w-4 h-4"></i> 検索
+        </button>
+      </form>
+
+      <!-- Input Validation & Kanji Fallback Feedback -->
+      <div id="queryFeedback" class="hidden"></div>
+
+      <div id="categoryChips" class="hidden flex-wrap items-center gap-1.5 text-xs pt-1 border-t border-stone-100"></div>
+    </section>
+
+    <!-- Search Results -->
+    <section id="resultsSection" class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 id="resultsHeading" class="text-sm font-bold text-slate-900">検索結果</h2>
+        <span id="resultsCount" class="text-xs text-stone-500"></span>
+      </div>
+      <div id="resultsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- All Dictionaries Directory -->
+    <section id="directorySection" class="bg-white rounded-2xl border border-stone-200 p-4 sm:p-6 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="book-marked" class="w-4 h-4 text-stone-500"></i> 収録辞典一覧
+        </h2>
+        <span id="dictTotalBadge" class="text-xs text-stone-500"></span>
+      </div>
+      <p id="expansionNotice" class="text-xs text-stone-600 bg-stone-50 border border-stone-200/80 rounded-xl px-3.5 py-2.5">
+        現在検索できる辞典は『例解国語辞典』のみですが、今後順次追加していく予定です。
+      </p>
+      <div id="directoryList" class="divide-y divide-stone-100"></div>
+    </section>
+
+    <!-- Usage Notices -->
+    <section class="bg-stone-100/80 rounded-2xl border border-stone-200 p-4 sm:p-5 space-y-2">
+      <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-stone-600"></i> ご利用にあたっての留意事項
+      </h2>
+      <ul class="text-xs text-stone-700 space-y-1.5 list-disc pl-5 leading-relaxed">
+        <li>リンク先の本文画像を閲覧するには、<strong>国立国会図書館デジタルコレクションの個人送信サービス</strong>への登録およびログインが必要です。</li>
+        <li>各コマの先頭見出し語をもとに「その語句が掲載されていると推定されるコマ番号」を出力する仕組みのため、<strong>検索した語句がその辞典に立項されていない場合もあります</strong>のでご留意ください。</li>
+      </ul>
+    </section>
+
+    <!-- Search History -->
+    <section class="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5">
+      <div class="flex items-center justify-between mb-2.5">
+        <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="history" class="w-4 h-4 text-stone-500"></i> 検索履歴
+        </h2>
+        <button id="clearHistoryBtn" type="button" class="text-xs text-stone-500 hover:text-red-600">消去</button>
+      </div>
+      <div id="historyList" class="flex flex-wrap gap-2"></div>
+    </section>
+  </main>
+
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+  
+  (function () {
+    'use strict';
+    
+const KANA_BASE_ORDER = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわゐゑをん';
+const KANA_SEIDAKU_ORDER = [
+  'あ','ぁ','い','ぃ','う','ぅ','ゔ','え','ぇ','お','ぉ',
+  'か','が','き','ぎ','く','ぐ','け','げ','こ','ご',
+  'さ','ざ','し','じ','す','ず','せ','ぜ','そ','ぞ',
+  'た','だ','ち','ぢ','つ','っ','づ','て','で','と','ど',
+  'な','に','ぬ','ね','の',
+  'は','ば','ぱ','ひ','び','ぴ','ふ','ぶ','ぷ','へ','べ','ぺ','ほ','ぼ','ぽ',
+  'ま','み','む','め','も',
+  'や','ゃ','ゆ','ゅ','よ','ょ',
+  'ら','り','る','れ','ろ',
+  'わ','ゎ','ゐ','ゑ','を','ん'
+].join('');
+
+const DAKUTEN_MAP = {
+  'が':'か','ぎ':'き','ぐ':'く','げ':'け','ご':'こ',
+  'ざ':'さ','じ':'し','ず':'す','ぜ':'せ','ぞ':'そ',
+  'だ':'た','ぢ':'ち','づ':'つ','で':'て','ど':'と',
+  'ば':'は','び':'ひ','ぶ':'ふ','べ':'へ','ぼ':'ほ',
+  'ぱ':'は','ぴ':'ひ','ぷ':'ふ','ぺ':'へ','ぽ':'ほ',
+  'ゔ':'う'
+};
+const HANDAKUTEN_SET = new Set(['ぱ','ぴ','ぷ','ぺ','ぽ']);
+const SMALL_KANA_MAP = {
+  'ぁ':'あ','ぃ':'い','ぅ':'う','ぇ':'え','ぉ':'お',
+  'ゃ':'や','ゅ':'ゆ','ょ':'よ','っ':'つ','ゎ':'わ'
+};
+const VOWEL_ROW = {
+  'あ':'あ','か':'あ','さ':'あ','た':'あ','な':'あ','は':'あ','ま':'あ','や':'あ','ら':'あ','わ':'あ',
+  'い':'い','き':'い','し':'い','ち':'い','に':'い','ひ':'い','み':'い','り':'い','ゐ':'い',
+  'う':'う','く':'う','す':'う','つ':'う','ぬ':'う','ふ':'う','む':'う','ゆ':'う','る':'う',
+  'え':'え','け':'え','せ':'え','て':'え','ね':'え','へ':'え','め':'え','れ':'え','ゑ':'え',
+  'お':'お','こ':'お','そ':'お','と':'お','の':'お','ほ':'お','も':'お','よ':'お','ろ':'お','を':'お'
+};
+const O_ROW_SET = new Set(['お','こ','ご','そ','ぞ','と','ど','の','ほ','ぼ','ぽ','も','よ','ょ','ろ','を','ぉ']);
+
+function toHiragana(str) {
+  return String(str || '').normalize('NFKC').replace(/[\u30A1-\u30F6]/g, (ch) =>
+    String.fromCharCode(ch.charCodeAt(0) - 0x60)
+  );
+}
+
+function expandChoon(hira) {
+  let out = '';
+  for (let i = 0; i < hira.length; i++) {
+    const ch = hira[i];
+    if (ch === 'ー' || ch === 'ｰ') {
+      if (out.length > 0) {
+        const prev = out[out.length - 1];
+        const base = SMALL_KANA_MAP[DAKUTEN_MAP[prev] || prev] || DAKUTEN_MAP[prev] || prev;
+        out += VOWEL_ROW[base] || '';
+      }
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function normalizeReikaiOu(hira) {
+  let out = '';
+  for (let i = 0; i < hira.length; i++) {
+    const ch = hira[i];
+    if (ch === 'う' && out.length > 0 && O_ROW_SET.has(out[out.length - 1])) {
+      out += 'お';
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function makeSortKey(raw, rule) {
+  if (!raw) return '';
+  if (rule === 'latin_std') {
+    return String(raw).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+  }
+  let hira = expandChoon(toHiragana(raw));
+  if (rule === 'kana_reikai') {
+    hira = normalizeReikaiOu(hira);
+    let pri = '';
+    let sec = '';
+    for (const ch of hira) {
+      const isSmall = Object.prototype.hasOwnProperty.call(SMALL_KANA_MAP, ch);
+      const isHandaku = HANDAKUTEN_SET.has(ch);
+      const isDaku = Object.prototype.hasOwnProperty.call(DAKUTEN_MAP, ch) && !isHandaku;
+      let c = DAKUTEN_MAP[ch] || ch;
+      c = SMALL_KANA_MAP[c] || c;
+      if (c === 'ゐ') c = 'い';
+      if (c === 'ゑ') c = 'え';
+      if (c === 'を') c = 'お';
+      const idx = KANA_BASE_ORDER.indexOf(c);
+      if (idx >= 0) {
+        pri += String.fromCharCode(0x40 + idx);
+        const sizeRank = isSmall ? 0 : 1;
+        const voiceRank = isHandaku ? 2 : (isDaku ? 1 : 0);
+        sec += String.fromCharCode(0x30 + sizeRank * 3 + voiceRank);
+      }
+    }
+    return pri ? (pri + '\u0001' + sec) : '';
+  }
+  if (rule === 'kana_modern') {
+    let key = '';
+    for (const ch of hira) {
+      let c = DAKUTEN_MAP[ch] || ch;
+      c = SMALL_KANA_MAP[c] || c;
+      if (c === 'ゐ') c = 'い';
+      if (c === 'ゑ') c = 'え';
+      const idx = KANA_BASE_ORDER.indexOf(c);
+      if (idx >= 0) key += String.fromCharCode(0x40 + idx);
+    }
+    return key;
+  }
+  if (rule === 'kana_seidaku' || rule === 'kana_old') {
+    let key = '';
+    for (const ch of hira) {
+      let c = ch;
+      if (rule === 'kana_seidaku') {
+        if (c === 'ゐ') c = 'い';
+        if (c === 'ゑ') c = 'え';
+      }
+      const idx = KANA_SEIDAKU_ORDER.indexOf(c);
+      if (idx >= 0) key += String.fromCharCode(0x40 + idx);
+    }
+    return key;
+  }
+  return String(raw).toLowerCase().trim();
+}
+
+function detectScript(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return 'unknown';
+  if (/^[ぁ-んァ-ヶーｰ\s・　]+$/.test(s)) return 'kana';
+  if (/^[a-zA-Z\s'\-\.]+$/.test(s)) return 'latin';
+  if (/[\u4E00-\u9FFF々]/.test(s)) return 'kanji';
+  if (/[ぁ-んァ-ヶー]/.test(s)) return 'kana';
+  if (/[a-zA-Z]/.test(s)) return 'latin';
+  return 'invalid';
+}
+
+function latinScore(norm) {
+  let score = 0;
+  const len = Math.min(norm.length, 6);
+  for (let i = 0; i < len; i++) {
+    const v = norm.charCodeAt(i) - 97;
+    if (v >= 0 && v < 26) score += v / Math.pow(26, i + 1);
+  }
+  return score;
+}
+
+function searchDictionary(dictData, rawQuery) {
+  const rule = dictData.sortRule || (dictData.script === 'latin' ? 'latin_std' : 'kana_modern');
+  const qKey = makeSortKey(rawQuery, rule);
+  if (!qKey) return null;
+
+  const flat = [];
+  (dictData.volumes || []).forEach((vol) => {
+    (vol.entries || []).forEach(([frame, headword]) => {
+      const key = makeSortKey(headword, rule);
+      if (key) {
+        flat.push({
+          pid: vol.pid,
+          volLabel: vol.label || '',
+          frame: Number(frame),
+          headword: String(headword),
+          key
+        });
+      }
+    });
+  });
+
+  if (!flat.length) return null;
+
+  let lo = 0, hi = flat.length - 1, ans = 0;
+  if (qKey < flat[0].key) {
+    ans = 0;
+  } else {
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (flat[mid].key <= qKey) {
+        ans = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+  }
+
+  const lower = flat[ans];
+  const upper = flat[ans + 1] || null;
+  let targetFrame = lower.frame;
+  let isInterpolated = false;
+
+  if (dictData.mode === 'interpolated' && upper && upper.pid === lower.pid && upper.frame > lower.frame + 1 && dictData.script === 'latin') {
+    const sLow = latinScore(lower.key);
+    const sHigh = latinScore(upper.key);
+    const sCur = latinScore(qKey);
+    if (sHigh > sLow) {
+      const ratio = Math.max(0, Math.min(1, (sCur - sLow) / (sHigh - sLow)));
+      targetFrame = Math.round(lower.frame + ratio * (upper.frame - lower.frame));
+      isInterpolated = true;
+    }
+  }
+
+  return {
+    pid: lower.pid,
+    volLabel: lower.volLabel,
+    frame: targetFrame,
+    matchedHeadword: lower.headword,
+    nextHeadword: upper ? upper.headword : null,
+    isInterpolated,
+    url: `https://dl.ndl.go.jp/pid/${lower.pid}/1/${targetFrame}`
+  };
+}
+
+
+    const HISTORY_KEY = 'ndl_dict_hub_history_v1';
+    const state = {
+      catalog: null,
+      loadedData: {},
+      kanjiBuckets: {},
+      imeReadingMap: new Map(),
+      lastImeKana: '',
+      isComposing: false,
+      scriptFilter: 'auto',
+      categoryFilter: 'all',
+      singleBookId: null,
+      query: '',
+      resolvedQuery: '',
+      readingCandidates: [],
+      readingSource: '',
+      validationMsg: '',
+      history: []
+    };
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 2200);
+    }
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        if (raw) state.history = JSON.parse(raw) || [];
+      } catch (e) {}
+    }
+    function saveHistory(q) {
+      const clean = q.trim();
+      if (!clean) return;
+      state.history = [clean, ...state.history.filter(x => x !== clean)].slice(0, 20);
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history)); } catch (e) {}
+    }
+
+    function getAvailableScripts() {
+      const dicts = (state.catalog && state.catalog.dictionaries) || [];
+      return new Set(dicts.map(d => d.script).filter(Boolean));
+    }
+
+    async function lookupKanjiReadings(term) {
+      const clean = term.trim();
+      if (!clean) return { candidates: [], source: '' };
+
+      const candidates = [];
+      let source = '';
+
+      if (state.imeReadingMap.has(clean)) {
+        const r = state.imeReadingMap.get(clean);
+        if (r && !candidates.includes(r)) {
+          candidates.push(r);
+          source = 'IME入力';
+        }
+      }
+
+      const bucketKey = (clean.charCodeAt(0) % 16).toString(16);
+      let bucket = state.kanjiBuckets[bucketKey];
+      if (!bucket) {
+        if (window.__INLINE_BUNDLE__ && window.__INLINE_BUNDLE__.kanjiDict) {
+          bucket = window.__INLINE_BUNDLE__.kanjiDict;
+          state.kanjiBuckets[bucketKey] = bucket;
+        } else {
+          try {
+            const res = await fetch(`./data/kanji_dict/${bucketKey}.json`, { cache: 'force-cache' });
+            if (res.ok) {
+              bucket = await res.json();
+              state.kanjiBuckets[bucketKey] = bucket;
+            }
+          } catch (e) {}
+        }
+      }
+      if (bucket && bucket[clean]) {
+        const list = Array.isArray(bucket[clean]) ? bucket[clean] : [bucket[clean]];
+        list.forEach(r => {
+          if (r && !candidates.includes(r)) candidates.push(r);
+        });
+        source = source ? (source + '＋内蔵辞書') : '内蔵辞書';
+      }
+
+      return { candidates, source };
+    }
+
+    async function resolveQueryAndRender(preferredReading) {
+      const raw = state.query.trim();
+      state.validationMsg = '';
+      state.readingCandidates = [];
+      state.readingSource = '';
+      state.resolvedQuery = raw;
+
+      if (!raw) {
+        renderFeedback();
+        renderResults();
+        if (window.lucide) window.lucide.createIcons();
+        return;
+      }
+
+      const availScripts = getAvailableScripts();
+      const hasKana = availScripts.has('kana');
+      const hasLatin = availScripts.has('latin');
+      const det = detectScript(raw);
+
+      if (det === 'invalid' || det === 'unknown') {
+        state.resolvedQuery = '';
+        state.validationMsg = hasLatin
+          ? '見出し語はひらがな・カタカナ、または英字で入力してください（数字や記号のみでは検索できません）。'
+          : '見出し語はひらがな・カタカナ（または漢字）で入力してください（数字や記号のみでは検索できません）。';
+      } else if (det === 'latin' && !hasLatin) {
+        state.resolvedQuery = '';
+        state.validationMsg = '現在収録されている辞典は日本語（あいうえお系）のみです。ひらがな・カタカナ（または漢字）で入力してください。';
+      } else if (det === 'kana' && !hasKana) {
+        state.resolvedQuery = '';
+        state.validationMsg = '現在収録されている辞典は英語・外国語（ABC系）のみです。英字で入力してください。';
+      } else if (det === 'kanji') {
+        if (!hasKana) {
+          state.resolvedQuery = '';
+          state.validationMsg = '現在収録されている辞典は英語・外国語（ABC系）のみです。英字で入力してください。';
+        } else {
+          const { candidates, source } = await lookupKanjiReadings(raw);
+          if (candidates.length > 0) {
+            state.readingCandidates = candidates;
+            state.readingSource = source;
+            state.resolvedQuery = (preferredReading && candidates.includes(preferredReading)) ? preferredReading : candidates[0];
+          } else {
+            state.resolvedQuery = '';
+            state.validationMsg = `「${raw}」の読みを自動判別できませんでした。ひらがな・カタカナで入力してください（キーボードでかな変換して入力すると自動で読みを取得できます）。`;
+          }
+        }
+      } else {
+        const stripped = raw.replace(/[ぁ-んァ-ヶーｰa-zA-Z\s'\-\.・　]/g, '');
+        if (stripped.length > 0) {
+          state.validationMsg = `「${stripped}」は検索対象外の文字のため無視して検索しています。`;
+        }
+      }
+
+      renderFeedback();
+      renderResults();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function renderFeedback() {
+      const box = document.getElementById('queryFeedback');
+      const raw = state.query.trim();
+      if (!raw) {
+        box.className = 'hidden';
+        box.innerHTML = '';
+        return;
+      }
+
+      if (state.readingCandidates.length > 0) {
+        const pills = state.readingCandidates.map(r => {
+          const active = r === state.resolvedQuery;
+          return `<button type="button" data-reading="${escapeHtml(r)}" class="reading-pill px-2.5 py-0.5 rounded-full text-xs font-semibold border ${active ? 'bg-indigo-700 text-white border-indigo-700' : 'bg-white text-indigo-800 border-indigo-300 hover:bg-indigo-100'}">${escapeHtml(r)}</button>`;
+        }).join('');
+        box.className = 'p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950 flex flex-wrap items-center gap-2';
+        box.innerHTML = `
+          <span class="font-semibold">漢字読み補完（${escapeHtml(state.readingSource)}）：</span>
+          <span>「${escapeHtml(raw)}」→</span>
+          <span class="inline-flex flex-wrap gap-1.5">${pills}</span>
+          <span class="text-indigo-700">で検索中</span>
+        `;
+        return;
+      }
+
+      if (state.validationMsg) {
+        const isWarn = !state.resolvedQuery;
+        box.className = isWarn
+          ? 'p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-start gap-2'
+          : 'p-2.5 rounded-xl bg-stone-100 border border-stone-200 text-xs text-stone-700 flex items-start gap-2';
+        box.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5 ${isWarn ? 'text-amber-600' : 'text-stone-500'}"></i><span>${escapeHtml(state.validationMsg)}</span>`;
+        return;
+      }
+
+      box.className = 'hidden';
+      box.innerHTML = '';
+    }
+
+    async function initData() {
+      const params = new URLSearchParams(window.location.search);
+      state.singleBookId = params.get('book') || null;
+      try {
+        if (window.__INLINE_BUNDLE__) {
+          state.catalog = window.__INLINE_BUNDLE__.catalog;
+          state.loadedData = window.__INLINE_BUNDLE__.loadedData || {};
+        } else {
+          const res = await fetch('./catalog.json', { cache: 'no-store' });
+          if (!res.ok) throw new Error('catalog load failed');
+          state.catalog = await res.json();
+          await Promise.all((state.catalog.dictionaries || []).map(async (meta) => {
+            try {
+              const r = await fetch('./' + meta.dataFile, { cache: 'no-store' });
+              if (r.ok) state.loadedData[meta.id] = await r.json();
+            } catch (err) {}
+          }));
+        }
+        document.getElementById('siteTitleEl').textContent = state.catalog.siteTitle || 'NDLデジコレ 横断辞典検索';
+        if (state.catalog.subtitle) document.getElementById('siteSubtitleEl').textContent = state.catalog.subtitle;
+
+        // Show script bar & adjust placeholder based on loaded dictionaries
+        const scripts = getAvailableScripts();
+        const scriptBar = document.getElementById('scriptBar');
+        const queryInput = document.getElementById('queryInput');
+        if (scripts.size > 1) {
+          scriptBar.classList.remove('hidden');
+          scriptBar.classList.add('flex');
+          queryInput.placeholder = '見出し語を入力（ひらがな・カタカナ・漢字・英字）';
+        } else if (scripts.has('latin') && !scripts.has('kana')) {
+          queryInput.placeholder = '見出し語を入力（英字）';
+        } else {
+          queryInput.placeholder = '見出し語を入力（ひらがな・カタカナ・漢字に対応）';
+        }
+
+        // Hide single-dictionary notice once more than 1 dictionary is added
+        const dicts = state.catalog.dictionaries || [];
+        const noticeEl = document.getElementById('expansionNotice');
+        if (noticeEl && dicts.length > 1) {
+          noticeEl.textContent = '収録辞典は今後も順次追加していく予定です。';
+        }
+      } catch (err) {
+        document.getElementById('resultsGrid').innerHTML =
+          '<div class="col-span-full p-5 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-900">catalog.json の読み込みに失敗しました。Cloudflare Pages 等のWebサーバー上に配置して開いてください。</div>';
+        return;
+      }
+      loadHistory();
+      renderAll();
+    }
+
+    function getTargetDictionaries() {
+      const dicts = (state.catalog && state.catalog.dictionaries) || [];
+      if (state.singleBookId) {
+        return dicts.filter(d => d.id === state.singleBookId);
+      }
+      let effScript = state.scriptFilter;
+      if (effScript === 'auto' && state.resolvedQuery) {
+        const det = detectScript(state.resolvedQuery);
+        if (det === 'kana' || det === 'latin') effScript = det;
+      }
+      return dicts.filter(d => {
+        if (effScript !== 'auto' && d.script !== effScript) return false;
+        if (state.categoryFilter !== 'all' && d.category !== state.categoryFilter) return false;
+        return true;
+      });
+    }
+
+    function renderSingleBanner() {
+      const banner = document.getElementById('singleBookBanner');
+      const backBtn = document.getElementById('backToAllBtn');
+      const dirSec = document.getElementById('directorySection');
+      if (!state.singleBookId) {
+        banner.classList.add('hidden');
+        backBtn.classList.add('hidden');
+        dirSec.classList.remove('hidden');
+        return;
+      }
+      const meta = (state.catalog.dictionaries || []).find(d => d.id === state.singleBookId);
+      const data = state.loadedData[state.singleBookId];
+      if (!meta) {
+        state.singleBookId = null;
+        renderSingleBanner();
+        return;
+      }
+      backBtn.classList.remove('hidden');
+      dirSec.classList.add('hidden');
+      banner.classList.remove('hidden');
+
+      const tocOptions = (data && data.toc || []).map((t) =>
+        `<option value="https://dl.ndl.go.jp/pid/${escapeHtml(t.pid)}/1/${t.frame}">${escapeHtml(t.label)}（${t.frame}コマ）</option>`
+      ).join('');
+
+      banner.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-white/15 font-semibold">単独辞典モード</span>
+            <h2 class="text-base sm:text-lg font-bold mt-1">${escapeHtml(meta.title)}</h2>
+            <p class="text-xs text-slate-300 mt-0.5">${escapeHtml(meta.author)} ／ ${escapeHtml(meta.publisher)}（${escapeHtml(meta.year)}）</p>
+          </div>
+          ${tocOptions ? `
+            <select id="tocJumpSelect" class="px-3 py-2 text-xs text-slate-900 bg-white rounded-lg font-medium">
+              <option value="">— 前付・後付を開く —</option>
+              ${tocOptions}
+            </select>
+          ` : ''}
+        </div>
+      `;
+      const tocSel = document.getElementById('tocJumpSelect');
+      if (tocSel) {
+        tocSel.addEventListener('change', (e) => {
+          if (e.target.value) {
+            window.open(e.target.value, '_blank', 'noopener,noreferrer');
+            e.target.value = '';
+          }
+        });
+      }
+    }
+
+    function renderCategories() {
+      const box = document.getElementById('categoryChips');
+      if (state.singleBookId || !state.catalog) {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+        box.innerHTML = '';
+        return;
+      }
+      const cats = Array.from(new Set((state.catalog.dictionaries || []).map(d => d.category).filter(Boolean)));
+      if (cats.length <= 1) {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      box.classList.add('flex');
+      box.innerHTML = ['all', ...cats].map(c => {
+        const active = state.categoryFilter === c;
+        const label = c === 'all' ? 'すべてのカテゴリ' : c;
+        return `<button type="button" data-cat="${escapeHtml(c)}" class="px-2.5 py-1 rounded-full border ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'} font-medium">${escapeHtml(label)}</button>`;
+      }).join('');
+    }
+
+    function renderResults() {
+      const grid = document.getElementById('resultsGrid');
+      const countEl = document.getElementById('resultsCount');
+      const q = state.resolvedQuery.trim();
+      const targets = getTargetDictionaries();
+
+      if (!state.query.trim()) {
+        countEl.textContent = `対象辞典：${targets.length}冊`;
+        grid.innerHTML = '<div class="col-span-full bg-white border border-dashed border-stone-300 rounded-2xl p-8 text-center text-sm text-stone-500">見出し語を入力すると、該当コマへの直リンクがここに表示されます。</div>';
+        return;
+      }
+
+      if (!q) {
+        countEl.textContent = '0冊ヒット';
+        grid.innerHTML = '<div class="col-span-full bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">検索できる見出し語を入力してください。</div>';
+        return;
+      }
+
+      const cards = targets.map(meta => {
+        const data = state.loadedData[meta.id];
+        if (!data) return '';
+        const res = searchDictionary(data, q);
+        if (!res) return '';
+        const badge = meta.script === 'kana'
+          ? '<span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[11px] font-semibold">あいうえお</span>'
+          : '<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 text-[11px] font-semibold">ABC</span>';
+        const modeBadge = res.isInterpolated
+          ? '<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-[11px] font-medium">間引き補間</span>'
+          : '<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-medium">推定コマ一致</span>';
+
+        return `
+          <article class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5">${badge}${modeBadge}</div>
+                <span class="text-[11px] font-mono text-stone-400">PID: ${escapeHtml(res.pid)}</span>
+              </div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900 mt-2">${escapeHtml(meta.title)}</h3>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span class="text-2xl font-extrabold font-mono text-slate-900">${res.frame}</span>
+                <span class="text-xs font-semibold text-stone-600">コマ目</span>
+                <span class="text-xs text-stone-400">（${escapeHtml(res.volLabel)}）</span>
+              </div>
+              <p class="text-xs text-stone-500 mt-1">
+                該当区間の見出し：<strong>${escapeHtml(res.matchedHeadword)}</strong>${res.nextHeadword ? ' 〜 ' + escapeHtml(res.nextHeadword) : ' 〜'}
+              </p>
+            </div>
+            <div class="flex items-center gap-2 pt-2 border-t border-stone-100">
+              <a href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer"
+                class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-xl">
+                <i data-lucide="external-link" class="w-4 h-4"></i> デジコレで開く
+              </a>
+              ${(state.catalog.dictionaries || []).length > 1 ? `<button type="button" data-single="${escapeHtml(meta.id)}" class="single-book-btn px-3 py-2 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl" title="この辞典だけで引く">単独</button>` : ''}
+            </div>
+          </article>
+        `;
+      }).filter(Boolean);
+
+      countEl.textContent = `${cards.length}冊ヒット`;
+      grid.innerHTML = cards.length
+        ? cards.join('')
+        : '<div class="col-span-full bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">該当する辞典がありません（入力文字種やカテゴリ設定を確認してください）。</div>';
+    }
+
+    function renderDirectory() {
+      const dicts = (state.catalog && state.catalog.dictionaries) || [];
+      document.getElementById('dictTotalBadge').textContent = `全${dicts.length}冊`;
+      document.getElementById('directoryList').innerHTML = dicts.map(d => `
+        <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="min-w-0">
+            <button type="button" data-single="${escapeHtml(d.id)}" class="single-book-btn text-left text-sm font-bold text-slate-900 hover:underline">${escapeHtml(d.title)}</button>
+            <p class="text-xs text-stone-500 mt-0.5">${escapeHtml(d.author)} ／ ${escapeHtml(d.publisher)}（${escapeHtml(d.year)}）｜ ${escapeHtml(d.category)} ｜ ${escapeHtml(d.access)}</p>
+            ${d.note ? `<p class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(d.note)}</p>` : ''}
+          </div>
+          <button type="button" data-single="${escapeHtml(d.id)}" class="single-book-btn shrink-0 inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-800 rounded-lg">
+            単独ページ <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderHistory() {
+      const box = document.getElementById('historyList');
+      if (!state.history.length) {
+        box.innerHTML = '<span class="text-xs text-stone-400">履歴はまだありません。</span>';
+        return;
+      }
+      box.innerHTML = state.history.map(q =>
+        `<button type="button" data-hist="${escapeHtml(q)}" class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-medium text-stone-700">${escapeHtml(q)}</button>`
+      ).join('');
+    }
+
+    function renderAll() {
+      renderSingleBanner();
+      renderCategories();
+      renderFeedback();
+      renderResults();
+      renderDirectory();
+      renderHistory();
+      document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    const queryInput = document.getElementById('queryInput');
+
+    queryInput.addEventListener('compositionstart', () => {
+      state.isComposing = true;
+      state.lastImeKana = '';
+    });
+    queryInput.addEventListener('compositionupdate', (e) => {
+      const txt = String(e.data || '').trim();
+      if (txt && /^[ぁ-んァ-ヶーｰ]+$/.test(txt)) {
+        state.lastImeKana = toHiragana(txt);
+      }
+    });
+    queryInput.addEventListener('compositionend', () => {
+      state.isComposing = false;
+      const finalTxt = String(queryInput.value || '').trim();
+      if (finalTxt && /[一-鿿々]/.test(finalTxt) && state.lastImeKana) {
+        state.imeReadingMap.set(finalTxt, state.lastImeKana);
+      }
+      state.query = queryInput.value;
+      document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
+      resolveQueryAndRender();
+    });
+
+    queryInput.addEventListener('input', (e) => {
+      if (state.isComposing) return;
+      state.query = e.target.value;
+      document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
+      resolveQueryAndRender();
+    });
+
+    document.getElementById('searchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.query = queryInput.value;
+      saveHistory(state.query);
+      renderHistory();
+      resolveQueryAndRender();
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      state.query = '';
+      state.resolvedQuery = '';
+      state.readingCandidates = [];
+      state.validationMsg = '';
+      queryInput.value = '';
+      renderAll();
+      queryInput.focus();
+    });
+
+    document.getElementById('queryFeedback').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-reading]');
+      if (!btn) return;
+      resolveQueryAndRender(btn.dataset.reading);
+    });
+
+    document.addEventListener('click', (e) => {
+      const singleBtn = e.target.closest('.single-book-btn');
+      if (singleBtn) {
+        const bookId = singleBtn.dataset.single;
+        state.singleBookId = bookId;
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set('book', bookId);
+          window.history.pushState({}, '', url);
+        } catch (err) {}
+        renderAll();
+      }
+    });
+
+    document.getElementById('scriptFilterGroup').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-script]');
+      if (!btn) return;
+      state.scriptFilter = btn.dataset.script;
+      document.querySelectorAll('.script-tab').forEach(b => {
+        const active = b.dataset.script === state.scriptFilter;
+        b.className = active
+          ? 'script-tab px-3 py-1.5 rounded-md bg-white text-slate-900 shadow-sm'
+          : 'script-tab px-3 py-1.5 rounded-md text-stone-600 hover:text-slate-900';
+      });
+      renderResults();
+      if (window.lucide) window.lucide.createIcons();
+    });
+
+    document.getElementById('categoryChips').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-cat]');
+      if (!btn) return;
+      state.categoryFilter = btn.dataset.cat;
+      renderAll();
+    });
+
+    document.getElementById('historyList').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-hist]');
+      if (!btn) return;
+      state.query = btn.dataset.hist;
+      queryInput.value = state.query;
+      document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
+      resolveQueryAndRender();
+    });
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      state.history = [];
+      try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+      renderHistory();
+      showToast('履歴を消去しました');
+    });
+
+    const goHome = () => {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('book');
+        window.history.pushState({}, '', url);
+      } catch (err) {}
+      state.singleBookId = null;
+      renderAll();
+    };
+    document.getElementById('homeBtn').addEventListener('click', goHome);
+    document.getElementById('backToAllBtn').addEventListener('click', goHome);
+
+    initData();
+  })();
+  </script>
+</body>
+</html>
