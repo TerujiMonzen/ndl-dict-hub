@@ -14,7 +14,7 @@
       "access": "個人送信サービス限定",
       "volumesCount": 1,
       "dataFile": "data/reikai_kokugo.json",
-      "note": "全458コマ索引済み（8コマ「あ」〜465コマ「わるがしこい」）。表音式仮名遣い・小字先・清濁順ルールに対応。"
+      "note": ""
     }
   ]
 }

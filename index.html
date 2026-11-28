@@ -45,19 +45,16 @@
         <span id="detectedHint" class="text-xs text-stone-500">ひらがな・カタカナ → 日本語系 ／ 英字 → 外国語系</span>
       </div>
 
-      <form id="searchForm" class="flex flex-col sm:flex-row gap-2.5">
-        <div class="relative flex-1">
+      <form id="searchForm" class="w-full">
+        <div class="relative w-full">
           <i data-lucide="search" class="w-5 h-5 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="queryInput" type="text" autocomplete="off" spellcheck="false"
-            placeholder="見出し語を入力（ひらがな・カタカナ・漢字に対応）"
-            class="w-full pl-11 pr-10 py-3 text-base sm:text-lg font-medium bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10">
+          <input id="queryInput" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
+            placeholder="検索語句を入力"
+            class="w-full pl-11 pr-10 py-3 text-base sm:text-lg font-medium bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 [&::-webkit-search-cancel-button]:hidden">
           <button id="clearBtn" type="button" aria-label="クリア" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700">
             <i data-lucide="x-circle" class="w-5 h-5"></i>
           </button>
         </div>
-        <button type="submit" class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow-sm">
-          <i data-lucide="search" class="w-4 h-4"></i> 検索
-        </button>
       </form>
 
       <!-- Input Validation & Kanji Fallback Feedback -->
@@ -521,8 +518,8 @@ function searchDictionary(dictData, rawQuery) {
       if (det === 'invalid' || det === 'unknown') {
         state.resolvedQuery = '';
         state.validationMsg = hasLatin
-          ? '見出し語はひらがな・カタカナ、または英字で入力してください（数字や記号のみでは検索できません）。'
-          : '見出し語はひらがな・カタカナ（または漢字）で入力してください（数字や記号のみでは検索できません）。';
+          ? '検索語句はひらがな・カタカナ、または英字で入力してください（数字や記号のみでは検索できません）。'
+          : '検索語句はひらがな・カタカナ（または漢字）で入力してください（数字や記号のみでは検索できません）。';
       } else if (det === 'latin' && !hasLatin) {
         state.resolvedQuery = '';
         state.validationMsg = '現在収録されている辞典は日本語（あいうえお系）のみです。ひらがな・カタカナ（または漢字）で入力してください。';
@@ -648,11 +645,11 @@ function searchDictionary(dictData, rawQuery) {
         if (scripts.size > 1) {
           scriptBar.classList.remove('hidden');
           scriptBar.classList.add('flex');
-          queryInput.placeholder = '見出し語を入力（ひらがな・カタカナ・漢字・英字）';
+          queryInput.placeholder = '検索語句を入力';
         } else if (scripts.has('latin') && !scripts.has('kana')) {
-          queryInput.placeholder = '見出し語を入力（英字）';
+          queryInput.placeholder = '検索語句を入力（英字）';
         } else {
-          queryInput.placeholder = '見出し語を入力（ひらがな・カタカナ・漢字に対応）';
+          queryInput.placeholder = '検索語句を入力';
         }
 
         // Hide single-dictionary notice once more than 1 dictionary is added
@@ -770,13 +767,13 @@ function searchDictionary(dictData, rawQuery) {
 
       if (!state.query.trim()) {
         countEl.textContent = `対象辞典：${targets.length}冊`;
-        grid.innerHTML = '<div class="col-span-full bg-white border border-dashed border-stone-300 rounded-2xl p-8 text-center text-sm text-stone-500">見出し語を入力すると、該当コマへの直リンクがここに表示されます。</div>';
+        grid.innerHTML = '<div class="col-span-full bg-white border border-dashed border-stone-300 rounded-2xl p-8 text-center text-sm text-stone-500">検索語句を入力すると、該当コマへの直リンクがここに表示されます。</div>';
         return;
       }
 
       if (!q) {
         countEl.textContent = '0冊ヒット';
-        grid.innerHTML = '<div class="col-span-full bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">検索できる見出し語を入力してください。</div>';
+        grid.innerHTML = '<div class="col-span-full bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">検索できる語句を入力してください。</div>';
         return;
       }
 
@@ -811,7 +808,7 @@ function searchDictionary(dictData, rawQuery) {
             </div>
             <div class="flex items-center gap-2 pt-2 border-t border-stone-100">
               <a href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer"
-                class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-xl">
+                class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-xl">
                 <i data-lucide="external-link" class="w-4 h-4"></i> デジコレで開く
               </a>
               ${(state.catalog.dictionaries || []).length > 1 ? `<button type="button" data-single="${escapeHtml(meta.id)}" class="single-book-btn px-3 py-2 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl" title="この辞典だけで引く">単独</button>` : ''}
@@ -901,6 +898,7 @@ function searchDictionary(dictData, rawQuery) {
       saveHistory(state.query);
       renderHistory();
       resolveQueryAndRender();
+      queryInput.blur();
     });
 
     document.getElementById('clearBtn').addEventListener('click', () => {
@@ -920,6 +918,12 @@ function searchDictionary(dictData, rawQuery) {
     });
 
     document.addEventListener('click', (e) => {
+      const openLink = e.target.closest('.open-ndl-link');
+      if (openLink && state.query.trim()) {
+        saveHistory(state.query);
+        renderHistory();
+        return;
+      }
       const singleBtn = e.target.closest('.single-book-btn');
       if (singleBtn) {
         const bookId = singleBtn.dataset.single;
