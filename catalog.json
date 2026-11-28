@@ -15,6 +15,20 @@
       "volumesCount": 1,
       "dataFile": "data/reikai_kokugo.json",
       "note": ""
+    },
+    {
+      "id": "iwanami_eiwa",
+      "title": "岩波英和辞典 新版",
+      "author": "島村盛助・土居光知・田中菊雄 共著",
+      "publisher": "岩波書店",
+      "year": "1958",
+      "category": "英語・外国語",
+      "script": "latin",
+      "sortRule": "latin_std",
+      "access": "個人送信サービス限定",
+      "volumesCount": 1,
+      "dataFile": "data/iwanami_eiwa.json",
+      "note": ""
     }
   ]
 }
