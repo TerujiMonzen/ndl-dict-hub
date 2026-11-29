@@ -87,7 +87,6 @@
         <div id="orderList" class="space-y-1.5"></div>
       </div>
       <div id="resultsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-      <div id="externalLinksBox" class="hidden"></div>
     </section>
 
     <!-- All Dictionaries Directory -->
@@ -352,6 +351,14 @@ function searchDictionary(dictData, rawQuery) {
 
     const HISTORY_KEY = 'ndl_dict_hub_history_v1';
     const ORDER_KEY = 'ndl_dict_hub_order_v1';
+    const EXTERNAL_DICTS = [
+      {
+        id: '__ext_kotobank__',
+        title: 'コトバンク',
+        isExternal: true,
+        domain: 'kotobank.jp'
+      }
+    ];
     const state = {
       catalog: null,
       loadedData: {},
@@ -504,13 +511,16 @@ function searchDictionary(dictData, rawQuery) {
     }
 
     function mergeDictOrder(catalogDicts, savedOrder) {
-      const catalogIds = (catalogDicts || []).map(d => d.id);
-      const validSet = new Set(catalogIds);
+      const defaultIds = [
+        ...(catalogDicts || []).map(d => d.id),
+        ...EXTERNAL_DICTS.map(e => e.id)
+      ];
+      const validSet = new Set(defaultIds);
       const merged = [];
       (Array.isArray(savedOrder) ? savedOrder : []).forEach(id => {
         if (validSet.has(id) && !merged.includes(id)) merged.push(id);
       });
-      catalogIds.forEach(id => {
+      defaultIds.forEach(id => {
         if (!merged.includes(id)) merged.push(id);
       });
       return merged;
@@ -532,10 +542,11 @@ function searchDictionary(dictData, rawQuery) {
       } catch (e) {}
     }
 
-    function getOrderedDictionaries() {
+    function getOrderedAllItems() {
       const dicts = (state.catalog && state.catalog.dictionaries) || [];
-      if (!state.dictOrder.length) return dicts;
-      const byId = new Map(dicts.map(d => [d.id, d]));
+      const allItems = [...dicts, ...EXTERNAL_DICTS];
+      if (!state.dictOrder.length) return allItems;
+      const byId = new Map(allItems.map(d => [d.id, d]));
       const ordered = [];
       state.dictOrder.forEach(id => {
         if (byId.has(id)) {
@@ -547,8 +558,12 @@ function searchDictionary(dictData, rawQuery) {
       return ordered;
     }
 
+    function getOrderedDictionaries() {
+      return getOrderedAllItems().filter(d => !d.isExternal);
+    }
+
     function moveDictInVisibleOrder(dictId, delta) {
-      const visibleIds = getTargetDictionaries().map(d => d.id);
+      const visibleIds = getVisibleSearchItems().map(d => d.id);
       const vIdx = visibleIds.indexOf(dictId);
       const targetVIdx = vIdx + delta;
       if (vIdx < 0 || targetVIdx < 0 || targetVIdx >= visibleIds.length) return;
@@ -585,7 +600,10 @@ function searchDictionary(dictData, rawQuery) {
 
     function resetDictOrder() {
       const dicts = (state.catalog && state.catalog.dictionaries) || [];
-      state.dictOrder = dicts.map(d => d.id);
+      state.dictOrder = [
+        ...dicts.map(d => d.id),
+        ...EXTERNAL_DICTS.map(e => e.id)
+      ];
       try { localStorage.removeItem(ORDER_KEY); } catch (e) {}
       renderOrderPanel();
       renderResults();
@@ -830,6 +848,14 @@ function searchDictionary(dictData, rawQuery) {
       });
     }
 
+    function getVisibleSearchItems() {
+      if (state.singleBookId) {
+        return getTargetDictionaries();
+      }
+      const allowedNdlIds = new Set(getTargetDictionaries().map(d => d.id));
+      return getOrderedAllItems().filter(item => item.isExternal || allowedNdlIds.has(item.id));
+    }
+
     function renderSingleBanner() {
       const banner = document.getElementById('singleBookBanner');
       const backBtn = document.getElementById('backToAllBtn');
@@ -911,7 +937,7 @@ function searchDictionary(dictData, rawQuery) {
       const listEl = document.getElementById('orderList');
       if (!btn || !panel || !listEl) return;
 
-      const targets = getTargetDictionaries();
+      const targets = getVisibleSearchItems();
       if (state.singleBookId || targets.length <= 1) {
         btn.classList.add('hidden');
         panel.classList.add('hidden');
@@ -931,9 +957,11 @@ function searchDictionary(dictData, rawQuery) {
 
       panel.classList.remove('hidden');
       listEl.innerHTML = targets.map((meta, idx) => {
-        const badge = meta.script === 'kana'
-          ? '<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold shrink-0">あいうえお</span>'
-          : '<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-semibold shrink-0">ABC</span>';
+        const badge = meta.isExternal
+          ? '<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-semibold shrink-0">外部辞典</span>'
+          : (meta.script === 'kana'
+            ? '<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold shrink-0">あいうえお</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-semibold shrink-0">ABC</span>');
         const isFirst = idx === 0;
         const isLast = idx === targets.length - 1;
         return `
@@ -957,15 +985,8 @@ function searchDictionary(dictData, rawQuery) {
       }).join('');
     }
 
-    function renderExternalLinks() {
-      const box = document.getElementById('externalLinksBox');
-      if (!box) return;
-      const raw = state.query.trim();
-      if (!raw) {
-        box.className = 'hidden';
-        box.innerHTML = '';
-        return;
-      }
+    function renderExternalCard(meta, raw) {
+      if (meta.id !== '__ext_kotobank__') return '';
       const isLatin = detectScript(raw) === 'latin';
       const searchUrl = `https://kotobank.jp/search?q=${encodeURIComponent(raw)}&t=all`;
       const primaryUrl = isLatin
@@ -985,55 +1006,66 @@ function searchDictionary(dictData, rawQuery) {
         ? 'コトバンク全体の横断検索、または英和辞典を直接開けます。'
         : '項目ページが開けない場合や表記ゆれ・複数辞典の一覧は「検索」をお試しください。';
 
-      box.className = 'bg-white rounded-2xl border border-stone-200 shadow-sm p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
-      box.innerHTML = `
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="px-2 py-0.5 rounded bg-stone-100 text-stone-700 text-[11px] font-semibold">外部辞典</span>
-            <span class="text-sm font-bold text-slate-900">コトバンク</span>
-            <span class="text-xs text-stone-500 truncate">「${escapeHtml(raw)}」</span>
+      return `
+        <article class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 text-[11px] font-semibold">外部辞典</span>
+              </div>
+              <span class="text-[11px] font-mono text-stone-400">${escapeHtml(meta.domain)}</span>
+            </div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 mt-2">${escapeHtml(meta.title)}</h3>
+            <p class="text-xs font-semibold text-slate-700 mt-2">検索語句：「${escapeHtml(raw)}」</p>
+            <p class="text-xs text-stone-500 mt-1 leading-relaxed">${escapeHtml(noteText)}</p>
           </div>
-          <p class="text-[11px] text-stone-500 mt-1">${escapeHtml(noteText)}</p>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <a href="${escapeHtml(primaryUrl)}" target="_blank" rel="noopener noreferrer"
-            class="open-external-link flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition">
-            <i data-lucide="${primaryIcon}" class="w-3.5 h-3.5"></i> ${escapeHtml(primaryLabel)}
-          </a>
-          <a href="${escapeHtml(secondaryUrl)}" target="_blank" rel="noopener noreferrer"
-            class="open-external-link inline-flex items-center justify-center gap-1 px-3 py-2 bg-stone-100 hover:bg-stone-200 text-slate-800 text-xs font-semibold rounded-xl transition"
-            title="${escapeHtml(secondaryTitle)}">
-            <i data-lucide="${secondaryIcon}" class="w-3.5 h-3.5"></i> ${escapeHtml(secondaryLabel)}
-          </a>
-        </div>
+          <div class="flex items-center gap-2 pt-2 border-t border-stone-100">
+            <a href="${escapeHtml(primaryUrl)}" target="_blank" rel="noopener noreferrer"
+              class="open-external-link flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-xl">
+              <i data-lucide="${primaryIcon}" class="w-4 h-4"></i> ${escapeHtml(primaryLabel)}
+            </a>
+            <a href="${escapeHtml(secondaryUrl)}" target="_blank" rel="noopener noreferrer"
+              class="open-external-link inline-flex items-center justify-center gap-1 px-3 py-2 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl"
+              title="${escapeHtml(secondaryTitle)}">
+              <i data-lucide="${secondaryIcon}" class="w-3.5 h-3.5"></i> ${escapeHtml(secondaryLabel)}
+            </a>
+          </div>
+        </article>
       `;
     }
 
     function renderResults() {
       const grid = document.getElementById('resultsGrid');
       const countEl = document.getElementById('resultsCount');
+      const raw = state.query.trim();
       const q = state.resolvedQuery.trim();
-      const targets = getTargetDictionaries();
+      const items = getVisibleSearchItems();
+      const ndlTargetCount = items.filter(d => !d.isExternal).length;
+      const extTargetCount = items.filter(d => d.isExternal).length;
       renderOrderPanel();
-      renderExternalLinks();
 
-      if (!state.query.trim()) {
-        countEl.textContent = `対象辞典：${targets.length}冊`;
+      if (!raw) {
+        countEl.textContent = extTargetCount > 0
+          ? `対象辞典：${ndlTargetCount}冊＋外部${extTargetCount}`
+          : `対象辞典：${ndlTargetCount}冊`;
         grid.innerHTML = '<div class="col-span-full bg-white border border-dashed border-stone-300 rounded-2xl p-8 text-center text-sm text-stone-500">検索語句を入力すると、該当コマへの直リンクがここに表示されます。</div>';
         return;
       }
 
-      if (!q) {
-        countEl.textContent = '0冊ヒット';
-        grid.innerHTML = '<div class="col-span-full bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">検索できる語句を入力してください。</div>';
-        return;
-      }
-
-      const cards = targets.map(meta => {
+      let ndlHits = 0;
+      let extHits = 0;
+      const cards = items.map(meta => {
+        if (meta.isExternal) {
+          const card = renderExternalCard(meta, raw);
+          if (card) extHits++;
+          return card;
+        }
+        if (!q) return '';
         const data = state.loadedData[meta.id];
         if (!data) return '';
         const res = searchDictionary(data, q);
         if (!res) return '';
+        ndlHits++;
         const badge = meta.script === 'kana'
           ? '<span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[11px] font-semibold">あいうえお</span>'
           : '<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 text-[11px] font-semibold">ABC</span>';
@@ -1069,11 +1101,13 @@ function searchDictionary(dictData, rawQuery) {
         `;
       }).filter(Boolean);
 
-      countEl.textContent = `${cards.length}冊ヒット`;
+      countEl.textContent = extHits > 0
+        ? `${ndlHits}冊ヒット＋外部${extHits}`
+        : `${ndlHits}冊ヒット`;
       grid.innerHTML = cards.length
         ? cards.join('')
         : '<div class="col-span-full bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">該当する辞典がありません（入力文字種やカテゴリ設定を確認してください）。</div>';
-      if (cards.length > 0 && state.query.trim()) {
+      if (ndlHits > 0 && raw) {
         scheduleAutoHistory(state.query);
       } else if (state.autoHistoryTimer) {
         clearTimeout(state.autoHistoryTimer);
