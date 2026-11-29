@@ -562,7 +562,6 @@ function searchDictionary(dictData, rawQuery) {
       state.dictOrder = next;
       saveDictOrder();
       renderOrderPanel();
-      renderExternalLinks();
       renderResults();
       renderDirectory();
       if (window.lucide) window.lucide.createIcons();
@@ -1000,6 +999,7 @@ function searchDictionary(dictData, rawQuery) {
       const q = state.resolvedQuery.trim();
       const targets = getTargetDictionaries();
       renderOrderPanel();
+      renderExternalLinks();
 
       if (!state.query.trim()) {
         countEl.textContent = `対象辞典：${targets.length}冊`;
