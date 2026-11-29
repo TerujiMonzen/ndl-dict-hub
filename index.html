@@ -45,8 +45,8 @@
         <span id="detectedHint" class="text-xs text-stone-500">ひらがな・カタカナ → 日本語系 ／ 英字 → 外国語系</span>
       </div>
 
-      <form id="searchForm" class="w-full">
-        <div class="relative w-full">
+      <form id="searchForm" class="flex items-stretch gap-2 w-full">
+        <div class="relative flex-1 min-w-0">
           <i data-lucide="search" class="w-5 h-5 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           <input id="queryInput" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
             placeholder="検索語句を入力"
@@ -55,6 +55,11 @@
             <i data-lucide="x-circle" class="w-5 h-5"></i>
           </button>
         </div>
+        <button id="pasteBtn" type="button" aria-label="クリップボードから貼り付け" title="クリップボードの文字を貼り付けて検索"
+          class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 bg-stone-100 hover:bg-stone-200 active:bg-stone-300 border border-stone-300 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl transition">
+          <i data-lucide="clipboard-paste" class="w-4 h-4 shrink-0"></i>
+          <span>貼り付け</span>
+        </button>
       </form>
 
       <!-- Input Validation & Kanji Fallback Feedback -->
@@ -1204,6 +1209,30 @@ function searchDictionary(dictData, rawQuery) {
       queryInput.value = '';
       renderAll();
       queryInput.focus();
+    });
+
+    document.getElementById('pasteBtn').addEventListener('click', async () => {
+      if (!navigator.clipboard || !navigator.clipboard.readText) {
+        showToast('このブラウザでは自動貼り付け非対応です。入力欄を長押しして貼り付けてください');
+        queryInput.focus();
+        return;
+      }
+      try {
+        const text = await navigator.clipboard.readText();
+        const cleaned = String(text || '').replace(/[\r\n]+/g, ' ').trim();
+        if (!cleaned) {
+          showToast('クリップボードに文字がありません');
+          return;
+        }
+        state.query = cleaned;
+        queryInput.value = cleaned;
+        document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
+        await resolveQueryAndRender();
+        queryInput.blur();
+      } catch (err) {
+        showToast('貼り付けが許可されませんでした。入力欄を長押しして貼り付けてください');
+        queryInput.focus();
+      }
     });
 
     document.getElementById('queryFeedback').addEventListener('click', (e) => {
