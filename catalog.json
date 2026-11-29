@@ -11,7 +11,7 @@
       "category": "国語・ことば",
       "script": "kana",
       "sortRule": "kana_reikai",
-      "access": "個人送信サービス限定",
+      "access": "個人送信サービス対象",
       "volumesCount": 1,
       "dataFile": "data/reikai_kokugo.json",
       "note": ""
@@ -25,7 +25,7 @@
       "category": "英語・外国語",
       "script": "latin",
       "sortRule": "latin_std",
-      "access": "個人送信サービス限定",
+      "access": "個人送信サービス対象",
       "volumesCount": 1,
       "dataFile": "data/iwanami_eiwa.json",
       "note": ""
@@ -39,7 +39,7 @@
       "category": "国語・ことば",
       "script": "kana",
       "sortRule": "kana_modern_seidaku",
-      "access": "個人送信サービス限定",
+      "access": "個人送信サービス対象",
       "volumesCount": 1,
       "dataFile": "data/shinkokugo.json",
       "note": ""
