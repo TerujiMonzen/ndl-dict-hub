@@ -115,15 +115,18 @@
     </section>
 
     <!-- Usage Notices -->
-    <section class="bg-stone-100/80 rounded-2xl border border-stone-200 p-4 sm:p-5 space-y-2">
-      <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-        <i data-lucide="info" class="w-4 h-4 text-stone-600"></i> ご利用にあたっての留意事項
-      </h2>
-      <ul class="text-xs text-stone-700 space-y-1.5 list-disc pl-5 leading-relaxed">
+    <details class="group bg-stone-100/80 rounded-2xl border border-stone-200">
+      <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-2">
+        <span class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="info" class="w-4 h-4 text-stone-600 shrink-0"></i> ご利用にあたっての留意事項
+        </span>
+        <i data-lucide="chevron-down" class="w-4 h-4 text-stone-500 transition-transform group-open:rotate-180 shrink-0"></i>
+      </summary>
+      <ul class="text-xs text-stone-700 space-y-1.5 list-disc pl-9 pr-4 pb-4 sm:pl-10 sm:pr-5 sm:pb-5 leading-relaxed">
         <li>リンク先の本文画像を閲覧するには、<a href="https://www.ndl.go.jp/use/digital_transmission_individuals" target="_blank" rel="noopener noreferrer" class="font-bold underline decoration-stone-400 underline-offset-2 hover:text-slate-900">国立国会図書館デジタルコレクションの個人送信サービス</a>への登録およびログインが必要です。</li>
         <li>各コマの先頭見出し語をもとに「その語句が掲載されていると推定されるコマ番号」を出力する仕組みのため、<strong>検索した語句がその辞典に立項されていない場合もあります</strong>のでご留意ください。</li>
       </ul>
-    </section>
+    </details>
   </main>
 
   <div id="toastBox" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
