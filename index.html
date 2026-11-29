@@ -87,6 +87,7 @@
         <div id="orderList" class="space-y-1.5"></div>
       </div>
       <div id="resultsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      <div id="externalLinksBox" class="hidden"></div>
     </section>
 
     <!-- All Dictionaries Directory -->
@@ -561,6 +562,7 @@ function searchDictionary(dictData, rawQuery) {
       state.dictOrder = next;
       saveDictOrder();
       renderOrderPanel();
+      renderExternalLinks();
       renderResults();
       renderDirectory();
       if (window.lucide) window.lucide.createIcons();
@@ -956,6 +958,42 @@ function searchDictionary(dictData, rawQuery) {
       }).join('');
     }
 
+    function renderExternalLinks() {
+      const box = document.getElementById('externalLinksBox');
+      if (!box) return;
+      const raw = state.query.trim();
+      if (!raw) {
+        box.className = 'hidden';
+        box.innerHTML = '';
+        return;
+      }
+      const wordKey = toHiragana(raw);
+      const wordUrl = `https://kotobank.jp/word/${encodeURIComponent(wordKey)}`;
+      const searchUrl = `https://kotobank.jp/search?q=${encodeURIComponent(raw)}&t=all`;
+      box.className = 'bg-white rounded-2xl border border-stone-200 shadow-sm p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+      box.innerHTML = `
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="px-2 py-0.5 rounded bg-stone-100 text-stone-700 text-[11px] font-semibold">外部辞典</span>
+            <span class="text-sm font-bold text-slate-900">コトバンク</span>
+            <span class="text-xs text-stone-500 truncate">「${escapeHtml(raw)}」</span>
+          </div>
+          <p class="text-[11px] text-stone-500 mt-1">項目ページが開けない場合や英語・表記ゆれは「検索」をお試しください。</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a href="${escapeHtml(wordUrl)}" target="_blank" rel="noopener noreferrer"
+            class="open-external-link flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i> コトバンクで開く
+          </a>
+          <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener noreferrer"
+            class="open-external-link inline-flex items-center justify-center gap-1 px-3 py-2 bg-stone-100 hover:bg-stone-200 text-slate-800 text-xs font-semibold rounded-xl transition"
+            title="コトバンクで「${escapeHtml(raw)}」を検索">
+            <i data-lucide="search" class="w-3.5 h-3.5"></i> 検索
+          </a>
+        </div>
+      `;
+    }
+
     function renderResults() {
       const grid = document.getElementById('resultsGrid');
       const countEl = document.getElementById('resultsCount');
@@ -1125,7 +1163,7 @@ function searchDictionary(dictData, rawQuery) {
     });
 
     document.addEventListener('click', (e) => {
-      const openLink = e.target.closest('.open-ndl-link');
+      const openLink = e.target.closest('.open-ndl-link, .open-external-link');
       if (openLink && state.query.trim()) {
         saveHistory(state.query);
         renderHistory();
