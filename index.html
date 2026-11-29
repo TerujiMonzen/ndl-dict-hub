@@ -966,9 +966,25 @@ function searchDictionary(dictData, rawQuery) {
         box.innerHTML = '';
         return;
       }
-      const wordKey = toHiragana(raw);
-      const wordUrl = `https://kotobank.jp/word/${encodeURIComponent(wordKey)}`;
+      const isLatin = detectScript(raw) === 'latin';
       const searchUrl = `https://kotobank.jp/search?q=${encodeURIComponent(raw)}&t=all`;
+      const primaryUrl = isLatin
+        ? searchUrl
+        : `https://kotobank.jp/word/${encodeURIComponent(toHiragana(raw))}`;
+      const primaryLabel = isLatin ? 'コトバンクで検索' : 'コトバンクで開く';
+      const primaryIcon = isLatin ? 'search' : 'external-link';
+      const secondaryUrl = isLatin
+        ? `https://kotobank.jp/ejword/${encodeURIComponent(raw)}`
+        : searchUrl;
+      const secondaryLabel = isLatin ? '英和' : '検索';
+      const secondaryIcon = isLatin ? 'external-link' : 'search';
+      const secondaryTitle = isLatin
+        ? `コトバンクの英和辞典で「${raw}」を開く`
+        : `コトバンクで「${raw}」を検索`;
+      const noteText = isLatin
+        ? 'コトバンク全体の横断検索、または英和辞典を直接開けます。'
+        : '項目ページが開けない場合や表記ゆれ・複数辞典の一覧は「検索」をお試しください。';
+
       box.className = 'bg-white rounded-2xl border border-stone-200 shadow-sm p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
       box.innerHTML = `
         <div class="min-w-0">
@@ -977,17 +993,17 @@ function searchDictionary(dictData, rawQuery) {
             <span class="text-sm font-bold text-slate-900">コトバンク</span>
             <span class="text-xs text-stone-500 truncate">「${escapeHtml(raw)}」</span>
           </div>
-          <p class="text-[11px] text-stone-500 mt-1">項目ページが開けない場合や英語・表記ゆれは「検索」をお試しください。</p>
+          <p class="text-[11px] text-stone-500 mt-1">${escapeHtml(noteText)}</p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <a href="${escapeHtml(wordUrl)}" target="_blank" rel="noopener noreferrer"
+          <a href="${escapeHtml(primaryUrl)}" target="_blank" rel="noopener noreferrer"
             class="open-external-link flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition">
-            <i data-lucide="external-link" class="w-3.5 h-3.5"></i> コトバンクで開く
+            <i data-lucide="${primaryIcon}" class="w-3.5 h-3.5"></i> ${escapeHtml(primaryLabel)}
           </a>
-          <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener noreferrer"
+          <a href="${escapeHtml(secondaryUrl)}" target="_blank" rel="noopener noreferrer"
             class="open-external-link inline-flex items-center justify-center gap-1 px-3 py-2 bg-stone-100 hover:bg-stone-200 text-slate-800 text-xs font-semibold rounded-xl transition"
-            title="コトバンクで「${escapeHtml(raw)}」を検索">
-            <i data-lucide="search" class="w-3.5 h-3.5"></i> 検索
+            title="${escapeHtml(secondaryTitle)}">
+            <i data-lucide="${secondaryIcon}" class="w-3.5 h-3.5"></i> ${escapeHtml(secondaryLabel)}
           </a>
         </div>
       `;
