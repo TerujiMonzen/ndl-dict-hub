@@ -947,38 +947,54 @@ function searchDictionary(dictData, rawQuery) {
       });
     }
 
+    function isModernKanaDict(meta) {
+      if (!meta || meta.script !== 'kana') return false;
+      const data = state.loadedData[meta.id];
+      const rule = meta.sortRule || (data && data.sortRule) || 'kana_modern';
+      return rule === 'kana_modern' || rule === 'kana_modern_seidaku';
+    }
+
     function refreshSampleWords() {
       const targets = getSampleTargetDictionaries();
       if (!targets.length) {
         state.sampleWords = [];
         return;
       }
-      const kanaDicts = targets.filter(d => d.script === 'kana');
+      const kanaDicts = targets.filter(isModernKanaDict);
       const latinDicts = targets.filter(d => d.script === 'latin');
       const exclude = new Set();
       if (kanaDicts.length && latinDicts.length) {
         const kanaPicked = pickRandomDistinct(collectSamplePool(kanaDicts), 2, exclude);
         const latinPicked = pickRandomDistinct(collectSamplePool(latinDicts), 2, exclude);
         state.sampleWords = [...kanaPicked, ...latinPicked];
+      } else if (kanaDicts.length) {
+        state.sampleWords = pickRandomDistinct(collectSamplePool(kanaDicts), 3, exclude);
+      } else if (latinDicts.length) {
+        state.sampleWords = pickRandomDistinct(collectSamplePool(latinDicts), 3, exclude);
       } else {
-        state.sampleWords = pickRandomDistinct(collectSamplePool(targets), 3, exclude);
+        state.sampleWords = [];
       }
     }
 
     function renderSampleWords() {
       const box = document.getElementById('sampleWordsBar');
       if (!box) return;
-      if (state.query.trim() || !state.sampleWords.length) {
+      if (!state.sampleWords.length) {
         box.classList.add('hidden');
         box.classList.remove('flex');
         box.innerHTML = '';
         return;
       }
+      const cur = state.query.trim();
       box.classList.remove('hidden');
       box.classList.add('flex');
-      const chips = state.sampleWords.map(w => `
-        <button type="button" data-sample="${escapeHtml(w)}" class="px-2.5 py-1 rounded-full bg-stone-50 hover:bg-stone-100 border border-stone-200 text-slate-700 hover:text-slate-900 font-medium transition">${escapeHtml(w)}</button>
-      `).join('');
+      const chips = state.sampleWords.map(w => {
+        const active = cur && cur === w;
+        const cls = active
+          ? 'px-2.5 py-1 rounded-full bg-slate-900 border border-slate-900 text-white font-medium transition'
+          : 'px-2.5 py-1 rounded-full bg-stone-50 hover:bg-stone-100 border border-stone-200 text-slate-700 hover:text-slate-900 font-medium transition';
+        return `<button type="button" data-sample="${escapeHtml(w)}" class="${cls}">${escapeHtml(w)}</button>`;
+      }).join('');
       box.innerHTML = `
         <span class="text-stone-400 font-medium shrink-0">試しに引く：</span>
         ${chips}
