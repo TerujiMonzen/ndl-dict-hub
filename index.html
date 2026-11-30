@@ -60,6 +60,9 @@
       <!-- Input Validation & Kanji Fallback Feedback -->
       <div id="queryFeedback" class="hidden"></div>
 
+      <!-- Random Sample Words -->
+      <div id="sampleWordsBar" class="hidden flex-wrap items-center gap-1.5 text-xs"></div>
+
       <div id="categoryChips" class="hidden flex-wrap items-center gap-1.5 text-xs pt-1 border-t border-stone-100"></div>
     </section>
 
@@ -384,7 +387,8 @@ function searchDictionary(dictData, rawQuery) {
       history: [],
       dictOrder: [],
       isOrderOpen: false,
-      isHistoryExpanded: false
+      isHistoryExpanded: false,
+      sampleWords: []
     };
 
     function loadKuromojiTokenizer() {
@@ -677,6 +681,7 @@ function searchDictionary(dictData, rawQuery) {
 
       if (!raw) {
         renderFeedback();
+        renderSampleWords();
         renderResults();
         if (window.lucide) window.lucide.createIcons();
         return;
@@ -742,6 +747,7 @@ function searchDictionary(dictData, rawQuery) {
       }
 
       renderFeedback();
+      renderSampleWords();
       renderResults();
       if (window.lucide) window.lucide.createIcons();
     }
@@ -837,6 +843,7 @@ function searchDictionary(dictData, rawQuery) {
       }
       loadHistory();
       loadDictOrder();
+      refreshSampleWords();
       renderAll();
     }
 
@@ -893,6 +900,91 @@ function searchDictionary(dictData, rawQuery) {
           </div>
           <p class="text-[11px] text-slate-300 mt-0.5 truncate">${escapeHtml(meta.author)} ／ ${escapeHtml(meta.publisher)}（${escapeHtml(meta.year)}）</p>
         </div>
+      `;
+    }
+
+    function collectSamplePool(dicts) {
+      const seen = new Set();
+      const pool = [];
+      dicts.forEach(meta => {
+        const data = state.loadedData[meta.id];
+        if (!data) return;
+        (data.volumes || []).forEach(vol => {
+          (vol.entries || []).forEach(([, hw]) => {
+            const w = String(hw || '').trim();
+            if (w.length < 2 || w.length > 18) return;
+            if (/^-|-$/.test(w)) return;
+            if (seen.has(w)) return;
+            seen.add(w);
+            pool.push(w);
+          });
+        });
+      });
+      return pool;
+    }
+
+    function pickRandomDistinct(pool, count, excludeSet) {
+      const avail = pool.filter(w => !excludeSet.has(w));
+      const picked = [];
+      for (let i = 0; i < count && avail.length > 0; i++) {
+        const idx = Math.floor(Math.random() * avail.length);
+        const w = avail.splice(idx, 1)[0];
+        picked.push(w);
+        excludeSet.add(w);
+      }
+      return picked;
+    }
+
+    function getSampleTargetDictionaries() {
+      const dicts = getOrderedDictionaries();
+      if (state.singleBookId) {
+        return dicts.filter(d => d.id === state.singleBookId);
+      }
+      return dicts.filter(d => {
+        if (state.scriptFilter !== 'auto' && d.script !== state.scriptFilter) return false;
+        if (state.categoryFilter !== 'all' && d.category !== state.categoryFilter) return false;
+        return true;
+      });
+    }
+
+    function refreshSampleWords() {
+      const targets = getSampleTargetDictionaries();
+      if (!targets.length) {
+        state.sampleWords = [];
+        return;
+      }
+      const kanaDicts = targets.filter(d => d.script === 'kana');
+      const latinDicts = targets.filter(d => d.script === 'latin');
+      const exclude = new Set();
+      if (kanaDicts.length && latinDicts.length) {
+        const kanaPicked = pickRandomDistinct(collectSamplePool(kanaDicts), 2, exclude);
+        const latinPicked = pickRandomDistinct(collectSamplePool(latinDicts), 2, exclude);
+        state.sampleWords = [...kanaPicked, ...latinPicked];
+      } else {
+        state.sampleWords = pickRandomDistinct(collectSamplePool(targets), 3, exclude);
+      }
+    }
+
+    function renderSampleWords() {
+      const box = document.getElementById('sampleWordsBar');
+      if (!box) return;
+      if (state.query.trim() || !state.sampleWords.length) {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      box.classList.add('flex');
+      const chips = state.sampleWords.map(w => `
+        <button type="button" data-sample="${escapeHtml(w)}" class="px-2.5 py-1 rounded-full bg-stone-50 hover:bg-stone-100 border border-stone-200 text-slate-700 hover:text-slate-900 font-medium transition">${escapeHtml(w)}</button>
+      `).join('');
+      box.innerHTML = `
+        <span class="text-stone-400 font-medium shrink-0">試しに引く：</span>
+        ${chips}
+        <button type="button" data-refresh-samples="1" aria-label="別のことばを表示" title="別のことばを表示" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-stone-500 hover:text-slate-900 hover:bg-stone-100 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+        </button>
       `;
     }
 
@@ -1146,6 +1238,7 @@ function searchDictionary(dictData, rawQuery) {
       renderSingleBanner();
       renderCategories();
       renderFeedback();
+      renderSampleWords();
       renderResults();
       renderDirectory();
       renderHistory();
@@ -1224,6 +1317,7 @@ function searchDictionary(dictData, rawQuery) {
           url.searchParams.set('book', bookId);
           window.history.pushState({}, '', url);
         } catch (err) {}
+        refreshSampleWords();
         renderAll();
       }
     });
@@ -1238,6 +1332,8 @@ function searchDictionary(dictData, rawQuery) {
           ? 'script-tab px-3 py-1.5 rounded-md bg-white text-slate-900 shadow-sm'
           : 'script-tab px-3 py-1.5 rounded-md text-stone-600 hover:text-slate-900';
       });
+      refreshSampleWords();
+      renderSampleWords();
       renderResults();
       if (window.lucide) window.lucide.createIcons();
     });
@@ -1246,7 +1342,24 @@ function searchDictionary(dictData, rawQuery) {
       const btn = e.target.closest('button[data-cat]');
       if (!btn) return;
       state.categoryFilter = btn.dataset.cat;
+      refreshSampleWords();
       renderAll();
+    });
+
+    document.getElementById('sampleWordsBar').addEventListener('click', (e) => {
+      const refreshBtn = e.target.closest('button[data-refresh-samples]');
+      if (refreshBtn) {
+        refreshSampleWords();
+        renderSampleWords();
+        if (window.lucide) window.lucide.createIcons();
+        return;
+      }
+      const btn = e.target.closest('button[data-sample]');
+      if (!btn) return;
+      state.query = btn.dataset.sample;
+      queryInput.value = state.query;
+      document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
+      resolveQueryAndRender();
     });
 
     document.getElementById('historyList').addEventListener('click', (e) => {
@@ -1283,6 +1396,7 @@ function searchDictionary(dictData, rawQuery) {
         window.history.pushState({}, '', url);
       } catch (err) {}
       state.singleBookId = null;
+      refreshSampleWords();
       renderAll();
     };
     document.getElementById('homeBtn').addEventListener('click', goHome);
