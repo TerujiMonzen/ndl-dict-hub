@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NDLデジコレ 横断辞典検索</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script type="text/javascript" nonce="ec67f7ae2e4947eda3829ecb5a3" src="//local.adguard.org?ts=1796311522507&amp;type=content-script&amp;dmn=contribution.usercontent.google.com&amp;url=https%3A%2F%2Fcontribution.usercontent.google.com%2Fdownload%3Fc%3DCgxiYXJkX3N0b3JhZ2USUBINcmVzcG9uc2VfZGF0YRo_CjBmMjQ4NzFlZTQ1YThjNzFjMDAwNjYxYjJiNWEyNWMwNzAxYWY5MDZiMWQwOTA4M2YSCxIHEI_Ki_D4BRgB%26filename%3Dindex-v6.html%26opi%3D103135050&amp;app=opera.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script type="text/javascript" nonce="ec67f7ae2e4947eda3829ecb5a3" src="//local.adguard.org?ts=1796311522507&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;type=user-script"></script><script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     body { background-color: #FAF8F4; color: #1C2430; font-family: "Inter", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
@@ -271,12 +271,67 @@ function makeSortKey(raw, rule) {
 function detectScript(raw) {
   const s = String(raw || '').trim();
   if (!s) return 'unknown';
+  const norm = s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
   if (/^[ぁ-んァ-ヶーｰ\s・　]+$/.test(s)) return 'kana';
-  if (/^[a-zA-Z\s'\-\.]+$/.test(s)) return 'latin';
+  if (/^[a-zA-Z\s'\-\.]+$/.test(norm)) return 'latin';
   if (/[\u4E00-\u9FFF々]/.test(s)) return 'kanji';
   if (/[ぁ-んァ-ヶー]/.test(s)) return 'kana';
-  if (/[a-zA-Z]/.test(s)) return 'latin';
+  if (/[a-zA-Z]/.test(norm)) return 'latin';
   return 'invalid';
+}
+
+function parseSearchQuery(raw) {
+  const clean = String(raw || '').trim();
+  if (!clean) return { mode: 'empty', kanaSource: '', latinSource: '' };
+  const tokens = clean.split(/[\s\u3000]+/).filter(Boolean);
+  const hasJaRe = /[ぁ-んァ-ヶーｰ\u4E00-\u9FFF々]/;
+  const hasLatRe = /[a-zA-Z]/;
+
+  const jaTokens = [];
+  const latTokens = [];
+  let hasMixedToken = false;
+
+  for (const tk of tokens) {
+    const tkNorm = tk.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+    const hasJa = hasJaRe.test(tk);
+    const hasLat = hasLatRe.test(tkNorm);
+    if (hasJa && hasLat) {
+      hasMixedToken = true;
+      break;
+    } else if (hasJa) {
+      jaTokens.push(tk);
+    } else if (hasLat) {
+      latTokens.push(tk);
+    }
+  }
+
+  if (hasMixedToken) {
+    return { mode: 'mixed_inline', kanaSource: '', latinSource: '' };
+  }
+  if (jaTokens.length > 0 && latTokens.length > 0) {
+    return {
+      mode: 'bilingual_split',
+      kanaSource: jaTokens.join(' '),
+      latinSource: latTokens.join(' ')
+    };
+  }
+  if (jaTokens.length > 0) {
+    const joined = jaTokens.join(' ');
+    const hasKanji = /[\u4E00-\u9FFF々]/.test(joined);
+    return {
+      mode: hasKanji ? 'kanji' : 'kana',
+      kanaSource: joined,
+      latinSource: ''
+    };
+  }
+  if (latTokens.length > 0) {
+    return {
+      mode: 'latin',
+      kanaSource: '',
+      latinSource: latTokens.join(' ')
+    };
+  }
+  return { mode: 'invalid', kanaSource: '', latinSource: '' };
 }
 
 function latinScore(norm) {
@@ -376,6 +431,10 @@ function searchDictionary(dictData, rawQuery) {
       categoryFilter: 'all',
       singleBookId: null,
       query: '',
+      queryMode: 'empty',
+      kanaSourceTerm: '',
+      resolvedKana: '',
+      resolvedLatin: '',
       resolvedQuery: '',
       readingCandidates: [],
       readingSource: '',
@@ -386,9 +445,12 @@ function searchDictionary(dictData, rawQuery) {
       autoHistoryTimer: null,
       history: [],
       dictOrder: [],
+      hasCustomOrder: false,
       isOrderOpen: false,
       isHistoryExpanded: false,
-      sampleWords: []
+      sampleWords: [],
+      sampleWordsData: null,
+      sampleReadingMap: new Map()
     };
 
     function loadKuromojiTokenizer() {
@@ -542,17 +604,34 @@ function searchDictionary(dictData, rawQuery) {
     function loadDictOrder() {
       const dicts = (state.catalog && state.catalog.dictionaries) || [];
       let saved = [];
+      let hasSaved = false;
       try {
         const raw = localStorage.getItem(ORDER_KEY);
-        if (raw) saved = JSON.parse(raw) || [];
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            saved = parsed;
+            hasSaved = true;
+          }
+        }
       } catch (e) {}
+      state.hasCustomOrder = hasSaved;
       state.dictOrder = mergeDictOrder(dicts, saved);
     }
 
     function saveDictOrder() {
+      state.hasCustomOrder = true;
       try {
         localStorage.setItem(ORDER_KEY, JSON.stringify(state.dictOrder));
       } catch (e) {}
+    }
+
+    function materializeVisibleOrderIfDefault() {
+      if (state.hasCustomOrder) return;
+      const visibleIds = getVisibleSearchItems().map(d => d.id);
+      const restIds = state.dictOrder.filter(id => !visibleIds.includes(id));
+      state.dictOrder = [...visibleIds, ...restIds];
+      state.hasCustomOrder = true;
     }
 
     function getOrderedAllItems() {
@@ -576,6 +655,7 @@ function searchDictionary(dictData, rawQuery) {
     }
 
     function moveDictInVisibleOrder(dictId, delta) {
+      materializeVisibleOrderIfDefault();
       const visibleIds = getVisibleSearchItems().map(d => d.id);
       const vIdx = visibleIds.indexOf(dictId);
       const targetVIdx = vIdx + delta;
@@ -597,6 +677,7 @@ function searchDictionary(dictData, rawQuery) {
 
     function reorderVisibleDicts(fromId, toId) {
       if (!fromId || !toId || fromId === toId) return;
+      materializeVisibleOrderIfDefault();
       const idxFrom = state.dictOrder.indexOf(fromId);
       const idxTo = state.dictOrder.indexOf(toId);
       if (idxFrom < 0 || idxTo < 0) return;
@@ -617,6 +698,7 @@ function searchDictionary(dictData, rawQuery) {
         ...dicts.map(d => d.id),
         ...EXTERNAL_DICTS.map(e => e.id)
       ];
+      state.hasCustomOrder = false;
       try { localStorage.removeItem(ORDER_KEY); } catch (e) {}
       renderOrderPanel();
       renderResults();
@@ -645,6 +727,14 @@ function searchDictionary(dictData, rawQuery) {
         }
       }
 
+      if (state.sampleReadingMap.has(clean)) {
+        const r = state.sampleReadingMap.get(clean);
+        if (r && !candidates.includes(r)) {
+          candidates.push(r);
+          source = source ? (source + '＋内蔵辞書') : '内蔵辞書';
+        }
+      }
+
       const bucketKey = (clean.charCodeAt(0) % 16).toString(16);
       let bucket = state.kanjiBuckets[bucketKey];
       if (!bucket) {
@@ -666,20 +756,28 @@ function searchDictionary(dictData, rawQuery) {
         list.forEach(r => {
           if (r && !candidates.includes(r)) candidates.push(r);
         });
-        source = source ? (source + '＋内蔵辞書') : '内蔵辞書';
+        if (!source.includes('内蔵辞書')) source = source ? (source + '＋内蔵辞書') : '内蔵辞書';
       }
 
       return { candidates, source };
     }
 
     async function resolveQueryAndRender(preferredReading) {
+      const seq = (state.resolveSeq = (state.resolveSeq || 0) + 1);
       const raw = state.query.trim();
+      state.isLoadingKuromoji = false;
       state.validationMsg = '';
       state.readingCandidates = [];
       state.readingSource = '';
-      state.resolvedQuery = raw;
+      state.kanaSourceTerm = '';
+      state.resolvedKana = '';
+      state.resolvedLatin = '';
+      state.resolvedQuery = '';
 
-      if (!raw) {
+      const parsed = parseSearchQuery(raw);
+      state.queryMode = parsed.mode;
+
+      if (parsed.mode === 'empty') {
         renderFeedback();
         renderSampleWords();
         renderResults();
@@ -690,59 +788,71 @@ function searchDictionary(dictData, rawQuery) {
       const availScripts = getAvailableScripts();
       const hasKana = availScripts.has('kana');
       const hasLatin = availScripts.has('latin');
-      const det = detectScript(raw);
 
-      if (det === 'invalid' || det === 'unknown') {
-        state.resolvedQuery = '';
+      if (parsed.mode === 'invalid') {
         state.validationMsg = hasLatin
-          ? '検索語句はひらがな・カタカナ、または英字で入力してください（数字や記号のみでは検索できません）。'
+          ? '検索語句はひらがな・カタカナ・漢字、または英字で入力してください（数字や記号のみでは検索できません）。'
           : '検索語句はひらがな・カタカナ（または漢字）で入力してください（数字や記号のみでは検索できません）。';
-      } else if (det === 'latin' && !hasLatin) {
-        state.resolvedQuery = '';
-        state.validationMsg = '現在収録されている辞典は日本語（あいうえお系）のみです。ひらがな・カタカナ（または漢字）で入力してください。';
-      } else if (det === 'kana' && !hasKana) {
-        state.resolvedQuery = '';
-        state.validationMsg = '現在収録されている辞典は英語・外国語（ABC系）のみです。英字で入力してください。';
-      } else if (det === 'kanji') {
-        if (!hasKana) {
-          state.resolvedQuery = '';
-          state.validationMsg = '現在収録されている辞典は英語・外国語（ABC系）のみです。英字で入力してください。';
-        } else {
-          const { candidates, source } = await lookupKanjiReadings(raw);
+      } else if (parsed.mode === 'mixed_inline') {
+        state.resolvedQuery = raw;
+        state.validationMsg = '日本語と英語が混在しているため、各辞典の資料内全文検索を表示しています。';
+      } else if (parsed.mode === 'latin') {
+        state.resolvedLatin = parsed.latinSource;
+        state.resolvedQuery = parsed.latinSource;
+      } else if (parsed.mode === 'kana') {
+        state.resolvedKana = parsed.kanaSource;
+        state.resolvedQuery = parsed.kanaSource;
+      } else if (parsed.mode === 'kanji' || parsed.mode === 'bilingual_split') {
+        if (parsed.mode === 'bilingual_split') {
+          state.resolvedLatin = parsed.latinSource;
+          state.resolvedQuery = parsed.latinSource;
+        }
+        const kanaTerm = parsed.kanaSource;
+        state.kanaSourceTerm = kanaTerm;
+        const needsKanjiResolve = /[\u4E00-\u9FFF々]/.test(kanaTerm);
+
+        if (!needsKanjiResolve) {
+          state.resolvedKana = kanaTerm;
+          state.resolvedQuery = state.resolvedKana || state.resolvedLatin;
+        } else if (hasKana) {
+          const { candidates, source } = await lookupKanjiReadings(kanaTerm);
+          if (seq !== state.resolveSeq) return;
           if (candidates.length > 0) {
+            state.isLoadingKuromoji = false;
             state.readingCandidates = candidates;
             state.readingSource = source;
-            state.resolvedQuery = (preferredReading && candidates.includes(preferredReading)) ? preferredReading : candidates[0];
+            state.resolvedKana = (preferredReading && candidates.includes(preferredReading)) ? preferredReading : candidates[0];
+            state.resolvedQuery = state.resolvedKana || state.resolvedLatin;
           } else {
             // (3) On-demand kuromoji.js (IPA dictionary) fallback from CDN
             state.isLoadingKuromoji = true;
-            state.resolvedQuery = '';
+            state.resolvedKana = '';
             renderFeedback();
+            renderResults();
             if (window.lucide) window.lucide.createIcons();
             try {
-              const kReading = await analyzeWithKuromoji(raw);
-              if (state.query.trim() !== raw) return; // User typed something else while loading
+              const kReading = await Promise.race([
+                analyzeWithKuromoji(kanaTerm),
+                new Promise((_, reject) => setTimeout(() => reject(new Error('kuromoji timeout')), 7000))
+              ]);
+              if (seq !== state.resolveSeq) return; // User typed something else while loading
               state.isLoadingKuromoji = false;
               if (kReading) {
                 state.readingCandidates = [kReading];
                 state.readingSource = '形態素解析辞書';
-                state.resolvedQuery = kReading;
+                state.resolvedKana = kReading;
+                state.resolvedQuery = state.resolvedKana || state.resolvedLatin;
               } else {
-                state.resolvedQuery = '';
-                state.validationMsg = `「${raw}」の読みを自動判別できませんでした。ひらがな・カタカナで入力してください（キーボードでかな変換して入力すると自動で読みを取得できます）。`;
+                state.resolvedKana = '';
+                state.validationMsg = `「${kanaTerm}」の読みを自動判別できませんでした。ひらがな・カタカナで入力するか、各辞典の「全文検索」をご利用ください。`;
               }
             } catch (e) {
-              if (state.query.trim() !== raw) return;
+              if (seq !== state.resolveSeq) return;
               state.isLoadingKuromoji = false;
-              state.resolvedQuery = '';
-              state.validationMsg = `「${raw}」の読みを自動判別できませんでした。ひらがな・カタカナで入力してください。`;
+              state.resolvedKana = '';
+              state.validationMsg = `「${kanaTerm}」の読みを自動判別できませんでした。ひらがな・カタカナで入力するか、各辞典の「全文検索」をご利用ください。`;
             }
           }
-        }
-      } else {
-        const stripped = raw.replace(/[ぁ-んァ-ヶーｰa-zA-Z\s'\-\.・　]/g, '');
-        if (stripped.length > 0) {
-          state.validationMsg = `「${stripped}」は検索対象外の文字のため無視して検索しています。`;
         }
       }
 
@@ -762,28 +872,39 @@ function searchDictionary(dictData, rawQuery) {
       }
 
       if (state.isLoadingKuromoji) {
+        const targetTerm = state.kanaSourceTerm || raw;
         box.className = 'p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 flex items-center gap-2';
-        box.innerHTML = `<span class="inline-block w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span><span>「${escapeHtml(raw)}」の読みを解析しています（初回のみ辞書読み込みに数秒かかります）…</span>`;
+        box.innerHTML = `<span class="inline-block w-3.5 h-3.5 shrink-0 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span><span>「${escapeHtml(targetTerm)}」の読みを解析しています（初回は数秒かかります／ひらがな入力ならすぐ引けます）…</span>`;
         return;
       }
 
       if (state.readingCandidates.length > 0) {
+        const targetTerm = state.kanaSourceTerm || raw;
         const pills = state.readingCandidates.map(r => {
-          const active = r === state.resolvedQuery;
+          const active = r === state.resolvedKana;
           return `<button type="button" data-reading="${escapeHtml(r)}" class="reading-pill px-2.5 py-0.5 rounded-full text-xs font-semibold border ${active ? 'bg-indigo-700 text-white border-indigo-700' : 'bg-white text-indigo-800 border-indigo-300 hover:bg-indigo-100'}">${escapeHtml(r)}</button>`;
         }).join('');
+        const extraBilingual = state.queryMode === 'bilingual_split' && state.resolvedLatin
+          ? `<span class="text-indigo-700">／ 英和は「${escapeHtml(state.resolvedLatin)}」で検索中</span>`
+          : '<span class="text-indigo-700">で検索中</span>';
         box.className = 'p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950 flex flex-wrap items-center gap-2';
         box.innerHTML = `
           <span class="font-semibold">漢字読み補完（${escapeHtml(state.readingSource)}）：</span>
-          <span>「${escapeHtml(raw)}」→</span>
+          <span>「${escapeHtml(targetTerm)}」→</span>
           <span class="inline-flex flex-wrap gap-1.5">${pills}</span>
-          <span class="text-indigo-700">で検索中</span>
+          ${extraBilingual}
         `;
         return;
       }
 
+      if (state.queryMode === 'bilingual_split' && state.resolvedKana && state.resolvedLatin) {
+        box.className = 'p-2.5 rounded-xl bg-stone-100 border border-stone-200 text-xs text-stone-700 flex items-start gap-2';
+        box.innerHTML = `<i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-stone-500"></i><span>日英同時検索：日本語辞典は「${escapeHtml(state.resolvedKana)}」、英語辞典は「${escapeHtml(state.resolvedLatin)}」で見出し検索（「全文検索」はAND検索）</span>`;
+        return;
+      }
+
       if (state.validationMsg) {
-        const isWarn = !state.resolvedQuery;
+        const isWarn = state.queryMode === 'invalid' || (!state.resolvedQuery && state.queryMode !== 'mixed_inline');
         box.className = isWarn
           ? 'p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-start gap-2'
           : 'p-2.5 rounded-xl bg-stone-100 border border-stone-200 text-xs text-stone-700 flex items-start gap-2';
@@ -806,12 +927,30 @@ function searchDictionary(dictData, rawQuery) {
           const res = await fetch('./catalog.json', { cache: 'no-store' });
           if (!res.ok) throw new Error('catalog load failed');
           state.catalog = await res.json();
-          await Promise.all((state.catalog.dictionaries || []).map(async (meta) => {
-            try {
-              const r = await fetch('./' + meta.dataFile, { cache: 'no-store' });
-              if (r.ok) state.loadedData[meta.id] = await r.json();
-            } catch (err) {}
-          }));
+          await Promise.all([
+            ...(state.catalog.dictionaries || []).map(async (meta) => {
+              try {
+                const r = await fetch('./' + meta.dataFile, { cache: 'no-store' });
+                if (r.ok) state.loadedData[meta.id] = await r.json();
+              } catch (err) {}
+            }),
+            (async () => {
+              try {
+                const sr = await fetch('./data/sample_words.json', { cache: 'no-store' });
+                if (sr.ok) {
+                  const sdata = await sr.json();
+                  state.sampleWordsData = sdata;
+                  if (sdata && Array.isArray(sdata.kana)) {
+                    sdata.kana.forEach(item => {
+                      if (Array.isArray(item) && item[0] && item[1]) {
+                        state.sampleReadingMap.set(String(item[0]), String(item[1]));
+                      }
+                    });
+                  }
+                }
+              } catch (err) {}
+            })()
+          ]);
         }
         document.getElementById('siteTitleEl').textContent = state.catalog.siteTitle || 'NDLデジコレ 横断辞典検索';
         if (state.catalog.subtitle) document.getElementById('siteSubtitleEl').textContent = state.catalog.subtitle;
@@ -847,18 +986,29 @@ function searchDictionary(dictData, rawQuery) {
       renderAll();
     }
 
+    function getDictQueryForHeadword(meta) {
+      if (!meta || meta.isExternal) return '';
+      if (meta.script === 'kana') return state.resolvedKana || '';
+      if (meta.script === 'latin') return state.resolvedLatin || '';
+      return '';
+    }
+
+    function isHeadwordMatchedItem(meta) {
+      if (!meta || meta.isExternal) return false;
+      const qForDict = getDictQueryForHeadword(meta);
+      if (!qForDict) return false;
+      const data = state.loadedData[meta.id];
+      if (!data) return false;
+      return Boolean(searchDictionary(data, qForDict));
+    }
+
     function getTargetDictionaries() {
       const dicts = getOrderedDictionaries();
       if (state.singleBookId) {
         return dicts.filter(d => d.id === state.singleBookId);
       }
-      let effScript = state.scriptFilter;
-      if (effScript === 'auto' && state.resolvedQuery) {
-        const det = detectScript(state.resolvedQuery);
-        if (det === 'kana' || det === 'latin') effScript = det;
-      }
       return dicts.filter(d => {
-        if (effScript !== 'auto' && d.script !== effScript) return false;
+        if (state.scriptFilter !== 'auto' && d.script !== state.scriptFilter) return false;
         if (state.categoryFilter !== 'all' && d.category !== state.categoryFilter) return false;
         return true;
       });
@@ -869,7 +1019,24 @@ function searchDictionary(dictData, rawQuery) {
         return getTargetDictionaries();
       }
       const allowedNdlIds = new Set(getTargetDictionaries().map(d => d.id));
-      return getOrderedAllItems().filter(item => item.isExternal || allowedNdlIds.has(item.id));
+      const baseItems = getOrderedAllItems().filter(item => item.isExternal || allowedNdlIds.has(item.id));
+      const raw = state.query.trim();
+      if (!state.hasCustomOrder && raw && state.queryMode !== 'empty' && state.queryMode !== 'invalid') {
+        const headwordItems = [];
+        const externalItems = [];
+        const fulltextItems = [];
+        baseItems.forEach(item => {
+          if (item.isExternal) {
+            externalItems.push(item);
+          } else if (isHeadwordMatchedItem(item)) {
+            headwordItems.push(item);
+          } else {
+            fulltextItems.push(item);
+          }
+        });
+        return [...headwordItems, ...externalItems, ...fulltextItems];
+      }
+      return baseItems;
     }
 
     function renderSingleBanner() {
@@ -960,17 +1127,31 @@ function searchDictionary(dictData, rawQuery) {
         state.sampleWords = [];
         return;
       }
-      const kanaDicts = targets.filter(isModernKanaDict);
-      const latinDicts = targets.filter(d => d.script === 'latin');
       const exclude = new Set();
+      const sdata = state.sampleWordsData;
+      const hasCuratedKana = sdata && Array.isArray(sdata.kana) && sdata.kana.length > 0;
+      const hasCuratedLatin = sdata && Array.isArray(sdata.latin) && sdata.latin.length > 0;
+
+      const kanaDicts = hasCuratedKana
+        ? targets.filter(d => d.script === 'kana')
+        : targets.filter(isModernKanaDict);
+      const latinDicts = targets.filter(d => d.script === 'latin');
+
+      const getKanaPool = () => hasCuratedKana
+        ? sdata.kana.map(item => Array.isArray(item) ? String(item[0]) : String(item))
+        : collectSamplePool(kanaDicts);
+      const getLatinPool = () => hasCuratedLatin
+        ? sdata.latin.map(String)
+        : collectSamplePool(latinDicts);
+
       if (kanaDicts.length && latinDicts.length) {
-        const kanaPicked = pickRandomDistinct(collectSamplePool(kanaDicts), 2, exclude);
-        const latinPicked = pickRandomDistinct(collectSamplePool(latinDicts), 2, exclude);
+        const kanaPicked = pickRandomDistinct(getKanaPool(), 2, exclude);
+        const latinPicked = pickRandomDistinct(getLatinPool(), 2, exclude);
         state.sampleWords = [...kanaPicked, ...latinPicked];
       } else if (kanaDicts.length) {
-        state.sampleWords = pickRandomDistinct(collectSamplePool(kanaDicts), 3, exclude);
+        state.sampleWords = pickRandomDistinct(getKanaPool(), 3, exclude);
       } else if (latinDicts.length) {
-        state.sampleWords = pickRandomDistinct(collectSamplePool(latinDicts), 3, exclude);
+        state.sampleWords = pickRandomDistinct(getLatinPool(), 3, exclude);
       } else {
         state.sampleWords = [];
       }
@@ -1086,24 +1267,39 @@ function searchDictionary(dictData, rawQuery) {
 
     function renderExternalCard(meta, raw) {
       if (meta.id !== '__ext_kotobank__') return '';
-      const isLatin = detectScript(raw) === 'latin';
+      const mode = state.queryMode;
+      const isJaSingle = mode === 'kana' || mode === 'kanji';
       const searchUrl = `https://kotobank.jp/search?q=${encodeURIComponent(raw)}&t=all`;
-      const primaryUrl = isLatin
-        ? searchUrl
-        : `https://kotobank.jp/word/${encodeURIComponent(toHiragana(raw))}`;
-      const primaryLabel = isLatin ? 'コトバンクで検索' : 'コトバンクで開く';
-      const primaryIcon = isLatin ? 'search' : 'external-link';
-      const secondaryUrl = isLatin
-        ? `https://kotobank.jp/ejword/${encodeURIComponent(raw)}`
+      const primaryUrl = isJaSingle
+        ? `https://kotobank.jp/word/${encodeURIComponent(toHiragana(raw))}`
         : searchUrl;
-      const secondaryLabel = isLatin ? '英和' : '検索';
-      const secondaryIcon = isLatin ? 'external-link' : 'search';
-      const secondaryTitle = isLatin
-        ? `コトバンクの英和辞典で「${raw}」を開く`
-        : `コトバンクで「${raw}」を検索`;
-      const noteText = isLatin
-        ? 'コトバンク全体の横断検索、または英和辞典を直接開けます。'
-        : '項目ページが開けない場合や表記ゆれ・複数辞典の一覧は「検索」をお試しください。';
+      const primaryLabel = isJaSingle ? 'コトバンクで開く' : 'コトバンクで検索';
+      const primaryIcon = isJaSingle ? 'external-link' : 'search';
+
+      let secondaryBtn = '';
+      if (isJaSingle) {
+        secondaryBtn = `
+          <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener noreferrer"
+            class="open-external-link inline-flex items-center justify-center gap-1 px-3 py-2 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl"
+            title="${escapeHtml(`コトバンクで「${raw}」を検索`)}">
+            <i data-lucide="search" class="w-3.5 h-3.5"></i> 検索
+          </a>`;
+      } else if (mode === 'latin' || (mode === 'bilingual_split' && state.resolvedLatin)) {
+        const ejTerm = state.resolvedLatin || raw;
+        const ejUrl = `https://kotobank.jp/ejword/${encodeURIComponent(ejTerm)}`;
+        secondaryBtn = `
+          <a href="${escapeHtml(ejUrl)}" target="_blank" rel="noopener noreferrer"
+            class="open-external-link inline-flex items-center justify-center gap-1 px-3 py-2 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl"
+            title="${escapeHtml(`コトバンクの英和辞典で「${ejTerm}」を開く`)}">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i> 英和
+          </a>`;
+      }
+
+      const noteText = isJaSingle
+        ? '項目ページが開けない場合や表記ゆれ・複数辞典の一覧は「検索」をお試しください。'
+        : (mode === 'latin' || mode === 'bilingual_split'
+          ? 'コトバンク全体の横断検索、または英和辞典を直接開けます。'
+          : 'コトバンク全体の横断検索ページを開きます。');
 
       return `
         <article class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-3">
@@ -1123,11 +1319,7 @@ function searchDictionary(dictData, rawQuery) {
               class="open-external-link flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-xl">
               <i data-lucide="${primaryIcon}" class="w-4 h-4"></i> ${escapeHtml(primaryLabel)}
             </a>
-            <a href="${escapeHtml(secondaryUrl)}" target="_blank" rel="noopener noreferrer"
-              class="open-external-link inline-flex items-center justify-center gap-1 px-3 py-2 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl"
-              title="${escapeHtml(secondaryTitle)}">
-              <i data-lucide="${secondaryIcon}" class="w-3.5 h-3.5"></i> ${escapeHtml(secondaryLabel)}
-            </a>
+            ${secondaryBtn}
           </div>
         </article>
       `;
@@ -1137,7 +1329,6 @@ function searchDictionary(dictData, rawQuery) {
       const grid = document.getElementById('resultsGrid');
       const countEl = document.getElementById('resultsCount');
       const raw = state.query.trim();
-      const q = state.resolvedQuery.trim();
       const items = getVisibleSearchItems();
       const ndlTargetCount = items.filter(d => !d.isExternal).length;
       const extTargetCount = items.filter(d => d.isExternal).length;
@@ -1151,7 +1342,8 @@ function searchDictionary(dictData, rawQuery) {
         return;
       }
 
-      let ndlHits = 0;
+      let headwordHits = 0;
+      let fulltextHits = 0;
       let extHits = 0;
       const cards = items.map(meta => {
         if (meta.isExternal) {
@@ -1159,18 +1351,52 @@ function searchDictionary(dictData, rawQuery) {
           if (card) extHits++;
           return card;
         }
-        if (!q) return '';
         const data = state.loadedData[meta.id];
         if (!data) return '';
-        const res = searchDictionary(data, q);
-        if (!res) return '';
-        ndlHits++;
         const badge = meta.script === 'kana'
           ? '<span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[11px] font-semibold">あいうえお</span>'
           : '<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 text-[11px] font-semibold">ABC</span>';
+        const qForDict = getDictQueryForHeadword(meta);
+        const res = qForDict ? searchDictionary(data, qForDict) : null;
+
+        if (!res) {
+          const waitingForThisDict = state.isLoadingKuromoji && meta.script === 'kana';
+          const canShowFullText = !waitingForThisDict && (data.volumes || []).length > 0 && (
+            state.queryMode !== 'invalid' || Boolean(state.singleBookId)
+          );
+          if (canShowFullText) {
+            const vol = data.volumes[0];
+            const fullTextUrl = `https://dl.ndl.go.jp/pid/${vol.pid}/1/1?keyword=${encodeURIComponent(raw)}`;
+            fulltextHits++;
+            return `
+              <article class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-3">
+                <div>
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-1.5">${badge}<span class="px-2 py-0.5 rounded bg-stone-100 text-stone-700 text-[11px] font-medium">資料内全文検索</span></div>
+                    <span class="text-[11px] font-mono text-stone-400">PID: ${escapeHtml(vol.pid)}</span>
+                  </div>
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900 mt-2">${escapeHtml(meta.title)}</h3>
+                  <p class="text-xs font-semibold text-slate-700 mt-2">検索語句：「${escapeHtml(raw)}」</p>
+                  <p class="text-xs text-stone-500 mt-1 leading-relaxed">デジコレのOCR全文検索でこの辞典内から直接探せます。</p>
+                </div>
+                <div class="flex items-center gap-2 pt-2 border-t border-stone-100">
+                  <a href="${escapeHtml(fullTextUrl)}" target="_blank" rel="noopener noreferrer"
+                    class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-xl">
+                    <i data-lucide="search" class="w-4 h-4"></i> この辞典内を全文検索
+                  </a>
+                </div>
+              </article>
+            `;
+          }
+          return '';
+        }
+
+        headwordHits++;
         const modeBadge = res.isInterpolated
           ? '<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-[11px] font-medium">間引き補間</span>'
           : '<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-medium">推定コマ一致</span>';
+        const fullTextUrl = `${res.url}?keyword=${encodeURIComponent(raw)}`;
+        const rightAction = `<a href="${escapeHtml(fullTextUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-3 py-2 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>`;
 
         return `
           <article class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-3">
@@ -1194,15 +1420,23 @@ function searchDictionary(dictData, rawQuery) {
                 class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-xl">
                 <i data-lucide="external-link" class="w-4 h-4"></i> デジコレで開く
               </a>
-              ${(state.catalog.dictionaries || []).length > 1 ? `<button type="button" data-single="${escapeHtml(meta.id)}" class="single-book-btn px-3 py-2 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl" title="この辞典だけで引く">単独</button>` : ''}
+              ${rightAction}
             </div>
           </article>
         `;
       }).filter(Boolean);
 
-      countEl.textContent = extHits > 0
-        ? `${ndlHits}冊ヒット＋外部${extHits}`
-        : `${ndlHits}冊ヒット`;
+      const ndlHits = headwordHits + fulltextHits;
+      let countLabel = '';
+      if (headwordHits > 0 && fulltextHits > 0) {
+        countLabel = `${headwordHits}冊一致・全文${fulltextHits}`;
+      } else if (fulltextHits > 0) {
+        countLabel = `全文検索${fulltextHits}冊`;
+      } else {
+        countLabel = `${headwordHits}冊ヒット`;
+      }
+      countEl.textContent = extHits > 0 ? `${countLabel}＋外部${extHits}` : countLabel;
+
       grid.innerHTML = cards.length
         ? cards.join('')
         : '<div class="col-span-full bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">該当する辞典がありません（入力文字種やカテゴリ設定を確認してください）。</div>';
@@ -1305,9 +1539,14 @@ function searchDictionary(dictData, rawQuery) {
 
     document.getElementById('clearBtn').addEventListener('click', () => {
       state.query = '';
+      state.queryMode = 'empty';
+      state.kanaSourceTerm = '';
+      state.resolvedKana = '';
+      state.resolvedLatin = '';
       state.resolvedQuery = '';
       state.readingCandidates = [];
       state.validationMsg = '';
+      state.isLoadingKuromoji = false;
       queryInput.value = '';
       renderAll();
       queryInput.focus();
