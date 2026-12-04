@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NDLデジコレ 横断辞典検索</title>
-  <script type="text/javascript" nonce="ec67f7ae2e4947eda3829ecb5a3" src="//local.adguard.org?ts=1796391012196&amp;type=content-script&amp;dmn=contribution.usercontent.google.com&amp;url=https%3A%2F%2Fcontribution.usercontent.google.com%2Fdownload%3Fc%3DCgxiYXJkX3N0b3JhZ2USUBINcmVzcG9uc2VfZGF0YRo_CjAwN2U3MjMzNzE5NDc5NTYyMDAwNjYxY2ViMjdiYmM1NTAxYWY5MWI4Y2UwZTU4NmQSCxIHEI_Ki_D4BRgB%26filename%3Dindex-v12.html%26opi%3D103135050&amp;app=opera.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script type="text/javascript" nonce="ec67f7ae2e4947eda3829ecb5a3" src="//local.adguard.org?ts=1796391012196&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;type=user-script"></script><script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     body { background-color: #FAF8F4; color: #1C2430; font-family: "Inter", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
@@ -688,6 +688,30 @@ function searchDictionary(dictData, rawQuery) {
       const next = [...state.dictOrder];
       next.splice(idxFrom, 1);
       next.splice(idxTo, 0, fromId);
+      state.dictOrder = next;
+      saveDictOrder();
+      renderOrderPanel();
+      renderResults();
+      renderDirectory();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function applyVisibleOrder(newVisibleIds) {
+      if (!Array.isArray(newVisibleIds) || !newVisibleIds.length) return;
+      materializeVisibleOrderIfDefault();
+      const visibleSet = new Set(newVisibleIds);
+      const next = [];
+      let visIdx = 0;
+      state.dictOrder.forEach(id => {
+        if (visibleSet.has(id)) {
+          if (visIdx < newVisibleIds.length) next.push(newVisibleIds[visIdx++]);
+        } else {
+          next.push(id);
+        }
+      });
+      while (visIdx < newVisibleIds.length) {
+        next.push(newVisibleIds[visIdx++]);
+      }
       state.dictOrder = next;
       saveDictOrder();
       renderOrderPanel();
@@ -1440,16 +1464,18 @@ function searchDictionary(dictData, rawQuery) {
         const isFirst = idx === 0;
         const isLast = idx === targets.length - 1;
         const rowClass = isHidden
-          ? 'order-row flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stone-100/70 border border-stone-200/60 opacity-65 cursor-grab active:cursor-grabbing'
-          : 'order-row flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stone-50 border border-stone-200/80 cursor-grab active:cursor-grabbing';
+          ? 'order-row flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stone-100/70 border border-stone-200/60 opacity-65 sm:cursor-grab sm:active:cursor-grabbing'
+          : 'order-row flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stone-50 border border-stone-200/80 sm:cursor-grab sm:active:cursor-grabbing';
         const toggleBtnClass = isHidden
           ? 'inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-stone-300 bg-white text-stone-500 hover:bg-stone-100 text-[11px] font-semibold transition'
           : 'inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-[11px] font-semibold transition';
         return `
-          <div draggable="true" data-order-id="${escapeHtml(meta.id)}" class="${rowClass}">
+          <div data-order-id="${escapeHtml(meta.id)}" class="${rowClass}">
             <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-wrap">
-              <i data-lucide="grip-vertical" class="w-3.5 h-3.5 text-stone-400 shrink-0 hidden sm:inline"></i>
-              <span class="w-5 text-center text-xs font-mono font-bold text-stone-400 shrink-0">${idx + 1}</span>
+              <span data-drag-handle="true" aria-label="ドラッグして並び替え" title="ドラッグして並び替え" class="drag-handle inline-flex items-center justify-center p-1.5 -ml-1.5 rounded-lg text-stone-400 hover:text-stone-600 active:text-slate-900 cursor-grab active:cursor-grabbing touch-none select-none shrink-0">
+                <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+              </span>
+              <span class="order-index w-5 text-center text-xs font-mono font-bold text-stone-400 shrink-0">${idx + 1}</span>
               ${badge}
               <span class="text-xs sm:text-sm font-semibold ${isHidden ? 'text-stone-500 line-through' : 'text-slate-900'} leading-snug">${escapeHtml(meta.title)}</span>
               ${wipTag}
@@ -2026,34 +2052,183 @@ function searchDictionary(dictData, rawQuery) {
       }
     });
 
-    let dragSourceId = null;
-    orderListEl.addEventListener('dragstart', (e) => {
+    let dragState = null;
+
+    function updateOrderRowIndices() {
+      orderListEl.querySelectorAll('.order-row').forEach((el, i) => {
+        const idxEl = el.querySelector('.order-index');
+        if (idxEl) idxEl.textContent = String(i + 1);
+      });
+    }
+
+    function updatePlaceholderPosition(clientY) {
+      if (!dragState || !dragState.active) return;
+      const rows = Array.from(orderListEl.querySelectorAll('.order-row')).filter(r => r !== dragState.row);
+      let insertBeforeEl = null;
+      for (const r of rows) {
+        const rect = r.getBoundingClientRect();
+        if (clientY < rect.top + rect.height / 2) {
+          insertBeforeEl = r;
+          break;
+        }
+      }
+      if (insertBeforeEl) {
+        if (dragState.row.nextElementSibling !== insertBeforeEl) {
+          orderListEl.insertBefore(dragState.row, insertBeforeEl);
+          updateOrderRowIndices();
+        }
+      } else {
+        if (orderListEl.lastElementChild !== dragState.row) {
+          orderListEl.appendChild(dragState.row);
+          updateOrderRowIndices();
+        }
+      }
+    }
+
+    function startAutoScrollLoop() {
+      if (!dragState || dragState.scrollRaf) return;
+      const step = () => {
+        if (!dragState || !dragState.active) {
+          if (dragState) dragState.scrollRaf = null;
+          return;
+        }
+        const y = dragState.lastY;
+        const margin = 64;
+        const vh = window.innerHeight;
+        let dy = 0;
+        if (y < margin) {
+          dy = -Math.ceil(((margin - y) / margin) * 10);
+        } else if (y > vh - margin) {
+          dy = Math.ceil(((y - (vh - margin)) / margin) * 10);
+        }
+        if (dy !== 0) {
+          window.scrollBy(0, dy);
+          updatePlaceholderPosition(y);
+        }
+        dragState.scrollRaf = requestAnimationFrame(step);
+      };
+      dragState.scrollRaf = requestAnimationFrame(step);
+    }
+
+    function activatePointerDrag(clientY) {
+      if (!dragState || dragState.active) return;
+      dragState.active = true;
+      const row = dragState.row;
+      const rect = row.getBoundingClientRect();
+      dragState.offsetY = clientY - rect.top;
+
+      const ghost = row.cloneNode(true);
+      ghost.removeAttribute('data-order-id');
+      ghost.classList.remove('order-row');
+      ghost.style.position = 'fixed';
+      ghost.style.left = rect.left + 'px';
+      ghost.style.top = rect.top + 'px';
+      ghost.style.width = rect.width + 'px';
+      ghost.style.zIndex = '60';
+      ghost.style.pointerEvents = 'none';
+      ghost.style.boxShadow = '0 10px 25px -5px rgba(15, 23, 42, 0.2), 0 4px 10px -4px rgba(15, 23, 42, 0.12)';
+      ghost.style.opacity = '0.96';
+      ghost.style.transform = 'scale(1.015)';
+      ghost.style.transition = 'transform 120ms ease';
+      document.body.appendChild(ghost);
+      dragState.ghost = ghost;
+
+      row.classList.add('opacity-30', 'border-dashed', 'border-slate-400');
+      document.body.classList.add('select-none');
+      startAutoScrollLoop();
+    }
+
+    function finishPointerDrag(commit) {
+      if (!dragState) return;
+      const st = dragState;
+      dragState = null;
+
+      if (st.scrollRaf) cancelAnimationFrame(st.scrollRaf);
+      if (st.ghost && st.ghost.parentNode) st.ghost.parentNode.removeChild(st.ghost);
+      st.row.classList.remove('opacity-30', 'border-dashed', 'border-slate-400');
+      document.body.classList.remove('select-none');
+      try {
+        if (orderListEl.hasPointerCapture(st.pointerId)) {
+          orderListEl.releasePointerCapture(st.pointerId);
+        }
+      } catch (e) {}
+
+      if (!st.active) return;
+      if (commit) {
+        const newIds = Array.from(orderListEl.querySelectorAll('.order-row')).map(el => el.dataset.orderId);
+        const changed = newIds.length === st.originalIds.length && newIds.some((id, i) => id !== st.originalIds[i]);
+        if (changed) {
+          applyVisibleOrder(newIds);
+          return;
+        }
+      }
+      renderOrderPanel();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    orderListEl.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target.closest('button')) return;
       const row = e.target.closest('.order-row');
       if (!row) return;
-      dragSourceId = row.dataset.orderId;
-      row.classList.add('opacity-50');
-      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+      const isHandle = Boolean(e.target.closest('[data-drag-handle]'));
+      if (e.pointerType !== 'mouse' && !isHandle) return;
+
+      const originalIds = Array.from(orderListEl.querySelectorAll('.order-row')).map(el => el.dataset.orderId);
+      dragState = {
+        pointerId: e.pointerId,
+        pointerType: e.pointerType,
+        row,
+        startY: e.clientY,
+        lastY: e.clientY,
+        offsetY: 0,
+        active: false,
+        ghost: null,
+        scrollRaf: null,
+        originalIds
+      };
+      try {
+        orderListEl.setPointerCapture(e.pointerId);
+      } catch (err) {}
+
+      if (e.pointerType !== 'mouse' && isHandle) {
+        e.preventDefault();
+        activatePointerDrag(e.clientY);
+      }
     });
-    orderListEl.addEventListener('dragend', (e) => {
-      const row = e.target.closest('.order-row');
-      if (row) row.classList.remove('opacity-50');
-      dragSourceId = null;
-    });
-    orderListEl.addEventListener('dragover', (e) => {
-      const row = e.target.closest('.order-row');
-      if (!row || !dragSourceId) return;
+
+    orderListEl.addEventListener('pointermove', (e) => {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      dragState.lastY = e.clientY;
+      if (!dragState.active) {
+        if (Math.abs(e.clientY - dragState.startY) >= 4) {
+          activatePointerDrag(e.clientY);
+        } else {
+          return;
+        }
+      }
       e.preventDefault();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      if (dragState.ghost) {
+        dragState.ghost.style.top = (e.clientY - dragState.offsetY) + 'px';
+      }
+      updatePlaceholderPosition(e.clientY);
     });
-    orderListEl.addEventListener('drop', (e) => {
-      const row = e.target.closest('.order-row');
-      if (!row || !dragSourceId) return;
-      e.preventDefault();
-      const targetId = row.dataset.orderId;
-      const srcId = dragSourceId;
-      dragSourceId = null;
-      reorderVisibleDicts(srcId, targetId);
+
+    orderListEl.addEventListener('pointerup', (e) => {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      finishPointerDrag(true);
     });
+
+    orderListEl.addEventListener('pointercancel', (e) => {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      finishPointerDrag(false);
+    });
+
+    window.addEventListener('touchmove', (e) => {
+      if (dragState && dragState.active) {
+        e.preventDefault();
+      }
+    }, { passive: false });
 
     initData();
   })();
