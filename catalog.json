@@ -14,7 +14,8 @@
       "access": "個人送信サービス対象",
       "volumesCount": 1,
       "dataFile": "data/reikai_kokugo.json",
-      "note": ""
+      "note": "",
+      "lang": "ja"
     },
     {
       "id": "iwanami_eiwa",
@@ -28,7 +29,8 @@
       "access": "個人送信サービス対象",
       "volumesCount": 1,
       "dataFile": "data/iwanami_eiwa.json",
-      "note": ""
+      "note": "",
+      "lang": "en"
     },
     {
       "id": "shinkokugo",
@@ -42,7 +44,8 @@
       "access": "個人送信サービス対象",
       "volumesCount": 1,
       "dataFile": "data/shinkokugo.json",
-      "note": ""
+      "note": "",
+      "lang": "ja"
     },
     {
       "id": "randomhouse1",
@@ -55,8 +58,9 @@
       "access": "個人送信サービス対象",
       "volumesCount": 1,
       "fulltextOnly": true,
-      "pid": "12579848",
-      "note": "見出し語コマ索引を作成中（現在は全文検索のみ）"
+      "pid": "12579863",
+      "note": "見出し語コマ索引を作成中（現在は全文検索のみ）",
+      "lang": "en"
     },
     {
       "id": "randomhouse2",
@@ -70,7 +74,8 @@
       "volumesCount": 1,
       "fulltextOnly": true,
       "pid": "13606500",
-      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）"
+      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
+      "lang": "en"
     },
     {
       "id": "gensen",
@@ -84,7 +89,8 @@
       "volumesCount": 1,
       "fulltextOnly": true,
       "pid": "12446475",
-      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）"
+      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
+      "lang": "ja"
     },
     {
       "id": "fukutake",
@@ -98,7 +104,8 @@
       "volumesCount": 1,
       "fulltextOnly": true,
       "pid": "14069304",
-      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）"
+      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
+      "lang": "ja"
     },
     {
       "id": "kokugodaijiten",
@@ -112,7 +119,8 @@
       "volumesCount": 1,
       "fulltextOnly": true,
       "pid": "13427102",
-      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）"
+      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
+      "lang": "ja"
     },
     {
       "id": "reikai_kogo",
@@ -126,7 +134,8 @@
       "volumesCount": 1,
       "fulltextOnly": true,
       "pid": "13427113",
-      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）"
+      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
+      "lang": "ja"
     },
     {
       "id": "royal_fwa1",
@@ -140,7 +149,8 @@
       "volumesCount": 1,
       "fulltextOnly": true,
       "pid": "12576654",
-      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）"
+      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
+      "lang": "fr"
     },
     {
       "id": "seiwa1",
@@ -154,7 +164,8 @@
       "volumesCount": 1,
       "fulltextOnly": true,
       "pid": "13627702",
-      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）"
+      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
+      "lang": "es"
     },
     {
       "id": "reibunsha_eigo",
@@ -168,7 +179,8 @@
       "volumesCount": 1,
       "fulltextOnly": true,
       "pid": "2496870",
-      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）"
+      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
+      "lang": "en"
     }
   ]
 }

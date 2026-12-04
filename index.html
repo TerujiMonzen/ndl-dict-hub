@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NDLデジコレ 横断辞典検索</title>
-  <script type="text/javascript" nonce="ec67f7ae2e4947eda3829ecb5a3" src="//local.adguard.org?ts=1796387121652&amp;type=content-script&amp;dmn=contribution.usercontent.google.com&amp;url=https%3A%2F%2Fcontribution.usercontent.google.com%2Fdownload%3Fc%3DCgxiYXJkX3N0b3JhZ2USUBINcmVzcG9uc2VfZGF0YRo_CjA5NGJmMGIyYjk2NTY3N2FlMDAwNjYxY2UwNjEzOGI1NTAxNTY5YTVjYjMzODJkNDQSCxIHEI_Ki_D4BRgB%26filename%3Dindex-v11.html%26opi%3D103135050&amp;app=opera.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script type="text/javascript" nonce="ec67f7ae2e4947eda3829ecb5a3" src="//local.adguard.org?ts=1796387121652&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;type=user-script"></script><script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script type="text/javascript" nonce="ec67f7ae2e4947eda3829ecb5a3" src="//local.adguard.org?ts=1796391012196&amp;type=content-script&amp;dmn=contribution.usercontent.google.com&amp;url=https%3A%2F%2Fcontribution.usercontent.google.com%2Fdownload%3Fc%3DCgxiYXJkX3N0b3JhZ2USUBINcmVzcG9uc2VfZGF0YRo_CjAwN2U3MjMzNzE5NDc5NTYyMDAwNjYxY2ViMjdiYmM1NTAxYWY5MWI4Y2UwZTU4NmQSCxIHEI_Ki_D4BRgB%26filename%3Dindex-v12.html%26opi%3D103135050&amp;app=opera.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script type="text/javascript" nonce="ec67f7ae2e4947eda3829ecb5a3" src="//local.adguard.org?ts=1796391012196&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;type=user-script"></script><script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     body { background-color: #FAF8F4; color: #1C2430; font-family: "Inter", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
@@ -72,18 +72,20 @@
         <h2 id="resultsHeading" class="text-sm font-bold text-slate-900">検索結果</h2>
         <div class="flex items-center gap-2.5">
           <button id="toggleOrderBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg transition">
-            <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i> 表示順を変更
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 表示・並び替え
           </button>
           <span id="resultsCount" class="text-xs text-stone-500"></span>
         </div>
       </div>
-      <div id="orderPanel" class="hidden bg-white rounded-2xl border border-stone-200 shadow-sm p-3.5 sm:p-4 space-y-2.5">
+      <div id="orderPanel" class="hidden bg-white rounded-2xl border border-stone-200 shadow-sm p-3.5 sm:p-4 space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <span class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-            <i data-lucide="list-ordered" class="w-3.5 h-3.5 text-stone-500"></i> 辞典の表示順（自動保存）
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-stone-500"></i> 辞典の表示設定・並び替え（自動保存）
           </span>
-          <div class="flex items-center gap-2.5">
-            <button id="resetOrderBtn" type="button" class="text-xs text-stone-500 hover:text-slate-900 underline">初期順に戻す</button>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="toggleWipHiddenBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 transition"></button>
+            <button id="showAllDictsBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-100 text-stone-700 transition">すべて表示</button>
+            <button id="resetOrderBtn" type="button" class="text-xs text-stone-500 hover:text-slate-900 underline px-1">初期順に戻す</button>
             <button id="closeOrderBtn" type="button" class="px-2.5 py-1 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800">完了</button>
           </div>
         </div>
@@ -412,6 +414,7 @@ function searchDictionary(dictData, rawQuery) {
 
     const HISTORY_KEY = 'ndl_dict_hub_history_v1';
     const ORDER_KEY = 'ndl_dict_hub_order_v1';
+    const HIDDEN_KEY = 'ndl_dict_hub_hidden_v1';
     const EXTERNAL_DICTS = [
       {
         id: '__ext_kotobank__',
@@ -445,6 +448,7 @@ function searchDictionary(dictData, rawQuery) {
       autoHistoryTimer: null,
       history: [],
       dictOrder: [],
+      hiddenDictIds: new Set(),
       hasCustomOrder: false,
       isOrderOpen: false,
       isHistoryExpanded: false,
@@ -628,7 +632,7 @@ function searchDictionary(dictData, rawQuery) {
 
     function materializeVisibleOrderIfDefault() {
       if (state.hasCustomOrder) return;
-      const visibleIds = getVisibleSearchItems().map(d => d.id);
+      const visibleIds = getOrderPanelItems().map(d => d.id);
       const restIds = state.dictOrder.filter(id => !visibleIds.includes(id));
       state.dictOrder = [...visibleIds, ...restIds];
       state.hasCustomOrder = true;
@@ -656,7 +660,7 @@ function searchDictionary(dictData, rawQuery) {
 
     function moveDictInVisibleOrder(dictId, delta) {
       materializeVisibleOrderIfDefault();
-      const visibleIds = getVisibleSearchItems().map(d => d.id);
+      const visibleIds = getOrderPanelItems().map(d => d.id);
       const vIdx = visibleIds.indexOf(dictId);
       const targetVIdx = vIdx + delta;
       if (vIdx < 0 || targetVIdx < 0 || targetVIdx >= visibleIds.length) return;
@@ -690,6 +694,118 @@ function searchDictionary(dictData, rawQuery) {
       renderResults();
       renderDirectory();
       if (window.lucide) window.lucide.createIcons();
+    }
+
+    function loadHiddenDicts() {
+      state.hiddenDictIds = new Set();
+      try {
+        const raw = localStorage.getItem(HIDDEN_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            parsed.forEach(id => {
+              if (typeof id === 'string' && id) state.hiddenDictIds.add(id);
+            });
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveHiddenDicts() {
+      try {
+        if (state.hiddenDictIds.size > 0) {
+          localStorage.setItem(HIDDEN_KEY, JSON.stringify(Array.from(state.hiddenDictIds)));
+        } else {
+          localStorage.removeItem(HIDDEN_KEY);
+        }
+      } catch (e) {}
+    }
+
+    function toggleHiddenDict(dictId) {
+      if (!dictId) return;
+      if (state.hiddenDictIds.has(dictId)) {
+        state.hiddenDictIds.delete(dictId);
+      } else {
+        state.hiddenDictIds.add(dictId);
+      }
+      saveHiddenDicts();
+      renderOrderPanel();
+      renderResults();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function toggleWipHidden() {
+      const wipDicts = getOrderPanelItems().filter(d => !d.isExternal && d.fulltextOnly);
+      if (!wipDicts.length) return;
+      const allWipHidden = wipDicts.every(d => state.hiddenDictIds.has(d.id));
+      if (allWipHidden) {
+        wipDicts.forEach(d => state.hiddenDictIds.delete(d.id));
+        showToast('作業中の辞典を再表示しました');
+      } else {
+        wipDicts.forEach(d => state.hiddenDictIds.add(d.id));
+        showToast('作業中の辞典を一括で非表示にしました');
+      }
+      saveHiddenDicts();
+      renderOrderPanel();
+      renderResults();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function showAllDicts() {
+      state.hiddenDictIds.clear();
+      saveHiddenDicts();
+      renderOrderPanel();
+      renderResults();
+      if (window.lucide) window.lucide.createIcons();
+      showToast('すべての辞典を表示にしました');
+    }
+
+    function getDictLangInfo(meta) {
+      if (!meta || meta.isExternal) return null;
+      const lang = String(meta.lang || '').toLowerCase();
+      const title = String(meta.title || '');
+      const id = String(meta.id || '');
+      if (lang === 'fr' || /仏和|フランス語|french/i.test(title) || /fwa|french/i.test(id)) {
+        return {
+          code: 'fr',
+          label: 'フランス語',
+          shortLabel: '仏語',
+          badgeClass: 'bg-blue-100 text-blue-800 border border-blue-200/90'
+        };
+      }
+      if (lang === 'es' || /西和|スペイン語|spanish/i.test(title) || /seiwa|spanish/i.test(id)) {
+        return {
+          code: 'es',
+          label: 'スペイン語',
+          shortLabel: '西語',
+          badgeClass: 'bg-orange-100 text-orange-800 border border-orange-200/90'
+        };
+      }
+      if (lang === 'de' || /独和|ドイツ語|german/i.test(title)) {
+        return {
+          code: 'de',
+          label: 'ドイツ語',
+          shortLabel: '独語',
+          badgeClass: 'bg-amber-100 text-amber-800 border border-amber-200/90'
+        };
+      }
+      if (lang === 'en' || meta.script === 'latin') {
+        return {
+          code: 'en',
+          label: '英語',
+          shortLabel: '英語',
+          badgeClass: 'bg-rose-50 text-rose-700 border border-rose-200/70'
+        };
+      }
+      if (lang === 'ja' || meta.script === 'kana') {
+        return {
+          code: 'ja',
+          label: '日本語',
+          shortLabel: '日本語',
+          badgeClass: 'bg-indigo-50 text-indigo-700 border border-indigo-200/70'
+        };
+      }
+      return null;
     }
 
     function resetDictOrder() {
@@ -983,6 +1099,7 @@ function searchDictionary(dictData, rawQuery) {
       }
       loadHistory();
       loadDictOrder();
+      loadHiddenDicts();
       refreshSampleWords();
       renderAll();
     }
@@ -1037,12 +1154,16 @@ function searchDictionary(dictData, rawQuery) {
       return items;
     }
 
-    function getCategorizedGroups() {
+    function getCategorizedGroups(includeHidden) {
       if (state.singleBookId) {
         return [{ key: 'single', label: '', items: getTargetDictionaries() }];
       }
       const allowedNdlIds = new Set(getTargetDictionaries().map(d => d.id));
-      const baseItems = getOrderedAllItems().filter(item => item.isExternal || allowedNdlIds.has(item.id));
+      const baseItems = getOrderedAllItems().filter(item => {
+        if (!item.isExternal && !allowedNdlIds.has(item.id)) return false;
+        if (!includeHidden && state.hiddenDictIds.has(item.id)) return false;
+        return true;
+      });
       const raw = state.query.trim();
 
       const kanaItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && d.script === 'kana'), raw);
@@ -1071,7 +1192,11 @@ function searchDictionary(dictData, rawQuery) {
     }
 
     function getVisibleSearchItems() {
-      return getCategorizedGroups().flatMap(g => g.items);
+      return getCategorizedGroups(false).flatMap(g => g.items);
+    }
+
+    function getOrderPanelItems() {
+      return getCategorizedGroups(true).flatMap(g => g.items);
     }
 
     function renderSingleBanner() {
@@ -1250,9 +1375,11 @@ function searchDictionary(dictData, rawQuery) {
       const btn = document.getElementById('toggleOrderBtn');
       const panel = document.getElementById('orderPanel');
       const listEl = document.getElementById('orderList');
+      const wipBtn = document.getElementById('toggleWipHiddenBtn');
+      const showAllBtn = document.getElementById('showAllDictsBtn');
       if (!btn || !panel || !listEl) return;
 
-      const targets = getVisibleSearchItems();
+      const targets = getOrderPanelItems();
       if (state.singleBookId || targets.length <= 1) {
         btn.classList.add('hidden');
         panel.classList.add('hidden');
@@ -1260,10 +1387,14 @@ function searchDictionary(dictData, rawQuery) {
         return;
       }
 
+      const hiddenCount = targets.filter(m => state.hiddenDictIds.has(m.id)).length;
       btn.classList.remove('hidden');
       btn.className = state.isOrderOpen
         ? 'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-slate-900 border border-slate-900 text-white rounded-lg transition'
         : 'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg transition';
+      btn.innerHTML = hiddenCount > 0
+        ? `<i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 表示・並び替え <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold ${state.isOrderOpen ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'}">${hiddenCount}件非表示</span>`
+        : `<i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 表示・並び替え`;
 
       if (!state.isOrderOpen) {
         panel.classList.add('hidden');
@@ -1271,23 +1402,63 @@ function searchDictionary(dictData, rawQuery) {
       }
 
       panel.classList.remove('hidden');
+
+      if (wipBtn) {
+        const wipDicts = targets.filter(d => !d.isExternal && d.fulltextOnly);
+        if (wipDicts.length > 0) {
+          const allWipHidden = wipDicts.every(d => state.hiddenDictIds.has(d.id));
+          wipBtn.classList.remove('hidden');
+          wipBtn.className = allWipHidden
+            ? 'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 transition'
+            : 'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 transition';
+          wipBtn.innerHTML = allWipHidden
+            ? `<i data-lucide="eye" class="w-3.5 h-3.5"></i> 作業中を再表示 (${wipDicts.length})`
+            : `<i data-lucide="eye-off" class="w-3.5 h-3.5"></i> 作業中を一括非表示 (${wipDicts.length})`;
+        } else {
+          wipBtn.classList.add('hidden');
+        }
+      }
+
+      if (showAllBtn) {
+        showAllBtn.classList.toggle('hidden', hiddenCount === 0);
+      }
+
       listEl.innerHTML = targets.map((meta, idx) => {
-        const badge = meta.isExternal
-          ? '<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-semibold shrink-0">外部辞典</span>'
-          : (meta.script === 'kana'
-            ? '<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold shrink-0">あいうえお</span>'
-            : '<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-semibold shrink-0">ABC</span>');
+        const isHidden = state.hiddenDictIds.has(meta.id);
+        let badge = '';
+        if (meta.isExternal) {
+          badge = '<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200/70 text-[10px] font-semibold shrink-0">外部</span>';
+        } else {
+          const langInfo = getDictLangInfo(meta);
+          if (langInfo) {
+            badge = `<span class="px-1.5 py-0.5 rounded ${langInfo.badgeClass} text-[10px] font-semibold shrink-0">${escapeHtml(langInfo.shortLabel)}</span>`;
+          }
+        }
+        const wipTag = meta.fulltextOnly
+          ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-medium shrink-0">作業中</span>'
+          : '';
         const isFirst = idx === 0;
         const isLast = idx === targets.length - 1;
+        const rowClass = isHidden
+          ? 'order-row flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stone-100/70 border border-stone-200/60 opacity-65 cursor-grab active:cursor-grabbing'
+          : 'order-row flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stone-50 border border-stone-200/80 cursor-grab active:cursor-grabbing';
+        const toggleBtnClass = isHidden
+          ? 'inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-stone-300 bg-white text-stone-500 hover:bg-stone-100 text-[11px] font-semibold transition'
+          : 'inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-[11px] font-semibold transition';
         return `
-          <div draggable="true" data-order-id="${escapeHtml(meta.id)}" class="order-row flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stone-50 border border-stone-200/80 cursor-grab active:cursor-grabbing">
-            <div class="flex items-center gap-2 min-w-0">
+          <div draggable="true" data-order-id="${escapeHtml(meta.id)}" class="${rowClass}">
+            <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-wrap">
               <i data-lucide="grip-vertical" class="w-3.5 h-3.5 text-stone-400 shrink-0 hidden sm:inline"></i>
               <span class="w-5 text-center text-xs font-mono font-bold text-stone-400 shrink-0">${idx + 1}</span>
               ${badge}
-              <span class="text-xs sm:text-sm font-semibold text-slate-900 leading-snug">${escapeHtml(meta.title)}</span>
+              <span class="text-xs sm:text-sm font-semibold ${isHidden ? 'text-stone-500 line-through' : 'text-slate-900'} leading-snug">${escapeHtml(meta.title)}</span>
+              ${wipTag}
             </div>
             <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-toggle-hide="${escapeHtml(meta.id)}" aria-label="${isHidden ? '表示する' : '非表示にする'}" title="${isHidden ? 'クリックして表示' : 'クリックして非表示'}" class="${toggleBtnClass}">
+                <i data-lucide="${isHidden ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">${isHidden ? '非表示' : '表示中'}</span>
+              </button>
               <button type="button" data-move-up="${escapeHtml(meta.id)}" ${isFirst ? 'disabled' : ''} aria-label="上へ" class="p-1.5 rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-30 disabled:pointer-events-none">
                 <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
               </button>
@@ -1406,10 +1577,17 @@ function searchDictionary(dictData, rawQuery) {
                 </a>`;
               }).join('')}
             </div>`;
+        const langInfo = getDictLangInfo(meta);
+        const langBadge = (langInfo && meta.script === 'latin')
+          ? `<span class="px-1.5 py-0.5 rounded ${langInfo.badgeClass} text-[10px] font-bold shrink-0">${escapeHtml(langInfo.label)}</span>`
+          : '';
         return `
           <article class="bg-white rounded-xl border ${theme.cardBorder} shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
             <div class="flex items-start justify-between gap-2">
-              <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
+              <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                ${langBadge}
+                <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
+              </div>
               <span class="mt-0.5 shrink-0">${statusBadge}</span>
             </div>
             <div class="flex items-center gap-1.5">
@@ -1436,11 +1614,18 @@ function searchDictionary(dictData, rawQuery) {
           </div>`
         : '';
 
+      const langInfoHw = getDictLangInfo(meta);
+      const langBadgeHw = (langInfoHw && meta.script === 'latin')
+        ? `<span class="px-1.5 py-0.5 rounded ${langInfoHw.badgeClass} text-[10px] font-bold shrink-0">${escapeHtml(langInfoHw.label)}</span>`
+        : '';
       return `
         <article class="bg-white rounded-xl border ${theme.cardBorder} shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
           <div class="space-y-1">
             <div class="flex items-start justify-between gap-2">
-              <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
+              <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                ${langBadgeHw}
+                <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
+              </div>
               <span class="mt-0.5 shrink-0">${modeBadge}</span>
             </div>
             <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 text-xs text-stone-500">
@@ -1522,9 +1707,12 @@ function searchDictionary(dictData, rawQuery) {
       }
       countEl.textContent = counters.extHits > 0 ? `${countLabel}＋外部${counters.extHits}` : countLabel;
 
+      const emptyText = state.hiddenDictIds.size > 0
+        ? '該当する辞典がありません（「表示・並び替え」で非表示になっている辞典がないか確認してください）。'
+        : '該当する辞典がありません（入力文字種やカテゴリ設定を確認してください）。';
       grid.innerHTML = sectionsHtml.length
         ? sectionsHtml.join('')
-        : '<div class="bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">該当する辞典がありません（入力文字種やカテゴリ設定を確認してください）。</div>';
+        : `<div class="bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">${emptyText}</div>`;
       if (ndlHits > 0 && raw) {
         scheduleAutoHistory(state.query);
       } else if (state.autoHistoryTimer) {
@@ -1584,7 +1772,8 @@ function searchDictionary(dictData, rawQuery) {
             ${g.items.map(d => `
               <div class="rounded-xl border ${g.rowBorder} px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div class="min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    ${(() => { const li = getDictLangInfo(d); return (li && d.script === 'latin') ? `<span class="px-1.5 py-0.5 rounded ${li.badgeClass} text-[10px] font-bold shrink-0">${escapeHtml(li.label)}</span>` : ''; })()}
                     <button type="button" data-single="${escapeHtml(d.id)}" class="single-book-btn text-left text-sm font-bold text-slate-900 hover:underline leading-snug">${escapeHtml(d.title)}</button>
                     ${d.fulltextOnly ? '<span class="px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-900 text-[10px] font-semibold">作業中・全文検索のみ</span>' : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">見出し索引あり</span>'}
                   </div>
@@ -1807,12 +1996,25 @@ function searchDictionary(dictData, rawQuery) {
       if (window.lucide) window.lucide.createIcons();
     });
 
+    document.getElementById('toggleWipHiddenBtn').addEventListener('click', () => {
+      toggleWipHidden();
+    });
+
+    document.getElementById('showAllDictsBtn').addEventListener('click', () => {
+      showAllDicts();
+    });
+
     document.getElementById('resetOrderBtn').addEventListener('click', () => {
       resetDictOrder();
     });
 
     const orderListEl = document.getElementById('orderList');
     orderListEl.addEventListener('click', (e) => {
+      const hideBtn = e.target.closest('button[data-toggle-hide]');
+      if (hideBtn) {
+        toggleHiddenDict(hideBtn.dataset.toggleHide);
+        return;
+      }
       const upBtn = e.target.closest('button[data-move-up]');
       if (upBtn) {
         moveDictInVisibleOrder(upBtn.dataset.moveUp, -1);
