@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NDLデジコレ 横断辞典検索</title>
-  <script type="text/javascript" nonce="ec67f7ae2e4947eda3829ecb5a3" src="//local.adguard.org?ts=1796311522507&amp;type=content-script&amp;dmn=contribution.usercontent.google.com&amp;url=https%3A%2F%2Fcontribution.usercontent.google.com%2Fdownload%3Fc%3DCgxiYXJkX3N0b3JhZ2USUBINcmVzcG9uc2VfZGF0YRo_CjBmMjQ4NzFlZTQ1YThjNzFjMDAwNjYxYjJiNWEyNWMwNzAxYWY5MDZiMWQwOTA4M2YSCxIHEI_Ki_D4BRgB%26filename%3Dindex-v6.html%26opi%3D103135050&amp;app=opera.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script type="text/javascript" nonce="ec67f7ae2e4947eda3829ecb5a3" src="//local.adguard.org?ts=1796311522507&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;type=user-script"></script><script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script type="text/javascript" nonce="ec67f7ae2e4947eda3829ecb5a3" src="//local.adguard.org?ts=1796386574030&amp;type=content-script&amp;dmn=contribution.usercontent.google.com&amp;url=https%3A%2F%2Fcontribution.usercontent.google.com%2Fdownload%3Fc%3DCgxiYXJkX3N0b3JhZ2USUBINcmVzcG9uc2VfZGF0YRo_CjBlMTA1YjYxNGEyZWVhZTU5MDAwNjYxY2QyN2U0MjYzNzA3ZjU2Y2U4YzkyYzYwYjkSCxIHEI_Ki_D4BRgB%26filename%3Dindex-v10.html%26opi%3D103135050&amp;app=opera.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script type="text/javascript" nonce="ec67f7ae2e4947eda3829ecb5a3" src="//local.adguard.org?ts=1796386574030&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;type=user-script"></script><script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     body { background-color: #FAF8F4; color: #1C2430; font-family: "Inter", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
@@ -89,7 +89,7 @@
         </div>
         <div id="orderList" class="space-y-1.5"></div>
       </div>
-      <div id="resultsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      <div id="resultsGrid" class="space-y-5"></div>
     </section>
 
     <!-- Search History -->
@@ -929,6 +929,7 @@ function searchDictionary(dictData, rawQuery) {
           state.catalog = await res.json();
           await Promise.all([
             ...(state.catalog.dictionaries || []).map(async (meta) => {
+              if (!meta.dataFile) return;
               try {
                 const r = await fetch('./' + meta.dataFile, { cache: 'no-store' });
                 if (r.ok) state.loadedData[meta.id] = await r.json();
@@ -986,15 +987,24 @@ function searchDictionary(dictData, rawQuery) {
       renderAll();
     }
 
+    function getDictVolumes(meta) {
+      if (!meta || meta.isExternal) return [];
+      const data = state.loadedData[meta.id];
+      if (data && Array.isArray(data.volumes) && data.volumes.length > 0) return data.volumes;
+      if (Array.isArray(meta.volumes) && meta.volumes.length > 0) return meta.volumes;
+      if (meta.pid) return [{ pid: String(meta.pid), label: '全1巻' }];
+      return [];
+    }
+
     function getDictQueryForHeadword(meta) {
-      if (!meta || meta.isExternal) return '';
+      if (!meta || meta.isExternal || meta.fulltextOnly) return '';
       if (meta.script === 'kana') return state.resolvedKana || '';
       if (meta.script === 'latin') return state.resolvedLatin || '';
       return '';
     }
 
     function isHeadwordMatchedItem(meta) {
-      if (!meta || meta.isExternal) return false;
+      if (!meta || meta.isExternal || meta.fulltextOnly) return false;
       const qForDict = getDictQueryForHeadword(meta);
       if (!qForDict) return false;
       const data = state.loadedData[meta.id];
@@ -1014,29 +1024,54 @@ function searchDictionary(dictData, rawQuery) {
       });
     }
 
-    function getVisibleSearchItems() {
+    function sortWithinCategory(items, raw) {
+      if (!state.hasCustomOrder && raw && state.queryMode !== 'empty' && state.queryMode !== 'invalid') {
+        const matched = [];
+        const fulltext = [];
+        items.forEach(item => {
+          if (isHeadwordMatchedItem(item)) matched.push(item);
+          else fulltext.push(item);
+        });
+        return [...matched, ...fulltext];
+      }
+      return items;
+    }
+
+    function getCategorizedGroups() {
       if (state.singleBookId) {
-        return getTargetDictionaries();
+        return [{ key: 'single', label: '', items: getTargetDictionaries() }];
       }
       const allowedNdlIds = new Set(getTargetDictionaries().map(d => d.id));
       const baseItems = getOrderedAllItems().filter(item => item.isExternal || allowedNdlIds.has(item.id));
       const raw = state.query.trim();
-      if (!state.hasCustomOrder && raw && state.queryMode !== 'empty' && state.queryMode !== 'invalid') {
-        const headwordItems = [];
-        const externalItems = [];
-        const fulltextItems = [];
-        baseItems.forEach(item => {
-          if (item.isExternal) {
-            externalItems.push(item);
-          } else if (isHeadwordMatchedItem(item)) {
-            headwordItems.push(item);
-          } else {
-            fulltextItems.push(item);
-          }
-        });
-        return [...headwordItems, ...externalItems, ...fulltextItems];
+
+      const kanaItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && d.script === 'kana'), raw);
+      const latinItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && d.script === 'latin'), raw);
+      const otherNdlItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && d.script !== 'kana' && d.script !== 'latin'), raw);
+      const extItems = baseItems.filter(d => d.isExternal);
+
+      // Order: foreign first for latin or bilingual_split queries; Japanese first for kana/kanji/mixed_inline
+      const foreignFirst = (
+        state.queryMode === 'latin' ||
+        state.queryMode === 'bilingual_split' ||
+        (state.scriptFilter === 'latin')
+      );
+
+      const groups = [];
+      if (foreignFirst) {
+        if (latinItems.length) groups.push({ key: 'latin', label: '外国語辞典', badgeClass: 'bg-rose-100 text-rose-800', lineClass: 'bg-rose-200/80', items: latinItems });
+        if (kanaItems.length) groups.push({ key: 'kana', label: '日本語辞典', badgeClass: 'bg-indigo-100 text-indigo-800', lineClass: 'bg-indigo-200/80', items: kanaItems });
+      } else {
+        if (kanaItems.length) groups.push({ key: 'kana', label: '日本語辞典', badgeClass: 'bg-indigo-100 text-indigo-800', lineClass: 'bg-indigo-200/80', items: kanaItems });
+        if (latinItems.length) groups.push({ key: 'latin', label: '外国語辞典', badgeClass: 'bg-rose-100 text-rose-800', lineClass: 'bg-rose-200/80', items: latinItems });
       }
-      return baseItems;
+      if (otherNdlItems.length) groups.push({ key: 'other', label: 'その他の辞典', badgeClass: 'bg-stone-200 text-stone-700', lineClass: 'bg-stone-200/80', items: otherNdlItems });
+      if (extItems.length) groups.push({ key: 'external', label: '外部辞典', badgeClass: 'bg-sky-100 text-sky-800', lineClass: 'bg-sky-200/80', items: extItems });
+      return groups;
+    }
+
+    function getVisibleSearchItems() {
+      return getCategorizedGroups().flatMap(g => g.items);
     }
 
     function renderSingleBanner() {
@@ -1280,7 +1315,7 @@ function searchDictionary(dictData, rawQuery) {
       if (isJaSingle) {
         secondaryBtn = `
           <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener noreferrer"
-            class="open-external-link inline-flex items-center justify-center gap-1 px-3 py-2 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl"
+            class="open-external-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg shrink-0"
             title="${escapeHtml(`コトバンクで「${raw}」を検索`)}">
             <i data-lucide="search" class="w-3.5 h-3.5"></i> 検索
           </a>`;
@@ -1289,37 +1324,140 @@ function searchDictionary(dictData, rawQuery) {
         const ejUrl = `https://kotobank.jp/ejword/${encodeURIComponent(ejTerm)}`;
         secondaryBtn = `
           <a href="${escapeHtml(ejUrl)}" target="_blank" rel="noopener noreferrer"
-            class="open-external-link inline-flex items-center justify-center gap-1 px-3 py-2 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl"
+            class="open-external-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg shrink-0"
             title="${escapeHtml(`コトバンクの英和辞典で「${ejTerm}」を開く`)}">
             <i data-lucide="external-link" class="w-3.5 h-3.5"></i> 英和
           </a>`;
       }
 
-      const noteText = isJaSingle
-        ? '項目ページが開けない場合や表記ゆれ・複数辞典の一覧は「検索」をお試しください。'
-        : (mode === 'latin' || mode === 'bilingual_split'
-          ? 'コトバンク全体の横断検索、または英和辞典を直接開けます。'
-          : 'コトバンク全体の横断検索ページを開きます。');
-
       return `
-        <article class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-3">
-          <div>
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 text-[11px] font-semibold">外部辞典</span>
-              </div>
-              <span class="text-[11px] font-mono text-stone-400">${escapeHtml(meta.domain)}</span>
-            </div>
-            <h3 class="text-sm sm:text-base font-bold text-slate-900 mt-2">${escapeHtml(meta.title)}</h3>
-            <p class="text-xs font-semibold text-slate-700 mt-2">検索語句：「${escapeHtml(raw)}」</p>
-            <p class="text-xs text-stone-500 mt-1 leading-relaxed">${escapeHtml(noteText)}</p>
+        <article class="bg-white rounded-xl border border-sky-200/90 border-l-4 border-l-sky-500 shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(meta.title)}</h3>
+            <span class="text-[10px] font-mono text-sky-600/80 shrink-0">${escapeHtml(meta.domain)}</span>
           </div>
-          <div class="flex items-center gap-2 pt-2 border-t border-stone-100">
+          <div class="flex items-center gap-1.5">
             <a href="${escapeHtml(primaryUrl)}" target="_blank" rel="noopener noreferrer"
-              class="open-external-link flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-xl">
-              <i data-lucide="${primaryIcon}" class="w-4 h-4"></i> ${escapeHtml(primaryLabel)}
+              class="open-external-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-sky-800 hover:bg-sky-700 text-white text-xs font-semibold rounded-lg">
+              <i data-lucide="${primaryIcon}" class="w-3.5 h-3.5"></i> ${escapeHtml(primaryLabel)}
             </a>
             ${secondaryBtn}
+          </div>
+        </article>
+      `;
+    }
+
+    function getCardTheme(meta) {
+      if (meta && meta.script === 'kana') {
+        return {
+          cardBorder: 'border-indigo-200/90 border-l-4 border-l-indigo-500',
+          primaryBtn: 'bg-indigo-900 hover:bg-indigo-800 text-white',
+          fulltextBtn: 'bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200',
+          subBtn: 'bg-indigo-50/70 hover:bg-indigo-100 text-indigo-900'
+        };
+      }
+      if (meta && meta.script === 'latin') {
+        return {
+          cardBorder: 'border-rose-200/90 border-l-4 border-l-rose-500',
+          primaryBtn: 'bg-rose-900 hover:bg-rose-800 text-white',
+          fulltextBtn: 'bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200',
+          subBtn: 'bg-rose-50/70 hover:bg-rose-100 text-rose-900'
+        };
+      }
+      return {
+        cardBorder: 'border-stone-200 border-l-4 border-l-stone-400',
+        primaryBtn: 'bg-slate-900 hover:bg-slate-800 text-white',
+        fulltextBtn: 'bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200',
+        subBtn: 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+      };
+    }
+
+    function renderNdlCard(meta, raw, counters) {
+      const data = state.loadedData[meta.id];
+      const vols = getDictVolumes(meta);
+      if (!data && vols.length === 0) return '';
+      const theme = getCardTheme(meta);
+      const qForDict = getDictQueryForHeadword(meta);
+      const res = (!meta.fulltextOnly && data && qForDict) ? searchDictionary(data, qForDict) : null;
+
+      if (!res) {
+        const waitingForThisDict = !meta.fulltextOnly && state.isLoadingKuromoji && meta.script === 'kana';
+        const canShowFullText = !waitingForThisDict && vols.length > 0 && (
+          state.queryMode !== 'invalid' || Boolean(state.singleBookId)
+        );
+        if (!canShowFullText) return '';
+        counters.fulltextHits++;
+        const statusBadge = meta.fulltextOnly
+          ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-semibold shrink-0">作業中・全文のみ</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 text-[10px] font-medium shrink-0">全文検索</span>';
+        const actionArea = vols.length === 1
+          ? `<a href="${escapeHtml(`https://dl.ndl.go.jp/pid/${vols[0].pid}/1/1?keyword=${encodeURIComponent(raw)}`)}" target="_blank" rel="noopener noreferrer"
+              class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.fulltextBtn} text-xs font-semibold rounded-lg transition">
+              <i data-lucide="search" class="w-3.5 h-3.5"></i> この辞典内を全文検索
+            </a>`
+          : `<div class="flex flex-wrap items-center gap-1.5 w-full">
+              ${vols.map((v, i) => {
+                const vUrl = `https://dl.ndl.go.jp/pid/${v.pid}/1/1?keyword=${encodeURIComponent(raw)}`;
+                const vLabel = v.label || `${i + 1}巻`;
+                return `<a href="${escapeHtml(vUrl)}" target="_blank" rel="noopener noreferrer"
+                  class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1 ${theme.fulltextBtn} text-xs font-semibold rounded-lg transition"
+                  title="${escapeHtml(`${meta.title}（${vLabel}）内を「${raw}」で全文検索`)}">
+                  <i data-lucide="search" class="w-3 h-3"></i> ${escapeHtml(vLabel)}
+                </a>`;
+              }).join('')}
+            </div>`;
+        return `
+          <article class="bg-white rounded-xl border ${theme.cardBorder} shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900 truncate" title="${escapeHtml(meta.title)}">${escapeHtml(meta.title)}</h3>
+              ${statusBadge}
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${actionArea}
+            </div>
+          </article>
+        `;
+      }
+
+      counters.headwordHits++;
+      const modeBadge = res.isInterpolated
+        ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-medium shrink-0">補間</span>'
+        : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold shrink-0">コマ一致</span>';
+      const fullTextUrl = `${res.url}?keyword=${encodeURIComponent(raw)}`;
+      const rightAction = `<a href="${escapeHtml(fullTextUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>`;
+      const extraVolsBar = vols.length > 1
+        ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
+            <span>各巻全文：</span>
+            ${vols.map((v, i) => {
+              const vUrl = `https://dl.ndl.go.jp/pid/${v.pid}/1/1?keyword=${encodeURIComponent(raw)}`;
+              const vLabel = v.label || `${i + 1}巻`;
+              return `<a href="${escapeHtml(vUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(vLabel)}</a>`;
+            }).join('')}
+          </div>`
+        : '';
+
+      return `
+        <article class="bg-white rounded-xl border ${theme.cardBorder} shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900 truncate" title="${escapeHtml(meta.title)}">${escapeHtml(meta.title)}</h3>
+              ${modeBadge}
+            </div>
+            <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 text-xs text-stone-500">
+              <span class="text-slate-900 font-semibold"><span class="font-mono font-bold text-sm">${res.frame}</span>コマ目</span>
+              ${res.volLabel && res.volLabel !== '全1巻' ? `<span class="text-[11px] text-stone-400">(${escapeHtml(res.volLabel)})</span>` : ''}
+              <span class="truncate">見出し：<strong class="text-slate-700">${escapeHtml(res.matchedHeadword)}</strong>${res.nextHeadword ? ' 〜 ' + escapeHtml(res.nextHeadword) : ' 〜'}</span>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-1.5">
+              <a href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer"
+                class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く
+              </a>
+              ${rightAction}
+            </div>
+            ${extraVolsBar}
           </div>
         </article>
       `;
@@ -1329,117 +1467,64 @@ function searchDictionary(dictData, rawQuery) {
       const grid = document.getElementById('resultsGrid');
       const countEl = document.getElementById('resultsCount');
       const raw = state.query.trim();
-      const items = getVisibleSearchItems();
-      const ndlTargetCount = items.filter(d => !d.isExternal).length;
-      const extTargetCount = items.filter(d => d.isExternal).length;
+      const groups = getCategorizedGroups();
+      const allItems = groups.flatMap(g => g.items);
+      const ndlTargetCount = allItems.filter(d => !d.isExternal).length;
+      const extTargetCount = allItems.filter(d => d.isExternal).length;
       renderOrderPanel();
 
       if (!raw) {
         countEl.textContent = extTargetCount > 0
           ? `対象辞典：${ndlTargetCount}冊＋外部${extTargetCount}`
           : `対象辞典：${ndlTargetCount}冊`;
-        grid.innerHTML = '<div class="col-span-full bg-white border border-dashed border-stone-300 rounded-2xl p-8 text-center text-sm text-stone-500">検索語句を入力すると、該当コマへの直リンクがここに表示されます。</div>';
+        grid.innerHTML = '<div class="bg-white border border-dashed border-stone-300 rounded-2xl p-6 text-center text-sm text-stone-500">検索語句を入力すると、該当コマへの直リンクがここに表示されます。</div>';
         return;
       }
 
-      let headwordHits = 0;
-      let fulltextHits = 0;
-      let extHits = 0;
-      const cards = items.map(meta => {
-        if (meta.isExternal) {
-          const card = renderExternalCard(meta, raw);
-          if (card) extHits++;
-          return card;
-        }
-        const data = state.loadedData[meta.id];
-        if (!data) return '';
-        const badge = meta.script === 'kana'
-          ? '<span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[11px] font-semibold">あいうえお</span>'
-          : '<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 text-[11px] font-semibold">ABC</span>';
-        const qForDict = getDictQueryForHeadword(meta);
-        const res = qForDict ? searchDictionary(data, qForDict) : null;
-
-        if (!res) {
-          const waitingForThisDict = state.isLoadingKuromoji && meta.script === 'kana';
-          const canShowFullText = !waitingForThisDict && (data.volumes || []).length > 0 && (
-            state.queryMode !== 'invalid' || Boolean(state.singleBookId)
-          );
-          if (canShowFullText) {
-            const vol = data.volumes[0];
-            const fullTextUrl = `https://dl.ndl.go.jp/pid/${vol.pid}/1/1?keyword=${encodeURIComponent(raw)}`;
-            fulltextHits++;
-            return `
-              <article class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-3">
-                <div>
-                  <div class="flex items-center justify-between gap-2 flex-wrap">
-                    <div class="flex items-center gap-1.5">${badge}<span class="px-2 py-0.5 rounded bg-stone-100 text-stone-700 text-[11px] font-medium">資料内全文検索</span></div>
-                    <span class="text-[11px] font-mono text-stone-400">PID: ${escapeHtml(vol.pid)}</span>
-                  </div>
-                  <h3 class="text-sm sm:text-base font-bold text-slate-900 mt-2">${escapeHtml(meta.title)}</h3>
-                  <p class="text-xs font-semibold text-slate-700 mt-2">検索語句：「${escapeHtml(raw)}」</p>
-                  <p class="text-xs text-stone-500 mt-1 leading-relaxed">デジコレのOCR全文検索でこの辞典内から直接探せます。</p>
-                </div>
-                <div class="flex items-center gap-2 pt-2 border-t border-stone-100">
-                  <a href="${escapeHtml(fullTextUrl)}" target="_blank" rel="noopener noreferrer"
-                    class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-xl">
-                    <i data-lucide="search" class="w-4 h-4"></i> この辞典内を全文検索
-                  </a>
-                </div>
-              </article>
-            `;
+      const counters = { headwordHits: 0, fulltextHits: 0, extHits: 0 };
+      const sectionsHtml = groups.map(group => {
+        const cards = group.items.map(meta => {
+          if (meta.isExternal) {
+            const card = renderExternalCard(meta, raw);
+            if (card) counters.extHits++;
+            return card;
           }
-          return '';
+          return renderNdlCard(meta, raw, counters);
+        }).filter(Boolean);
+
+        if (!cards.length) return '';
+
+        if (state.singleBookId || !group.label) {
+          return `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${cards.join('')}</div>`;
         }
-
-        headwordHits++;
-        const modeBadge = res.isInterpolated
-          ? '<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-[11px] font-medium">間引き補間</span>'
-          : '<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-medium">推定コマ一致</span>';
-        const fullTextUrl = `${res.url}?keyword=${encodeURIComponent(raw)}`;
-        const rightAction = `<a href="${escapeHtml(fullTextUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-3 py-2 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>`;
-
         return `
-          <article class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-3">
-            <div>
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div class="flex items-center gap-1.5">${badge}${modeBadge}</div>
-                <span class="text-[11px] font-mono text-stone-400">PID: ${escapeHtml(res.pid)}</span>
-              </div>
-              <h3 class="text-sm sm:text-base font-bold text-slate-900 mt-2">${escapeHtml(meta.title)}</h3>
-              <div class="mt-2 flex items-baseline gap-2">
-                <span class="text-2xl font-extrabold font-mono text-slate-900">${res.frame}</span>
-                <span class="text-xs font-semibold text-stone-600">コマ目</span>
-                <span class="text-xs text-stone-400">（${escapeHtml(res.volLabel)}）</span>
-              </div>
-              <p class="text-xs text-stone-500 mt-1">
-                該当区間の見出し：<strong>${escapeHtml(res.matchedHeadword)}</strong>${res.nextHeadword ? ' 〜 ' + escapeHtml(res.nextHeadword) : ' 〜'}
-              </p>
+          <div class="space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${group.badgeClass || 'bg-stone-200 text-stone-700'}">${escapeHtml(group.label)}</span>
+              <span class="text-[11px] text-stone-400">${cards.length}件</span>
+              <div class="flex-1 h-px ${group.lineClass || 'bg-stone-200/80'}"></div>
             </div>
-            <div class="flex items-center gap-2 pt-2 border-t border-stone-100">
-              <a href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer"
-                class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-xl">
-                <i data-lucide="external-link" class="w-4 h-4"></i> デジコレで開く
-              </a>
-              ${rightAction}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              ${cards.join('')}
             </div>
-          </article>
+          </div>
         `;
       }).filter(Boolean);
 
-      const ndlHits = headwordHits + fulltextHits;
+      const ndlHits = counters.headwordHits + counters.fulltextHits;
       let countLabel = '';
-      if (headwordHits > 0 && fulltextHits > 0) {
-        countLabel = `${headwordHits}冊一致・全文${fulltextHits}`;
-      } else if (fulltextHits > 0) {
-        countLabel = `全文検索${fulltextHits}冊`;
+      if (counters.headwordHits > 0 && counters.fulltextHits > 0) {
+        countLabel = `${counters.headwordHits}冊一致・全文${counters.fulltextHits}`;
+      } else if (counters.fulltextHits > 0) {
+        countLabel = `全文検索${counters.fulltextHits}冊`;
       } else {
-        countLabel = `${headwordHits}冊ヒット`;
+        countLabel = `${counters.headwordHits}冊ヒット`;
       }
-      countEl.textContent = extHits > 0 ? `${countLabel}＋外部${extHits}` : countLabel;
+      countEl.textContent = counters.extHits > 0 ? `${countLabel}＋外部${counters.extHits}` : countLabel;
 
-      grid.innerHTML = cards.length
-        ? cards.join('')
-        : '<div class="col-span-full bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">該当する辞典がありません（入力文字種やカテゴリ設定を確認してください）。</div>';
+      grid.innerHTML = sectionsHtml.length
+        ? sectionsHtml.join('')
+        : '<div class="bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">該当する辞典がありません（入力文字種やカテゴリ設定を確認してください）。</div>';
       if (ndlHits > 0 && raw) {
         scheduleAutoHistory(state.query);
       } else if (state.autoHistoryTimer) {
@@ -1454,7 +1539,10 @@ function searchDictionary(dictData, rawQuery) {
       document.getElementById('directoryList').innerHTML = dicts.map(d => `
         <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="min-w-0">
-            <button type="button" data-single="${escapeHtml(d.id)}" class="single-book-btn text-left text-sm font-bold text-slate-900 hover:underline">${escapeHtml(d.title)}</button>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" data-single="${escapeHtml(d.id)}" class="single-book-btn text-left text-sm font-bold text-slate-900 hover:underline">${escapeHtml(d.title)}</button>
+              ${d.fulltextOnly ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-semibold">作業中・全文検索のみ</span>' : ''}
+            </div>
             <p class="text-xs text-stone-500 mt-0.5">${escapeHtml(d.author)} ／ ${escapeHtml(d.publisher)}（${escapeHtml(d.year)}）｜ ${escapeHtml(d.category)} ｜ ${escapeHtml(d.access)}</p>
             ${d.note ? `<p class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(d.note)}</p>` : ''}
           </div>
