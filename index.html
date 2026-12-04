@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NDLデジコレ 横断辞典検索</title>
-  <script type="text/javascript" nonce="ec67f7ae2e4947eda3829ecb5a3" src="//local.adguard.org?ts=1796386574030&amp;type=content-script&amp;dmn=contribution.usercontent.google.com&amp;url=https%3A%2F%2Fcontribution.usercontent.google.com%2Fdownload%3Fc%3DCgxiYXJkX3N0b3JhZ2USUBINcmVzcG9uc2VfZGF0YRo_CjBlMTA1YjYxNGEyZWVhZTU5MDAwNjYxY2QyN2U0MjYzNzA3ZjU2Y2U4YzkyYzYwYjkSCxIHEI_Ki_D4BRgB%26filename%3Dindex-v10.html%26opi%3D103135050&amp;app=opera.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script type="text/javascript" nonce="ec67f7ae2e4947eda3829ecb5a3" src="//local.adguard.org?ts=1796386574030&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;type=user-script"></script><script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script type="text/javascript" nonce="ec67f7ae2e4947eda3829ecb5a3" src="//local.adguard.org?ts=1796387121652&amp;type=content-script&amp;dmn=contribution.usercontent.google.com&amp;url=https%3A%2F%2Fcontribution.usercontent.google.com%2Fdownload%3Fc%3DCgxiYXJkX3N0b3JhZ2USUBINcmVzcG9uc2VfZGF0YRo_CjA5NGJmMGIyYjk2NTY3N2FlMDAwNjYxY2UwNjEzOGI1NTAxNTY5YTVjYjMzODJkNDQSCxIHEI_Ki_D4BRgB%26filename%3Dindex-v11.html%26opi%3D103135050&amp;app=opera.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script type="text/javascript" nonce="ec67f7ae2e4947eda3829ecb5a3" src="//local.adguard.org?ts=1796387121652&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;type=user-script"></script><script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     body { background-color: #FAF8F4; color: #1C2430; font-family: "Inter", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
@@ -114,7 +114,7 @@
       <p id="expansionNotice" class="text-xs text-stone-600 bg-stone-50 border border-stone-200/80 rounded-xl px-3.5 py-2.5">
         現在検索できる辞典は『例解国語辞典』のみですが、今後順次追加していく予定です。
       </p>
-      <div id="directoryList" class="divide-y divide-stone-100"></div>
+      <div id="directoryList" class="space-y-5"></div>
     </section>
 
     <!-- Usage Notices -->
@@ -1285,7 +1285,7 @@ function searchDictionary(dictData, rawQuery) {
               <i data-lucide="grip-vertical" class="w-3.5 h-3.5 text-stone-400 shrink-0 hidden sm:inline"></i>
               <span class="w-5 text-center text-xs font-mono font-bold text-stone-400 shrink-0">${idx + 1}</span>
               ${badge}
-              <span class="text-xs sm:text-sm font-semibold text-slate-900 truncate">${escapeHtml(meta.title)}</span>
+              <span class="text-xs sm:text-sm font-semibold text-slate-900 leading-snug">${escapeHtml(meta.title)}</span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button type="button" data-move-up="${escapeHtml(meta.id)}" ${isFirst ? 'disabled' : ''} aria-label="上へ" class="p-1.5 rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-30 disabled:pointer-events-none">
@@ -1332,9 +1332,9 @@ function searchDictionary(dictData, rawQuery) {
 
       return `
         <article class="bg-white rounded-xl border border-sky-200/90 border-l-4 border-l-sky-500 shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(meta.title)}</h3>
-            <span class="text-[10px] font-mono text-sky-600/80 shrink-0">${escapeHtml(meta.domain)}</span>
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
+            <span class="text-[10px] font-mono text-sky-600/80 shrink-0 mt-0.5">${escapeHtml(meta.domain)}</span>
           </div>
           <div class="flex items-center gap-1.5">
             <a href="${escapeHtml(primaryUrl)}" target="_blank" rel="noopener noreferrer"
@@ -1408,9 +1408,9 @@ function searchDictionary(dictData, rawQuery) {
             </div>`;
         return `
           <article class="bg-white rounded-xl border ${theme.cardBorder} shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="text-sm font-bold text-slate-900 truncate" title="${escapeHtml(meta.title)}">${escapeHtml(meta.title)}</h3>
-              ${statusBadge}
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
+              <span class="mt-0.5 shrink-0">${statusBadge}</span>
             </div>
             <div class="flex items-center gap-1.5">
               ${actionArea}
@@ -1439,9 +1439,9 @@ function searchDictionary(dictData, rawQuery) {
       return `
         <article class="bg-white rounded-xl border ${theme.cardBorder} shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
           <div class="space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="text-sm font-bold text-slate-900 truncate" title="${escapeHtml(meta.title)}">${escapeHtml(meta.title)}</h3>
-              ${modeBadge}
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
+              <span class="mt-0.5 shrink-0">${modeBadge}</span>
             </div>
             <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 text-xs text-stone-500">
               <span class="text-slate-900 font-semibold"><span class="font-mono font-bold text-sm">${res.frame}</span>コマ目</span>
@@ -1536,19 +1536,67 @@ function searchDictionary(dictData, rawQuery) {
     function renderDirectory() {
       const dicts = getOrderedDictionaries();
       document.getElementById('dictTotalBadge').textContent = `全${dicts.length}冊`;
-      document.getElementById('directoryList').innerHTML = dicts.map(d => `
-        <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <button type="button" data-single="${escapeHtml(d.id)}" class="single-book-btn text-left text-sm font-bold text-slate-900 hover:underline">${escapeHtml(d.title)}</button>
-              ${d.fulltextOnly ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-semibold">作業中・全文検索のみ</span>' : ''}
-            </div>
-            <p class="text-xs text-stone-500 mt-0.5">${escapeHtml(d.author)} ／ ${escapeHtml(d.publisher)}（${escapeHtml(d.year)}）｜ ${escapeHtml(d.category)} ｜ ${escapeHtml(d.access)}</p>
-            ${d.note ? `<p class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(d.note)}</p>` : ''}
+
+      const kanaDicts = dicts.filter(d => d.script === 'kana');
+      const latinDicts = dicts.filter(d => d.script === 'latin');
+      const otherDicts = dicts.filter(d => d.script !== 'kana' && d.script !== 'latin');
+
+      const groups = [];
+      if (kanaDicts.length) {
+        groups.push({
+          label: '日本語辞典',
+          badgeClass: 'bg-indigo-100 text-indigo-800',
+          lineClass: 'bg-indigo-200/80',
+          rowBorder: 'border-indigo-200/80 border-l-4 border-l-indigo-500 bg-indigo-50/20',
+          btnClass: 'bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200/80',
+          items: kanaDicts
+        });
+      }
+      if (latinDicts.length) {
+        groups.push({
+          label: '外国語辞典',
+          badgeClass: 'bg-rose-100 text-rose-800',
+          lineClass: 'bg-rose-200/80',
+          rowBorder: 'border-rose-200/80 border-l-4 border-l-rose-500 bg-rose-50/20',
+          btnClass: 'bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200/80',
+          items: latinDicts
+        });
+      }
+      if (otherDicts.length) {
+        groups.push({
+          label: 'その他の辞典',
+          badgeClass: 'bg-stone-200 text-stone-700',
+          lineClass: 'bg-stone-200/80',
+          rowBorder: 'border-stone-200 border-l-4 border-l-stone-400 bg-stone-50/40',
+          btnClass: 'bg-stone-100 hover:bg-stone-200 text-slate-800 border border-stone-200',
+          items: otherDicts
+        });
+      }
+
+      document.getElementById('directoryList').innerHTML = groups.map(g => `
+        <div class="space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${g.badgeClass}">${escapeHtml(g.label)}</span>
+            <span class="text-[11px] text-stone-400">${g.items.length}冊</span>
+            <div class="flex-1 h-px ${g.lineClass}"></div>
           </div>
-          <button type="button" data-single="${escapeHtml(d.id)}" class="single-book-btn shrink-0 inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-800 rounded-lg">
-            単独ページ <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-          </button>
+          <div class="space-y-2">
+            ${g.items.map(d => `
+              <div class="rounded-xl border ${g.rowBorder} px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <button type="button" data-single="${escapeHtml(d.id)}" class="single-book-btn text-left text-sm font-bold text-slate-900 hover:underline leading-snug">${escapeHtml(d.title)}</button>
+                    ${d.fulltextOnly ? '<span class="px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-900 text-[10px] font-semibold">作業中・全文検索のみ</span>' : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">見出し索引あり</span>'}
+                  </div>
+                  <p class="text-xs text-stone-600 mt-0.5 leading-relaxed">${escapeHtml(d.author)} ／ ${escapeHtml(d.publisher)}（${escapeHtml(d.year)}）｜ ${escapeHtml(d.access)}</p>
+                  ${d.note ? `<p class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(d.note)}</p>` : ''}
+                </div>
+                <button type="button" data-single="${escapeHtml(d.id)}" class="single-book-btn shrink-0 self-start sm:self-center inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold ${g.btnClass} rounded-lg transition">
+                  単独ページ <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            `).join('')}
+          </div>
         </div>
       `).join('');
     }
