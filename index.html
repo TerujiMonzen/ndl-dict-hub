@@ -12,14 +12,14 @@
 </head>
 <body class="min-h-screen flex flex-col">
   <header class="bg-white border-b border-stone-200 sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <button id="homeBtn" type="button" class="flex items-center gap-3 text-left min-w-0">
-        <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
-          <i data-lucide="library" class="w-5 h-5"></i>
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <button id="homeBtn" type="button" class="flex items-center gap-2.5 text-left min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+          <i data-lucide="library" class="w-4 h-4"></i>
         </div>
         <div class="min-w-0">
           <h1 id="siteTitleEl" class="text-sm sm:text-base font-bold text-slate-900 truncate">NDLデジコレ 横断辞典検索</h1>
-          <p id="siteSubtitleEl" class="text-xs text-stone-500 truncate hidden sm:block">国立国会図書館デジタルコレクション 見出し語コマ検索</p>
+          <p id="siteSubtitleEl" class="text-[11px] text-stone-500 truncate hidden sm:block">国立国会図書館デジタルコレクション 見出し語コマ検索</p>
         </div>
       </button>
       <div class="flex items-center gap-2 shrink-0">
@@ -28,110 +28,190 @@
         </button>
       </div>
     </div>
+    <!-- Monokakido-style 4-Tab Top Navigation -->
+    <nav id="mainTabBar" aria-label="メインメニュー" class="border-t border-stone-100 bg-white">
+      <div class="max-w-5xl mx-auto px-1 sm:px-6 grid grid-cols-4">
+        <button type="button" data-main-tab="search"
+          class="main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 text-[11px] sm:text-sm font-bold border-b-2 border-slate-900 text-slate-900 transition">
+          <i data-lucide="search" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+          <span>検索</span>
+        </button>
+        <button type="button" data-main-tab="bookmarks"
+          class="main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition">
+          <i data-lucide="bookmark" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+          <span>ブックマーク</span>
+          <span id="bookmarksTabCount" class="hidden px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold leading-none"></span>
+        </button>
+        <button type="button" data-main-tab="history"
+          class="main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition">
+          <i data-lucide="history" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+          <span>履歴</span>
+          <span id="historyTabCount" class="hidden px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 text-[10px] font-bold leading-none"></span>
+        </button>
+        <button type="button" data-main-tab="dicts"
+          class="main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition">
+          <i data-lucide="book-marked" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+          <span>辞典一覧</span>
+          <span id="dictsTabCount" class="hidden px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 text-[10px] font-bold leading-none"></span>
+        </button>
+      </div>
+    </nav>
   </header>
 
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <!-- Single Book Banner -->
-    <div id="singleBookBanner" class="hidden bg-slate-900 text-white rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3"></div>
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-5">
+    <!-- TAB 1: 検索 -->
+    <div id="tabSearchPane" class="space-y-5">
+      <!-- Single Book Banner -->
+      <div id="singleBookBanner" class="hidden text-white rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 shadow-md transition-colors select-none"></div>
 
-    <!-- Unified Search Box -->
-    <section class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-6 space-y-4">
-      <div id="scriptBar" class="hidden flex-wrap items-center justify-between gap-2">
-        <div class="inline-flex bg-stone-100 p-1 rounded-lg text-xs font-semibold" id="scriptFilterGroup">
-          <button type="button" data-script="auto" class="script-tab px-3 py-1.5 rounded-md bg-white text-slate-900 shadow-sm">自動判別</button>
-          <button type="button" data-script="kana" class="script-tab px-3 py-1.5 rounded-md text-stone-600 hover:text-slate-900">あいうえお</button>
-          <button type="button" data-script="latin" class="script-tab px-3 py-1.5 rounded-md text-stone-600 hover:text-slate-900">ABC</button>
-        </div>
-        <span id="detectedHint" class="text-xs text-stone-500">ひらがな・カタカナ → 日本語系 ／ 英字 → 外国語系</span>
-      </div>
+      <!-- Unified Search Box -->
+      <section id="searchSection" class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 space-y-3.5 transition-all">
+        <div id="categoryChips" class="hidden flex-wrap items-center gap-1.5 text-xs"></div>
 
-      <form id="searchForm" class="w-full">
-        <div class="relative w-full">
-          <i data-lucide="search" class="w-5 h-5 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="queryInput" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
-            placeholder="検索語句を入力"
-            class="w-full pl-11 pr-10 py-3 text-base sm:text-lg font-medium bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 [&::-webkit-search-cancel-button]:hidden">
-          <button id="clearBtn" type="button" aria-label="クリア" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700">
-            <i data-lucide="x-circle" class="w-5 h-5"></i>
-          </button>
-        </div>
-      </form>
+        <form id="searchForm" class="w-full">
+          <div class="relative w-full">
+            <i data-lucide="search" class="w-5 h-5 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="queryInput" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
+              placeholder="検索語句を入力"
+              class="w-full pl-11 pr-20 py-3 text-base sm:text-lg font-medium bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 [&::-webkit-search-cancel-button]:hidden">
+            <button id="bookmarkCurrentBtn" type="button" aria-label="この語句をブックマーク" title="この語句をブックマークに追加／解除"
+              class="hidden absolute right-10 top-1/2 -translate-y-1/2 p-1 rounded-lg text-stone-400 hover:text-amber-500 transition">
+              <i data-lucide="bookmark" class="w-5 h-5"></i>
+            </button>
+            <button id="clearBtn" type="button" aria-label="クリア" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700">
+              <i data-lucide="x-circle" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </form>
 
-      <!-- Input Validation & Kanji Fallback Feedback -->
-      <div id="queryFeedback" class="hidden"></div>
+        <!-- Input Validation & Kanji Fallback Feedback -->
+        <div id="queryFeedback" class="hidden"></div>
 
-      <!-- Random Sample Words -->
-      <div id="sampleWordsBar" class="hidden items-start justify-between gap-2 text-xs"></div>
+        <!-- Random Sample Words -->
+        <div id="sampleWordsBar" class="hidden items-start justify-between gap-2 text-xs"></div>
+      </section>
 
-      <div id="categoryChips" class="hidden flex-wrap items-center gap-1.5 text-xs pt-1 border-t border-stone-100"></div>
-    </section>
-
-    <!-- Search Results -->
-    <section id="resultsSection" class="space-y-3">
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <h2 id="resultsHeading" class="text-sm font-bold text-slate-900">検索結果</h2>
-        <div class="flex items-center gap-2.5">
-          <button id="toggleOrderBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg transition">
-            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 表示・並び替え
-          </button>
-          <span id="resultsCount" class="text-xs text-stone-500"></span>
-        </div>
-      </div>
-      <div id="orderPanel" class="hidden bg-white rounded-2xl border border-stone-200 shadow-sm p-3.5 sm:p-4 space-y-3">
+      <!-- Search Results -->
+      <section id="resultsSection" class="space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <span class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-stone-500"></i> 辞典の表示設定・並び替え（自動保存）
-          </span>
-          <div class="flex items-center gap-2 flex-wrap">
-            <button id="toggleWipHiddenBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 transition"></button>
-            <button id="showAllDictsBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-100 text-stone-700 transition">すべて表示</button>
-            <button id="resetOrderBtn" type="button" class="text-xs text-stone-500 hover:text-slate-900 underline px-1">初期順に戻す</button>
-            <button id="closeOrderBtn" type="button" class="px-2.5 py-1 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800">完了</button>
+          <h2 id="resultsHeading" class="text-sm font-bold text-slate-900">検索結果</h2>
+          <div class="flex items-center gap-2.5">
+            <button id="toggleOrderBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg transition">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 表示・並び替え
+            </button>
+            <span id="resultsCount" class="text-xs text-stone-500"></span>
           </div>
         </div>
-        <div id="orderList" class="space-y-1.5"></div>
-      </div>
-      <div id="resultsGrid" class="space-y-5"></div>
-    </section>
+        <div id="orderPanel" class="hidden bg-white rounded-2xl border border-stone-200 shadow-sm p-3.5 sm:p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-stone-500"></i> 辞典の表示設定・並び替え（自動保存）
+            </span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="toggleWipHiddenBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 transition"></button>
+              <button id="showAllDictsBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-stone-200 bg-white hover:bg-stone-100 text-stone-700 transition">すべて表示</button>
+              <button id="resetOrderBtn" type="button" class="text-xs text-stone-500 hover:text-slate-900 underline px-1">初期順に戻す</button>
+              <button id="closeOrderBtn" type="button" class="px-2.5 py-1 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800">完了</button>
+            </div>
+          </div>
+          <div id="orderList" class="space-y-1.5"></div>
+        </div>
+        <div id="resultsGrid" class="space-y-5"></div>
+      </section>
 
-    <!-- Search History -->
-    <section class="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5">
-      <div class="flex items-center justify-between mb-2.5">
-        <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-          <i data-lucide="history" class="w-4 h-4 text-stone-500"></i> 検索履歴
-        </h2>
-        <button id="clearHistoryBtn" type="button" class="text-xs text-stone-500 hover:text-red-600">すべて消去</button>
-      </div>
-      <div id="historyList" class="flex flex-wrap gap-2"></div>
-    </section>
+      <!-- Usage Notices -->
+      <details class="group bg-stone-100/80 rounded-2xl border border-stone-200">
+        <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-2">
+          <span class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="info" class="w-4 h-4 text-stone-600 shrink-0"></i> ご利用にあたっての留意事項
+          </span>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-stone-500 transition-transform group-open:rotate-180 shrink-0"></i>
+        </summary>
+        <ul class="text-xs text-stone-700 space-y-1.5 list-disc pl-9 pr-4 pb-4 sm:pl-10 sm:pr-5 sm:pb-5 leading-relaxed">
+          <li>リンク先の本文画像を閲覧するには、<a href="https://www.ndl.go.jp/use/digital_transmission_individuals" target="_blank" rel="noopener noreferrer" class="font-bold underline decoration-stone-400 underline-offset-2 hover:text-slate-900">国立国会図書館デジタルコレクションの個人送信サービス</a>への登録およびログインが必要です。</li>
+          <li>各コマの先頭見出し語をもとに「その語句が掲載されていると推定されるコマ番号」を出力する仕組みのため、<strong>検索した語句がその辞典に立項されていない場合もあります</strong>のでご留意ください。</li>
+        </ul>
+      </details>
+    </div>
 
-    <!-- All Dictionaries Directory -->
-    <section id="directorySection" class="bg-white rounded-2xl border border-stone-200 p-4 sm:p-6 space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-          <i data-lucide="book-marked" class="w-4 h-4 text-stone-500"></i> 収録辞典一覧
-        </h2>
-        <span id="dictTotalBadge" class="text-xs text-stone-500"></span>
-      </div>
-      <p id="expansionNotice" class="text-xs text-stone-600 bg-stone-50 border border-stone-200/80 rounded-xl px-3.5 py-2.5">
-        現在検索できる辞典は『例解国語辞典』のみですが、今後順次追加していく予定です。
-      </p>
-      <div id="directoryList" class="space-y-5"></div>
-    </section>
+    <!-- TAB 2: ブックマーク -->
+    <div id="tabBookmarksPane" class="hidden space-y-4">
+      <section class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="bookmark" class="w-4 h-4 text-amber-500"></i> ブックマーク
+            <span id="bookmarksTotalLabel" class="text-xs font-normal text-stone-500"></span>
+          </h2>
+          <button id="clearBookmarksBtn" type="button" class="text-xs text-stone-500 hover:text-red-600 font-medium">すべて消去</button>
+        </div>
 
-    <!-- Usage Notices -->
-    <details class="group bg-stone-100/80 rounded-2xl border border-stone-200">
-      <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-2">
-        <span class="text-sm font-bold text-slate-900 flex items-center gap-2">
-          <i data-lucide="info" class="w-4 h-4 text-stone-600 shrink-0"></i> ご利用にあたっての留意事項
-        </span>
-        <i data-lucide="chevron-down" class="w-4 h-4 text-stone-500 transition-transform group-open:rotate-180 shrink-0"></i>
-      </summary>
-      <ul class="text-xs text-stone-700 space-y-1.5 list-disc pl-9 pr-4 pb-4 sm:pl-10 sm:pr-5 sm:pb-5 leading-relaxed">
-        <li>リンク先の本文画像を閲覧するには、<a href="https://www.ndl.go.jp/use/digital_transmission_individuals" target="_blank" rel="noopener noreferrer" class="font-bold underline decoration-stone-400 underline-offset-2 hover:text-slate-900">国立国会図書館デジタルコレクションの個人送信サービス</a>への登録およびログインが必要です。</li>
-        <li>各コマの先頭見出し語をもとに「その語句が掲載されていると推定されるコマ番号」を出力する仕組みのため、<strong>検索した語句がその辞典に立項されていない場合もあります</strong>のでご留意ください。</li>
-      </ul>
-    </details>
+        <form id="bookmarkAddForm" class="flex items-center gap-2">
+          <div class="relative flex-1 min-w-0">
+            <i data-lucide="plus" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="bookmarkAddInput" type="text" autocomplete="off" spellcheck="false"
+              placeholder="調べたい語句を追加して記録..."
+              class="w-full pl-9 pr-3 py-2.5 text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10">
+          </div>
+          <button type="submit"
+            class="px-4 py-2.5 text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-xl shrink-0 transition">
+            追加
+          </button>
+        </form>
+
+        <div id="bookmarkFilterWrap" class="hidden relative w-full">
+          <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="bookmarkFilterInput" type="search" autocomplete="off" spellcheck="false"
+            placeholder="ブックマーク内を絞り込む"
+            class="w-full pl-9 pr-9 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:bg-white focus:border-slate-900 [&::-webkit-search-cancel-button]:hidden">
+          <button id="clearBookmarkFilterBtn" type="button" aria-label="絞り込みをクリア" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700">
+            <i data-lucide="x-circle" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div id="bookmarksList" class="divide-y divide-stone-100 border-t border-stone-100"></div>
+      </section>
+    </div>
+
+    <!-- TAB 3: 履歴 -->
+    <div id="tabHistoryPane" class="hidden space-y-4">
+      <section class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4 text-stone-500"></i> 検索履歴
+            <span id="historyTotalLabel" class="text-xs font-normal text-stone-500"></span>
+          </h2>
+          <button id="clearHistoryBtn" type="button" class="text-xs text-stone-500 hover:text-red-600 font-medium">すべて消去</button>
+        </div>
+
+        <div class="relative w-full">
+          <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="historySearchInput" type="search" autocomplete="off" spellcheck="false"
+            placeholder="履歴から語句を絞り込む"
+            class="w-full pl-9 pr-9 py-2.5 text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 [&::-webkit-search-cancel-button]:hidden">
+          <button id="clearHistorySearchBtn" type="button" aria-label="履歴絞り込みをクリア" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700">
+            <i data-lucide="x-circle" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div id="historyList" class="divide-y divide-stone-100 border-t border-stone-100"></div>
+      </section>
+    </div>
+
+    <!-- TAB 3: 搭載辞典一覧 -->
+    <div id="tabDictsPane" class="hidden space-y-4">
+      <section id="directorySection" class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-6 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="book-marked" class="w-4 h-4 text-stone-500"></i> 辞典一覧
+          </h2>
+          <span id="dictTotalBadge" class="text-xs text-stone-500"></span>
+        </div>
+        <p id="expansionNotice" class="text-xs text-stone-600 bg-stone-50 border border-stone-200/80 rounded-xl px-3.5 py-2.5">
+          現在検索できる辞典は『例解国語辞典』のみですが、今後順次追加していく予定です。
+        </p>
+        <div id="directoryList" class="space-y-5"></div>
+      </section>
+    </div>
   </main>
 
   <div id="toastBox" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
@@ -413,6 +493,7 @@ function searchDictionary(dictData, rawQuery) {
 
 
     const HISTORY_KEY = 'ndl_dict_hub_history_v1';
+    const BOOKMARKS_KEY = 'ndl_dict_hub_bookmarks_v1';
     const ORDER_KEY = 'ndl_dict_hub_order_v1';
     const HIDDEN_KEY = 'ndl_dict_hub_hidden_v1';
     const EXTERNAL_DICTS = [
@@ -433,6 +514,10 @@ function searchDictionary(dictData, rawQuery) {
       scriptFilter: 'auto',
       categoryFilter: 'all',
       singleBookId: null,
+      activeTab: 'search',
+      historyFilter: '',
+      bookmarks: [],
+      bookmarkFilter: '',
       query: '',
       queryMode: 'empty',
       kanaSourceTerm: '',
@@ -545,7 +630,7 @@ function searchDictionary(dictData, rawQuery) {
         if (raw) state.history = JSON.parse(raw) || [];
       } catch (e) {}
     }
-    const HISTORY_MAX = 12;
+    const HISTORY_MAX = 50;
     const HISTORY_PREVIEW_COUNT = 5;
     const HISTORY_MAX_LEN = 30;
 
@@ -571,6 +656,93 @@ function searchDictionary(dictData, rawQuery) {
         }
       } catch (e) {}
       renderHistory();
+    }
+
+    function loadBookmarks() {
+      try {
+        const raw = localStorage.getItem(BOOKMARKS_KEY);
+        if (!raw) { state.bookmarks = []; return; }
+        const arr = JSON.parse(raw);
+        state.bookmarks = Array.isArray(arr)
+          ? arr.map(x => String(x || '').trim()).filter(Boolean).slice(0, 500)
+          : [];
+      } catch (e) {
+        state.bookmarks = [];
+      }
+    }
+
+    function persistBookmarks() {
+      try {
+        if (state.bookmarks.length) {
+          localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(state.bookmarks));
+        } else {
+          localStorage.removeItem(BOOKMARKS_KEY);
+        }
+      } catch (e) {}
+    }
+
+    function isBookmarked(q) {
+      const clean = String(q || '').trim();
+      return Boolean(clean && state.bookmarks.includes(clean));
+    }
+
+    function addBookmark(q) {
+      const clean = String(q || '').trim();
+      if (!clean) return false;
+      if (state.bookmarks.includes(clean)) {
+        state.bookmarks = [clean, ...state.bookmarks.filter(x => x !== clean)];
+        persistBookmarks();
+        renderBookmarks();
+        updateBookmarkCurrentBtn();
+        if (window.lucide) window.lucide.createIcons();
+        showToast(`「${clean}」はすでにブックマーク済みです`);
+        return false;
+      }
+      state.bookmarks = [clean, ...state.bookmarks].slice(0, 500);
+      persistBookmarks();
+      renderBookmarks();
+      renderHistory();
+      updateBookmarkCurrentBtn();
+      if (window.lucide) window.lucide.createIcons();
+      showToast(`「${clean}」をブックマークに追加しました`);
+      return true;
+    }
+
+    function removeBookmark(q) {
+      const clean = String(q || '').trim();
+      state.bookmarks = state.bookmarks.filter(x => x !== clean);
+      persistBookmarks();
+      renderBookmarks();
+      renderHistory();
+      updateBookmarkCurrentBtn();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function toggleBookmark(q) {
+      const clean = String(q || '').trim();
+      if (!clean) return;
+      if (isBookmarked(clean)) {
+        removeBookmark(clean);
+        showToast(`「${clean}」をブックマークから外しました`);
+      } else {
+        addBookmark(clean);
+      }
+    }
+
+    function updateBookmarkCurrentBtn() {
+      const btn = document.getElementById('bookmarkCurrentBtn');
+      if (!btn) return;
+      const clean = state.query.trim();
+      btn.classList.toggle('hidden', !clean);
+      if (!clean) return;
+      const active = isBookmarked(clean);
+      btn.className = active
+        ? 'absolute right-10 top-1/2 -translate-y-1/2 p-1 rounded-lg text-amber-500 hover:text-amber-600 transition'
+        : 'absolute right-10 top-1/2 -translate-y-1/2 p-1 rounded-lg text-stone-400 hover:text-amber-500 transition';
+      btn.title = active ? 'ブックマークから外す' : 'この語句をブックマークに追加';
+      btn.innerHTML = active
+        ? '<i data-lucide="bookmark" class="w-5 h-5 fill-amber-400"></i>'
+        : '<i data-lucide="bookmark" class="w-5 h-5"></i>';
     }
 
     function scheduleAutoHistory(q) {
@@ -1096,15 +1268,10 @@ function searchDictionary(dictData, rawQuery) {
         document.getElementById('siteTitleEl').textContent = state.catalog.siteTitle || 'NDLデジコレ 横断辞典検索';
         if (state.catalog.subtitle) document.getElementById('siteSubtitleEl').textContent = state.catalog.subtitle;
 
-        // Show script bar & adjust placeholder based on loaded dictionaries
+        // Adjust placeholder based on loaded dictionaries
         const scripts = getAvailableScripts();
-        const scriptBar = document.getElementById('scriptBar');
         const queryInput = document.getElementById('queryInput');
-        if (scripts.size > 1) {
-          scriptBar.classList.remove('hidden');
-          scriptBar.classList.add('flex');
-          queryInput.placeholder = '検索語句を入力';
-        } else if (scripts.has('latin') && !scripts.has('kana')) {
+        if (scripts.has('latin') && !scripts.has('kana')) {
           queryInput.placeholder = '検索語句を入力（英字）';
         } else {
           queryInput.placeholder = '検索語句を入力';
@@ -1122,6 +1289,7 @@ function searchDictionary(dictData, rawQuery) {
         return;
       }
       loadHistory();
+      loadBookmarks();
       loadDictOrder();
       loadHiddenDicts();
       refreshSampleWords();
@@ -1223,33 +1391,214 @@ function searchDictionary(dictData, rawQuery) {
       return getCategorizedGroups(true).flatMap(g => g.items);
     }
 
+    function getSwitchableDictionaries() {
+      const allOrdered = getOrderedDictionaries().filter(d => !d.isExternal);
+      if (state.singleBookId && !allOrdered.some(d => d.id === state.singleBookId)) {
+        const cur = (state.catalog.dictionaries || []).find(d => d.id === state.singleBookId);
+        if (cur) allOrdered.unshift(cur);
+      }
+      return allOrdered;
+    }
+
+    function renderTabs() {
+      const tab = state.activeTab || 'search';
+      const searchPane = document.getElementById('tabSearchPane');
+      const bookmarksPane = document.getElementById('tabBookmarksPane');
+      const historyPane = document.getElementById('tabHistoryPane');
+      const dictsPane = document.getElementById('tabDictsPane');
+      if (searchPane) searchPane.classList.toggle('hidden', tab !== 'search');
+      if (bookmarksPane) bookmarksPane.classList.toggle('hidden', tab !== 'bookmarks');
+      if (historyPane) historyPane.classList.toggle('hidden', tab !== 'history');
+      if (dictsPane) dictsPane.classList.toggle('hidden', tab !== 'dicts');
+
+      document.querySelectorAll('.main-tab-btn').forEach(btn => {
+        const active = btn.dataset.mainTab === tab;
+        btn.className = active
+          ? 'main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 text-[11px] sm:text-sm font-bold border-b-2 border-slate-900 text-slate-900 transition'
+          : 'main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition';
+      });
+
+      const bmCountEl = document.getElementById('bookmarksTabCount');
+      if (bmCountEl) {
+        if (state.bookmarks.length > 0) {
+          bmCountEl.textContent = String(state.bookmarks.length);
+          bmCountEl.classList.remove('hidden');
+        } else {
+          bmCountEl.classList.add('hidden');
+        }
+      }
+
+      const histCountEl = document.getElementById('historyTabCount');
+      if (histCountEl) {
+        if (state.history.length > 0) {
+          histCountEl.textContent = String(state.history.length);
+          histCountEl.classList.remove('hidden');
+        } else {
+          histCountEl.classList.add('hidden');
+        }
+      }
+      const dictsCountEl = document.getElementById('dictsTabCount');
+      const dictCount = (state.catalog && state.catalog.dictionaries) ? state.catalog.dictionaries.length : 0;
+      if (dictsCountEl) {
+        if (dictCount > 0) {
+          dictsCountEl.textContent = String(dictCount);
+          dictsCountEl.classList.remove('hidden');
+        } else {
+          dictsCountEl.classList.add('hidden');
+        }
+      }
+    }
+
+    function setActiveTab(tab, opts = {}) {
+      if (!['search', 'bookmarks', 'history', 'dicts'].includes(tab)) return;
+      state.activeTab = tab;
+      renderTabs();
+      if (opts.scrollTop !== false) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function enterSingleBook(bookId, opts = {}) {
+      if (!bookId) return;
+      const exists = (state.catalog && state.catalog.dictionaries || []).some(d => d.id === bookId);
+      if (!exists) return;
+      state.singleBookId = bookId;
+      state.activeTab = 'search';
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('book', bookId);
+        if (opts.replaceHistory) {
+          window.history.replaceState({}, '', url);
+        } else {
+          window.history.pushState({}, '', url);
+        }
+      } catch (err) {}
+      refreshSampleWords();
+      renderAll();
+      if (opts.scrollTop !== false) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function stepSingleBook(delta) {
+      const list = getSwitchableDictionaries();
+      if (list.length <= 1) return;
+      const idx = list.findIndex(d => d.id === state.singleBookId);
+      const nextIdx = idx < 0 ? 0 : (idx + delta + list.length) % list.length;
+      enterSingleBook(list[nextIdx].id, { replaceHistory: true, scrollTop: true });
+    }
+
     function renderSingleBanner() {
       const banner = document.getElementById('singleBookBanner');
       const backBtn = document.getElementById('backToAllBtn');
-      const dirSec = document.getElementById('directorySection');
+      const searchSec = document.getElementById('searchSection');
+      const qInput = document.getElementById('queryInput');
+
       if (!state.singleBookId) {
         banner.classList.add('hidden');
         backBtn.classList.add('hidden');
-        dirSec.classList.remove('hidden');
+        if (searchSec) {
+          searchSec.classList.remove('border-indigo-400', 'ring-2', 'ring-indigo-100', 'border-rose-400', 'ring-rose-100', 'border-slate-400', 'ring-slate-100');
+          searchSec.classList.add('border-stone-200');
+        }
+        if (qInput) qInput.placeholder = '検索語句を入力';
+        if (state.catalog && state.catalog.siteTitle) document.title = state.catalog.siteTitle;
         return;
       }
+
       const meta = (state.catalog.dictionaries || []).find(d => d.id === state.singleBookId);
       if (!meta) {
         state.singleBookId = null;
         renderSingleBanner();
         return;
       }
+
       backBtn.classList.remove('hidden');
-      dirSec.classList.add('hidden');
       banner.classList.remove('hidden');
 
+      const isJa = meta.script === 'kana';
+      const isLat = meta.script === 'latin';
+      banner.className = 'text-white rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 shadow-md transition-colors select-none ' + (
+        isJa
+          ? 'bg-indigo-950 border-2 border-indigo-400/60'
+          : isLat
+            ? 'bg-rose-950 border-2 border-rose-400/60'
+            : 'bg-slate-900 border-2 border-slate-500/60'
+      );
+
+      if (searchSec) {
+        searchSec.classList.remove('border-stone-200', 'border-indigo-400', 'ring-2', 'ring-indigo-100', 'border-rose-400', 'ring-rose-100', 'border-slate-400', 'ring-slate-100');
+        if (isJa) searchSec.classList.add('border-indigo-400', 'ring-2', 'ring-indigo-100');
+        else if (isLat) searchSec.classList.add('border-rose-400', 'ring-2', 'ring-rose-100');
+        else searchSec.classList.add('border-slate-400', 'ring-2', 'ring-slate-100');
+      }
+      if (qInput) qInput.placeholder = `『${meta.title}』内を検索`;
+      document.title = `『${meta.title}』— ${(state.catalog && state.catalog.siteTitle) || 'NDLデジコレ 辞典検索'}`;
+
+      const switchList = getSwitchableDictionaries();
+      const curIdx = switchList.findIndex(d => d.id === meta.id);
+      const posLabel = curIdx >= 0 ? `${curIdx + 1} / ${switchList.length}` : '';
+
+      const jaOpts = switchList.filter(d => d.script === 'kana');
+      const latOpts = switchList.filter(d => d.script === 'latin');
+      const otherOpts = switchList.filter(d => d.script !== 'kana' && d.script !== 'latin');
+      const renderOpt = (d) => {
+        const suffix = d.fulltextOnly ? '（全文のみ）' : '';
+        return `<option value="${escapeHtml(d.id)}" ${d.id === meta.id ? 'selected' : ''}>${escapeHtml(d.title)}${suffix}</option>`;
+      };
+      const optGroupsHtml = [
+        jaOpts.length ? `<optgroup label="日本語辞典">${jaOpts.map(renderOpt).join('')}</optgroup>` : '',
+        latOpts.length ? `<optgroup label="外国語辞典">${latOpts.map(renderOpt).join('')}</optgroup>` : '',
+        otherOpts.length ? `<optgroup label="その他">${otherOpts.map(renderOpt).join('')}</optgroup>` : ''
+      ].join('');
+
+      const subTextClass = isJa ? 'text-indigo-200/90' : isLat ? 'text-rose-200/90' : 'text-slate-300';
+      const ctrlBtnClass = isJa
+        ? 'bg-indigo-900/90 hover:bg-indigo-800 border-indigo-400/40'
+        : isLat
+          ? 'bg-rose-900/90 hover:bg-rose-800 border-rose-400/40'
+          : 'bg-slate-800 hover:bg-slate-700 border-slate-500/40';
+
       banner.innerHTML = `
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/15 font-semibold shrink-0">単独辞典モード</span>
-            <h2 class="text-sm sm:text-base font-bold leading-snug">${escapeHtml(meta.title)}</h2>
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold shrink-0">
+                <i data-lucide="book-open" class="w-3 h-3"></i> 単独辞典モード
+              </span>
+              ${posLabel ? `<span class="text-[11px] font-mono ${subTextClass} shrink-0">${posLabel}</span>` : ''}
+            </div>
+            <button type="button" data-exit-single="1"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold shrink-0 transition">
+              <i data-lucide="arrow-left" class="w-3 h-3"></i> 全辞典へ戻る
+            </button>
           </div>
-          <p class="text-[11px] text-slate-300 mt-0.5 truncate">${escapeHtml(meta.author)} ／ ${escapeHtml(meta.publisher)}（${escapeHtml(meta.year)}）</p>
+
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <button type="button" id="singlePrevBtn" aria-label="前の辞典"
+              class="w-9 h-9 rounded-lg border ${ctrlBtnClass} text-white flex items-center justify-center shrink-0 transition active:scale-95"
+              title="前の辞典へ切り替え">
+              <i data-lucide="chevron-left" class="w-5 h-5"></i>
+            </button>
+            <div class="relative flex-1 min-w-0">
+              <select id="singleBookSelect" aria-label="単独モードの辞典を切り替え"
+                class="w-full appearance-none bg-white text-slate-900 font-bold text-sm sm:text-base rounded-lg pl-3 pr-8 py-1.5 sm:py-2 border border-white/20 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer truncate">
+                ${optGroupsHtml}
+              </select>
+              <i data-lucide="chevrons-up-down" class="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+            <button type="button" id="singleNextBtn" aria-label="次の辞典"
+              class="w-9 h-9 rounded-lg border ${ctrlBtnClass} text-white flex items-center justify-center shrink-0 transition active:scale-95"
+              title="次の辞典へ切り替え">
+              <i data-lucide="chevron-right" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <p class="text-[11px] ${subTextClass} truncate">${escapeHtml(meta.author)} ／ ${escapeHtml(meta.publisher)}（${escapeHtml(meta.year)}）</p>
+            <span class="text-[10px] ${subTextClass} opacity-80 sm:hidden">← 左右スワイプで辞典切替 →</span>
+          </div>
         </div>
       `;
     }
@@ -1531,7 +1880,7 @@ function searchDictionary(dictData, rawQuery) {
         <article class="bg-white rounded-xl border border-sky-200/90 border-l-4 border-l-sky-500 shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
           <div class="flex items-start justify-between gap-2">
             <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
-            <span class="text-[10px] font-mono text-sky-600/80 shrink-0 mt-0.5">${escapeHtml(meta.domain)}</span>
+            <a href="${escapeHtml(`https://${meta.domain}/`)}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-mono text-sky-600 hover:text-sky-800 underline decoration-sky-300 hover:decoration-sky-700 underline-offset-2 shrink-0 mt-0.5 transition" title="${escapeHtml(`${meta.title}のトップページを開く`)}">${escapeHtml(meta.domain)}</a>
           </div>
           <div class="flex items-center gap-1.5">
             <a href="${escapeHtml(primaryUrl)}" target="_blank" rel="noopener noreferrer"
@@ -1612,9 +1961,15 @@ function searchDictionary(dictData, rawQuery) {
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                 ${langBadge}
-                <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
+                <h3 class="text-sm font-bold text-slate-900 leading-snug">${state.singleBookId
+                  ? escapeHtml(meta.title)
+                  : `<button type="button" class="single-book-btn text-left hover:underline decoration-2 underline-offset-2" data-single="${escapeHtml(meta.id)}" title="『${escapeHtml(meta.title)}』の単独辞典モードへ">${escapeHtml(meta.title)}</button>`
+                }</h3>
               </div>
-              <span class="mt-0.5 shrink-0">${statusBadge}</span>
+              <div class="flex items-center gap-1 mt-0.5 shrink-0">
+                ${state.singleBookId ? '' : `<button type="button" class="single-book-btn inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition" data-single="${escapeHtml(meta.id)}" title="この辞典だけを引く"><i data-lucide="book-open" class="w-2.5 h-2.5"></i>単独</button>`}
+                ${statusBadge}
+              </div>
             </div>
             <div class="flex items-center gap-1.5">
               ${actionArea}
@@ -1650,9 +2005,15 @@ function searchDictionary(dictData, rawQuery) {
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                 ${langBadgeHw}
-                <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
+                <h3 class="text-sm font-bold text-slate-900 leading-snug">${state.singleBookId
+                  ? escapeHtml(meta.title)
+                  : `<button type="button" class="single-book-btn text-left hover:underline decoration-2 underline-offset-2" data-single="${escapeHtml(meta.id)}" title="『${escapeHtml(meta.title)}』の単独辞典モードへ">${escapeHtml(meta.title)}</button>`
+                }</h3>
               </div>
-              <span class="mt-0.5 shrink-0">${modeBadge}</span>
+              <div class="flex items-center gap-1 mt-0.5 shrink-0">
+                ${state.singleBookId ? '' : `<button type="button" class="single-book-btn inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition" data-single="${escapeHtml(meta.id)}" title="この辞典だけを引く"><i data-lucide="book-open" class="w-2.5 h-2.5"></i>単独</button>`}
+                ${modeBadge}
+              </div>
             </div>
             <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 text-xs text-stone-500">
               <span class="text-slate-900 font-semibold"><span class="font-mono font-bold text-sm">${res.frame}</span>コマ目</span>
@@ -1818,26 +2179,107 @@ function searchDictionary(dictData, rawQuery) {
 
     function renderHistory() {
       const box = document.getElementById('historyList');
-      if (!state.history.length) {
-        state.isHistoryExpanded = false;
-        box.innerHTML = '<span class="text-xs text-stone-400">履歴はまだありません。</span>';
+      const totalEl = document.getElementById('historyTotalLabel');
+      const histCountEl = document.getElementById('historyTabCount');
+      const total = state.history.length;
+
+      if (totalEl) totalEl.textContent = total ? `（${total}件）` : '';
+      if (histCountEl) {
+        if (total > 0) {
+          histCountEl.textContent = String(total);
+          histCountEl.classList.remove('hidden');
+        } else {
+          histCountEl.classList.add('hidden');
+        }
+      }
+
+      if (!total) {
+        box.innerHTML = '<div class="py-8 text-center text-xs text-stone-400">検索履歴はまだありません。検索タブで語句を調べるとここに並びます。</div>';
         return;
       }
-      const total = state.history.length;
-      const visible = state.isHistoryExpanded ? state.history : state.history.slice(0, HISTORY_PREVIEW_COUNT);
-      const chips = visible.map(q => `
-        <span class="inline-flex items-center max-w-full rounded-lg bg-stone-100 hover:bg-stone-200/80 text-xs font-medium text-stone-700 overflow-hidden transition">
-          <button type="button" data-hist="${escapeHtml(q)}" title="${escapeHtml(q)}" class="pl-2.5 pr-1.5 py-1 hover:text-slate-900 truncate min-w-0 max-w-[11rem] sm:max-w-[16rem]">${escapeHtml(q)}</button>
-          <button type="button" data-del-hist="${escapeHtml(q)}" aria-label="${escapeHtml(q)} を履歴から削除" title="この履歴を削除" class="shrink-0 pr-2 pl-1 py-1 text-stone-400 hover:text-red-600 hover:bg-stone-200 leading-none">×</button>
-        </span>
+
+      const filterRaw = (state.historyFilter || '').trim().toLowerCase();
+      const filtered = filterRaw
+        ? state.history.filter(q => q.toLowerCase().includes(filterRaw) || toHiragana(q).toLowerCase().includes(toHiragana(filterRaw)))
+        : state.history;
+
+      if (!filtered.length) {
+        box.innerHTML = `<div class="py-8 text-center text-xs text-stone-400">「${escapeHtml(state.historyFilter)}」に一致する履歴はありません。</div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(q => {
+        const bm = isBookmarked(q);
+        return `
+        <div class="flex items-center justify-between gap-1.5 py-2 hover:bg-stone-50/90 -mx-2 px-2 rounded-lg transition">
+          <button type="button" data-hist="${escapeHtml(q)}"
+            class="flex-1 flex items-center gap-2.5 text-left min-w-0 py-0.5 text-sm font-medium text-slate-800 hover:text-indigo-700 transition">
+            <i data-lucide="clock" class="w-3.5 h-3.5 text-stone-400 shrink-0"></i>
+            <span class="truncate">${escapeHtml(q)}</span>
+          </button>
+          <button type="button" data-toggle-bm="${escapeHtml(q)}" aria-label="${escapeHtml(q)} をブックマーク" title="${bm ? 'ブックマークから外す' : 'ブックマークに追加'}"
+            class="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center ${bm ? 'text-amber-500 hover:bg-amber-50' : 'text-stone-400 hover:text-amber-500 hover:bg-stone-100'} transition">
+            <i data-lucide="bookmark" class="w-3.5 h-3.5 ${bm ? 'fill-amber-400' : ''}"></i>
+          </button>
+          <button type="button" data-del-hist="${escapeHtml(q)}" aria-label="${escapeHtml(q)} を履歴から削除" title="この履歴を削除"
+            class="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-stone-400 hover:text-red-600 hover:bg-red-50 transition">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `;
+      }).join('');
+    }
+
+    function renderBookmarks() {
+      const box = document.getElementById('bookmarksList');
+      const totalEl = document.getElementById('bookmarksTotalLabel');
+      const bmCountEl = document.getElementById('bookmarksTabCount');
+      const filterWrap = document.getElementById('bookmarkFilterWrap');
+      const total = state.bookmarks.length;
+
+      if (totalEl) totalEl.textContent = total ? `（${total}件）` : '';
+      if (bmCountEl) {
+        if (total > 0) {
+          bmCountEl.textContent = String(total);
+          bmCountEl.classList.remove('hidden');
+        } else {
+          bmCountEl.classList.add('hidden');
+        }
+      }
+      if (filterWrap) filterWrap.classList.toggle('hidden', total < 5);
+
+      if (!total) {
+        box.innerHTML = '<div class="py-8 text-center text-xs text-stone-400 leading-relaxed">ブックマークはまだありません。<br>上の入力欄から語句を追加するか、検索欄・履歴のしおりボタンから登録できます。</div>';
+        return;
+      }
+
+      const filterRaw = (state.bookmarkFilter || '').trim().toLowerCase();
+      const filtered = filterRaw
+        ? state.bookmarks.filter(q => q.toLowerCase().includes(filterRaw) || toHiragana(q).toLowerCase().includes(toHiragana(filterRaw)))
+        : state.bookmarks;
+
+      if (!filtered.length) {
+        box.innerHTML = `<div class="py-8 text-center text-xs text-stone-400">「${escapeHtml(state.bookmarkFilter)}」に一致するブックマークはありません。</div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(q => `
+        <div class="flex items-center justify-between gap-2 py-2 hover:bg-stone-50/90 -mx-2 px-2 rounded-lg transition">
+          <button type="button" data-bm="${escapeHtml(q)}"
+            class="flex-1 flex items-center gap-2.5 text-left min-w-0 py-0.5 text-sm font-medium text-slate-800 hover:text-indigo-700 transition">
+            <i data-lucide="bookmark" class="w-3.5 h-3.5 text-amber-500 fill-amber-400 shrink-0"></i>
+            <span class="truncate">${escapeHtml(q)}</span>
+          </button>
+          <button type="button" data-del-bm="${escapeHtml(q)}" aria-label="${escapeHtml(q)} をブックマークから削除" title="このブックマークを削除"
+            class="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-stone-400 hover:text-red-600 hover:bg-red-50 transition">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
       `).join('');
-      const toggleBtn = total > HISTORY_PREVIEW_COUNT
-        ? `<button type="button" data-toggle-hist="1" class="px-2.5 py-1 rounded-lg border border-stone-200 bg-white hover:bg-stone-100 text-xs font-medium text-stone-600 transition">${state.isHistoryExpanded ? '折りたたむ' : `他 ${total - HISTORY_PREVIEW_COUNT}件を表示`}</button>`
-        : '';
-      box.innerHTML = chips + toggleBtn;
     }
 
     function renderAll() {
+      renderTabs();
       renderSingleBanner();
       renderCategories();
       renderFeedback();
@@ -1845,6 +2287,8 @@ function searchDictionary(dictData, rawQuery) {
       renderResults();
       renderDirectory();
       renderHistory();
+      renderBookmarks();
+      updateBookmarkCurrentBtn();
       document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
       if (window.lucide) window.lucide.createIcons();
     }
@@ -1869,6 +2313,7 @@ function searchDictionary(dictData, rawQuery) {
       }
       state.query = queryInput.value;
       document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
+      updateBookmarkCurrentBtn();
       resolveQueryAndRender();
     });
 
@@ -1876,6 +2321,7 @@ function searchDictionary(dictData, rawQuery) {
       if (state.isComposing) return;
       state.query = e.target.value;
       document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
+      updateBookmarkCurrentBtn();
       resolveQueryAndRender();
     });
 
@@ -1918,39 +2364,20 @@ function searchDictionary(dictData, rawQuery) {
       }
       const singleBtn = e.target.closest('.single-book-btn');
       if (singleBtn) {
-        const bookId = singleBtn.dataset.single;
-        state.singleBookId = bookId;
-        try {
-          const url = new URL(window.location.href);
-          url.searchParams.set('book', bookId);
-          window.history.pushState({}, '', url);
-        } catch (err) {}
-        refreshSampleWords();
-        renderAll();
+        enterSingleBook(singleBtn.dataset.single, { scrollTop: true });
       }
     });
 
-    document.getElementById('scriptFilterGroup').addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-script]');
+    document.getElementById('mainTabBar').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-main-tab]');
       if (!btn) return;
-      state.scriptFilter = btn.dataset.script;
-      document.querySelectorAll('.script-tab').forEach(b => {
-        const active = b.dataset.script === state.scriptFilter;
-        b.className = active
-          ? 'script-tab px-3 py-1.5 rounded-md bg-white text-slate-900 shadow-sm'
-          : 'script-tab px-3 py-1.5 rounded-md text-stone-600 hover:text-slate-900';
-      });
-      refreshSampleWords();
-      renderSampleWords();
-      renderResults();
-      if (window.lucide) window.lucide.createIcons();
+      setActiveTab(btn.dataset.mainTab, { scrollTop: true });
     });
 
     document.getElementById('categoryChips').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-cat]');
       if (!btn) return;
       state.categoryFilter = btn.dataset.cat;
-      refreshSampleWords();
       renderAll();
     });
 
@@ -1967,19 +2394,41 @@ function searchDictionary(dictData, rawQuery) {
       state.query = btn.dataset.sample;
       queryInput.value = state.query;
       document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
+      updateBookmarkCurrentBtn();
       resolveQueryAndRender();
     });
 
-    document.getElementById('historyList').addEventListener('click', (e) => {
-      const toggleBtn = e.target.closest('button[data-toggle-hist]');
-      if (toggleBtn) {
-        state.isHistoryExpanded = !state.isHistoryExpanded;
+    const historySearchInput = document.getElementById('historySearchInput');
+    const clearHistorySearchBtn = document.getElementById('clearHistorySearchBtn');
+    if (historySearchInput) {
+      historySearchInput.addEventListener('input', (e) => {
+        state.historyFilter = e.target.value;
+        if (clearHistorySearchBtn) clearHistorySearchBtn.classList.toggle('hidden', !state.historyFilter);
         renderHistory();
+        if (window.lucide) window.lucide.createIcons();
+      });
+    }
+    if (clearHistorySearchBtn) {
+      clearHistorySearchBtn.addEventListener('click', () => {
+        state.historyFilter = '';
+        if (historySearchInput) historySearchInput.value = '';
+        clearHistorySearchBtn.classList.add('hidden');
+        renderHistory();
+        if (window.lucide) window.lucide.createIcons();
+        if (historySearchInput) historySearchInput.focus();
+      });
+    }
+
+    document.getElementById('historyList').addEventListener('click', (e) => {
+      const bmToggleBtn = e.target.closest('button[data-toggle-bm]');
+      if (bmToggleBtn) {
+        toggleBookmark(bmToggleBtn.dataset.toggleBm);
         return;
       }
       const delBtn = e.target.closest('button[data-del-hist]');
       if (delBtn) {
         removeHistoryItem(delBtn.dataset.delHist);
+        if (window.lucide) window.lucide.createIcons();
         return;
       }
       const btn = e.target.closest('button[data-hist]');
@@ -1987,7 +2436,10 @@ function searchDictionary(dictData, rawQuery) {
       state.query = btn.dataset.hist;
       queryInput.value = state.query;
       document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
+      state.activeTab = 'search';
+      renderTabs();
       resolveQueryAndRender();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
     document.getElementById('clearHistoryBtn').addEventListener('click', () => {
@@ -1997,6 +2449,71 @@ function searchDictionary(dictData, rawQuery) {
       showToast('履歴を消去しました');
     });
 
+    document.getElementById('bookmarkCurrentBtn').addEventListener('click', () => {
+      toggleBookmark(state.query);
+    });
+
+    const bookmarkAddForm = document.getElementById('bookmarkAddForm');
+    const bookmarkAddInput = document.getElementById('bookmarkAddInput');
+    if (bookmarkAddForm && bookmarkAddInput) {
+      bookmarkAddForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = bookmarkAddInput.value.trim();
+        if (!val) return;
+        addBookmark(val);
+        bookmarkAddInput.value = '';
+      });
+    }
+
+    const bookmarkFilterInput = document.getElementById('bookmarkFilterInput');
+    const clearBookmarkFilterBtn = document.getElementById('clearBookmarkFilterBtn');
+    if (bookmarkFilterInput) {
+      bookmarkFilterInput.addEventListener('input', (e) => {
+        state.bookmarkFilter = e.target.value;
+        if (clearBookmarkFilterBtn) clearBookmarkFilterBtn.classList.toggle('hidden', !state.bookmarkFilter);
+        renderBookmarks();
+        if (window.lucide) window.lucide.createIcons();
+      });
+    }
+    if (clearBookmarkFilterBtn) {
+      clearBookmarkFilterBtn.addEventListener('click', () => {
+        state.bookmarkFilter = '';
+        if (bookmarkFilterInput) bookmarkFilterInput.value = '';
+        clearBookmarkFilterBtn.classList.add('hidden');
+        renderBookmarks();
+        if (window.lucide) window.lucide.createIcons();
+        if (bookmarkFilterInput) bookmarkFilterInput.focus();
+      });
+    }
+
+    document.getElementById('bookmarksList').addEventListener('click', (e) => {
+      const delBtn = e.target.closest('button[data-del-bm]');
+      if (delBtn) {
+        removeBookmark(delBtn.dataset.delBm);
+        return;
+      }
+      const btn = e.target.closest('button[data-bm]');
+      if (!btn) return;
+      state.query = btn.dataset.bm;
+      queryInput.value = state.query;
+      document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
+      updateBookmarkCurrentBtn();
+      state.activeTab = 'search';
+      renderTabs();
+      resolveQueryAndRender();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('clearBookmarksBtn').addEventListener('click', () => {
+      state.bookmarks = [];
+      persistBookmarks();
+      renderBookmarks();
+      renderHistory();
+      updateBookmarkCurrentBtn();
+      if (window.lucide) window.lucide.createIcons();
+      showToast('ブックマークをすべて消去しました');
+    });
+
     const goHome = () => {
       try {
         const url = new URL(window.location.href);
@@ -2004,11 +2521,62 @@ function searchDictionary(dictData, rawQuery) {
         window.history.pushState({}, '', url);
       } catch (err) {}
       state.singleBookId = null;
-      refreshSampleWords();
+      state.activeTab = 'search';
       renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     };
     document.getElementById('homeBtn').addEventListener('click', goHome);
     document.getElementById('backToAllBtn').addEventListener('click', goHome);
+
+    (function initSingleBannerControls() {
+      const banner = document.getElementById('singleBookBanner');
+      banner.addEventListener('click', (e) => {
+        if (e.target.closest('[data-exit-single]')) {
+          goHome();
+          return;
+        }
+        if (e.target.closest('#singlePrevBtn')) {
+          stepSingleBook(-1);
+          return;
+        }
+        if (e.target.closest('#singleNextBtn')) {
+          stepSingleBook(1);
+          return;
+        }
+      });
+      banner.addEventListener('change', (e) => {
+        if (e.target && e.target.id === 'singleBookSelect') {
+          enterSingleBook(e.target.value, { replaceHistory: true, scrollTop: true });
+        }
+      });
+
+      let swipeStartX = 0;
+      let swipeStartY = 0;
+      let swipeActive = false;
+      banner.addEventListener('touchstart', (e) => {
+        if (!state.singleBookId || e.touches.length !== 1) return;
+        if (e.target.closest('select, button, a')) return;
+        const t = e.touches[0];
+        if (t.clientX < 20 || t.clientX > window.innerWidth - 20) return;
+        swipeStartX = t.clientX;
+        swipeStartY = t.clientY;
+        swipeActive = true;
+      }, { passive: true });
+      banner.addEventListener('touchend', (e) => {
+        if (!swipeActive || e.changedTouches.length !== 1) {
+          swipeActive = false;
+          return;
+        }
+        swipeActive = false;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - swipeStartX;
+        const dy = t.clientY - swipeStartY;
+        if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          stepSingleBook(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+      banner.addEventListener('touchcancel', () => { swipeActive = false; }, { passive: true });
+    })();
 
     document.getElementById('toggleOrderBtn').addEventListener('click', () => {
       state.isOrderOpen = !state.isOrderOpen;
