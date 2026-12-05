@@ -2468,10 +2468,8 @@ function searchDictionary(dictData, rawQuery) {
 
         const curIdx = TAB_ORDER.indexOf(state.activeTab || 'search');
         if (curIdx < 0) return;
-        const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
-        if (nextIdx >= 0 && nextIdx < TAB_ORDER.length) {
-          setActiveTab(TAB_ORDER[nextIdx], { scrollTop: true });
-        }
+        const nextIdx = (curIdx + (dx < 0 ? 1 : -1) + TAB_ORDER.length) % TAB_ORDER.length;
+        setActiveTab(TAB_ORDER[nextIdx], { scrollTop: true });
       }, { passive: true });
 
       document.addEventListener('touchcancel', () => { active = false; }, { passive: true });
