@@ -32,27 +32,26 @@
     <nav id="mainTabBar" aria-label="メインメニュー" class="border-t border-stone-100 bg-white">
       <div class="max-w-5xl mx-auto px-1 sm:px-6 grid grid-cols-4">
         <button type="button" data-main-tab="search"
-          class="main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 px-1 whitespace-nowrap text-[11px] sm:text-sm font-bold border-b-2 border-slate-900 text-slate-900 transition">
+          class="main-tab-btn inline-flex items-center justify-center gap-0.5 sm:gap-1 py-2.5 px-0.5 sm:px-1 whitespace-nowrap text-[11px] sm:text-sm font-bold border-b-2 border-slate-900 text-slate-900 transition">
           <i data-lucide="search" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
           <span>検索</span>
         </button>
         <button type="button" data-main-tab="bookmarks"
-          class="main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 px-1 whitespace-nowrap text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition">
+          class="main-tab-btn inline-flex items-center justify-center gap-0.5 sm:gap-1 py-2.5 px-0.5 sm:px-1 whitespace-nowrap text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition">
           <i data-lucide="bookmark" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
           <span>しおり</span>
-          <span id="bookmarksTabCount" class="hidden px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold leading-none"></span>
         </button>
         <button type="button" data-main-tab="history"
-          class="main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 px-1 whitespace-nowrap text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition">
+          class="main-tab-btn inline-flex items-center justify-center gap-0.5 sm:gap-1 py-2.5 px-0.5 sm:px-1 whitespace-nowrap text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition">
           <i data-lucide="history" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
           <span>履歴</span>
-          <span id="historyTabCount" class="hidden px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 text-[10px] font-bold leading-none"></span>
         </button>
         <button type="button" data-main-tab="dicts"
-          class="main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 px-1 whitespace-nowrap text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition">
+          class="main-tab-btn inline-flex items-center justify-center gap-0.5 sm:gap-1 py-2.5 px-0.5 sm:px-1 whitespace-nowrap text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition">
           <i data-lucide="book-marked" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
           <span>辞典一覧</span>
-          <span id="dictsTabCount" class="hidden px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 text-[10px] font-bold leading-none"></span>
+          <span id="dictsTabCount" class="hidden px-1 sm:px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-500 text-[9px] sm:text-[10px] font-bold tabular-nums leading-none shrink-0"></span>
+          <span id="dictsNewBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-extrabold tracking-tight leading-none shrink-0">NEW</span>
         </button>
       </div>
     </nav>
@@ -158,7 +157,7 @@
           </button>
         </form>
 
-        <div id="bookmarkFilterWrap" class="hidden relative w-full">
+        <div id="bookmarkFilterWrap" class="relative w-full">
           <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           <input id="bookmarkFilterInput" type="search" autocomplete="off" spellcheck="false"
             placeholder="ブックマーク内を絞り込む"
@@ -494,6 +493,7 @@ function searchDictionary(dictData, rawQuery) {
 
     const HISTORY_KEY = 'ndl_dict_hub_history_v1';
     const BOOKMARKS_KEY = 'ndl_dict_hub_bookmarks_v1';
+    const SEEN_DICTS_KEY = 'ndl_dict_hub_seen_dicts_v1';
     const ORDER_KEY = 'ndl_dict_hub_order_v1';
     const HIDDEN_KEY = 'ndl_dict_hub_hidden_v1';
     const EXTERNAL_DICTS = [
@@ -518,6 +518,10 @@ function searchDictionary(dictData, rawQuery) {
       historyFilter: '',
       bookmarks: [],
       bookmarkFilter: '',
+      historyDisplayLimit: 100,
+      bookmarkDisplayLimit: 100,
+      newDictIds: new Set(),
+      hasUnseenDictUpdates: false,
       query: '',
       queryMode: 'empty',
       kanaSourceTerm: '',
@@ -630,7 +634,8 @@ function searchDictionary(dictData, rawQuery) {
         if (raw) state.history = JSON.parse(raw) || [];
       } catch (e) {}
     }
-    const HISTORY_MAX = 50;
+    const HISTORY_MAX = 2000;
+    const BOOKMARKS_MAX = 2000;
     const HISTORY_PREVIEW_COUNT = 5;
     const HISTORY_MAX_LEN = 30;
 
@@ -664,11 +669,59 @@ function searchDictionary(dictData, rawQuery) {
         if (!raw) { state.bookmarks = []; return; }
         const arr = JSON.parse(raw);
         state.bookmarks = Array.isArray(arr)
-          ? arr.map(x => String(x || '').trim()).filter(Boolean).slice(0, 500)
+          ? arr.map(x => String(x || '').trim()).filter(Boolean).slice(0, BOOKMARKS_MAX)
           : [];
       } catch (e) {
         state.bookmarks = [];
       }
+    }
+
+    function buildDictStatusSnapshot(dicts) {
+      const snap = {};
+      (dicts || []).forEach(d => {
+        if (d && d.id) snap[d.id] = d.fulltextOnly ? 'fulltext' : 'indexed';
+      });
+      return snap;
+    }
+
+    function detectNewDictUpdates() {
+      const dicts = (state.catalog && state.catalog.dictionaries) || [];
+      if (!dicts.length) return;
+      const currentSnap = buildDictStatusSnapshot(dicts);
+      try {
+        const raw = localStorage.getItem(SEEN_DICTS_KEY);
+        if (!raw) {
+          // First visit: record baseline without spamming NEW on initial load
+          localStorage.setItem(SEEN_DICTS_KEY, JSON.stringify(currentSnap));
+          state.newDictIds = new Set();
+          state.hasUnseenDictUpdates = false;
+          return;
+        }
+        const prevSnap = JSON.parse(raw) || {};
+        const newlyUpdated = new Set();
+        dicts.forEach(d => {
+          const prevStatus = prevSnap[d.id];
+          const curStatus = currentSnap[d.id];
+          // Flag if newly added OR upgraded from fulltextOnly -> indexed
+          if (!prevStatus || (prevStatus === 'fulltext' && curStatus === 'indexed')) {
+            newlyUpdated.add(d.id);
+          }
+        });
+        state.newDictIds = newlyUpdated;
+        state.hasUnseenDictUpdates = newlyUpdated.size > 0;
+      } catch (e) {
+        state.newDictIds = new Set();
+        state.hasUnseenDictUpdates = false;
+      }
+    }
+
+    function markDictsAsSeen() {
+      const dicts = (state.catalog && state.catalog.dictionaries) || [];
+      if (!dicts.length) return;
+      try {
+        localStorage.setItem(SEEN_DICTS_KEY, JSON.stringify(buildDictStatusSnapshot(dicts)));
+      } catch (e) {}
+      state.hasUnseenDictUpdates = false;
     }
 
     function persistBookmarks() {
@@ -698,7 +751,7 @@ function searchDictionary(dictData, rawQuery) {
         showToast(`「${clean}」はすでにブックマーク済みです`);
         return false;
       }
-      state.bookmarks = [clean, ...state.bookmarks].slice(0, 500);
+      state.bookmarks = [clean, ...state.bookmarks].slice(0, BOOKMARKS_MAX);
       persistBookmarks();
       renderBookmarks();
       renderHistory();
@@ -1290,6 +1343,7 @@ function searchDictionary(dictData, rawQuery) {
       }
       loadHistory();
       loadBookmarks();
+      detectNewDictUpdates();
       loadDictOrder();
       loadHiddenDicts();
       refreshSampleWords();
@@ -1414,44 +1468,37 @@ function searchDictionary(dictData, rawQuery) {
       document.querySelectorAll('.main-tab-btn').forEach(btn => {
         const active = btn.dataset.mainTab === tab;
         btn.className = active
-          ? 'main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 px-1 whitespace-nowrap text-[11px] sm:text-sm font-bold border-b-2 border-slate-900 text-slate-900 transition'
-          : 'main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 px-1 whitespace-nowrap text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition';
+          ? 'main-tab-btn inline-flex items-center justify-center gap-0.5 sm:gap-1 py-2.5 px-0.5 sm:px-1 whitespace-nowrap text-[11px] sm:text-sm font-bold border-b-2 border-slate-900 text-slate-900 transition'
+          : 'main-tab-btn inline-flex items-center justify-center gap-0.5 sm:gap-1 py-2.5 px-0.5 sm:px-1 whitespace-nowrap text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition';
       });
 
-      const bmCountEl = document.getElementById('bookmarksTabCount');
-      if (bmCountEl) {
-        if (state.bookmarks.length > 0) {
-          bmCountEl.textContent = String(state.bookmarks.length);
-          bmCountEl.classList.remove('hidden');
+      const setBadge = (id, count, isActive) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (count > 0) {
+          el.textContent = count > 999 ? '999+' : String(count);
+          el.className = 'px-1 sm:px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold tabular-nums leading-none shrink-0 transition-colors ' + (
+            isActive ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-500'
+          );
         } else {
-          bmCountEl.classList.add('hidden');
+          el.classList.add('hidden');
         }
-      }
+      };
 
-      const histCountEl = document.getElementById('historyTabCount');
-      if (histCountEl) {
-        if (state.history.length > 0) {
-          histCountEl.textContent = String(state.history.length);
-          histCountEl.classList.remove('hidden');
-        } else {
-          histCountEl.classList.add('hidden');
-        }
-      }
-      const dictsCountEl = document.getElementById('dictsTabCount');
       const dictCount = (state.catalog && state.catalog.dictionaries) ? state.catalog.dictionaries.length : 0;
-      if (dictsCountEl) {
-        if (dictCount > 0) {
-          dictsCountEl.textContent = String(dictCount);
-          dictsCountEl.classList.remove('hidden');
-        } else {
-          dictsCountEl.classList.add('hidden');
-        }
+      setBadge('dictsTabCount', dictCount, tab === 'dicts');
+      const newBadgeEl = document.getElementById('dictsNewBadge');
+      if (newBadgeEl) {
+        newBadgeEl.classList.toggle('hidden', !state.hasUnseenDictUpdates);
       }
     }
 
     function setActiveTab(tab, opts = {}) {
       if (!['search', 'bookmarks', 'history', 'dicts'].includes(tab)) return;
       state.activeTab = tab;
+      if (tab === 'dicts' && state.hasUnseenDictUpdates) {
+        markDictsAsSeen();
+      }
       renderTabs();
       if (opts.scrollTop !== false) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2163,6 +2210,7 @@ function searchDictionary(dictData, rawQuery) {
                   <div class="flex items-center gap-1.5 flex-wrap">
                     ${(() => { const li = getDictLangInfo(d); return (li && d.script === 'latin') ? `<span class="px-1.5 py-0.5 rounded ${li.badgeClass} text-[10px] font-bold shrink-0">${escapeHtml(li.label)}</span>` : ''; })()}
                     <button type="button" data-single="${escapeHtml(d.id)}" class="single-book-btn text-left text-sm font-bold text-slate-900 hover:underline leading-snug">${escapeHtml(d.title)}</button>
+                    ${state.newDictIds.has(d.id) ? '<span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[10px] font-extrabold leading-none shrink-0">NEW</span>' : ''}
                     ${d.fulltextOnly ? '<span class="px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-900 text-[10px] font-semibold">作業中・全文検索のみ</span>' : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">見出し索引あり</span>'}
                   </div>
                   <p class="text-xs text-stone-600 mt-0.5 leading-relaxed">${escapeHtml(d.author)} ／ ${escapeHtml(d.publisher)}（${escapeHtml(d.year)}）｜ ${escapeHtml(d.access)}</p>
@@ -2184,10 +2232,10 @@ function searchDictionary(dictData, rawQuery) {
       const histCountEl = document.getElementById('historyTabCount');
       const total = state.history.length;
 
-      if (totalEl) totalEl.textContent = total ? `（${total}件）` : '';
+      if (totalEl) totalEl.textContent = total ? `（${total.toLocaleString()}件）` : '';
       if (histCountEl) {
         if (total > 0) {
-          histCountEl.textContent = String(total);
+          histCountEl.textContent = total > 999 ? '999+' : String(total);
           histCountEl.classList.remove('hidden');
         } else {
           histCountEl.classList.add('hidden');
@@ -2209,7 +2257,13 @@ function searchDictionary(dictData, rawQuery) {
         return;
       }
 
-      box.innerHTML = filtered.map(q => {
+      const limit = state.historyDisplayLimit || 100;
+      const shown = filtered.slice(0, limit);
+      const remain = filtered.length - shown.length;
+      const moreBtn = remain > 0
+        ? `<div class="pt-3 text-center"><button type="button" data-more-hist="1" class="px-4 py-2 text-xs font-semibold rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 transition">さらに表示（残り ${remain.toLocaleString()}件）</button></div>`
+        : '';
+      box.innerHTML = shown.map(q => {
         const bm = isBookmarked(q);
         return `
         <div class="flex items-center justify-between gap-1.5 py-2 hover:bg-stone-50/90 -mx-2 px-2 rounded-lg transition">
@@ -2228,7 +2282,7 @@ function searchDictionary(dictData, rawQuery) {
           </button>
         </div>
       `;
-      }).join('');
+      }).join('') + moreBtn;
     }
 
     function renderBookmarks() {
@@ -2238,16 +2292,15 @@ function searchDictionary(dictData, rawQuery) {
       const filterWrap = document.getElementById('bookmarkFilterWrap');
       const total = state.bookmarks.length;
 
-      if (totalEl) totalEl.textContent = total ? `（${total}件）` : '';
+      if (totalEl) totalEl.textContent = total ? `（${total.toLocaleString()}件）` : '';
       if (bmCountEl) {
         if (total > 0) {
-          bmCountEl.textContent = String(total);
+          bmCountEl.textContent = total > 999 ? '999+' : String(total);
           bmCountEl.classList.remove('hidden');
         } else {
           bmCountEl.classList.add('hidden');
         }
       }
-      if (filterWrap) filterWrap.classList.toggle('hidden', total < 5);
 
       if (!total) {
         box.innerHTML = '<div class="py-8 text-center text-xs text-stone-400 leading-relaxed">ブックマークはまだありません。<br>上の入力欄から語句を追加するか、検索欄・履歴のしおりボタンから登録できます。</div>';
@@ -2264,7 +2317,13 @@ function searchDictionary(dictData, rawQuery) {
         return;
       }
 
-      box.innerHTML = filtered.map(q => `
+      const limit = state.bookmarkDisplayLimit || 100;
+      const shown = filtered.slice(0, limit);
+      const remain = filtered.length - shown.length;
+      const moreBtn = remain > 0
+        ? `<div class="pt-3 text-center"><button type="button" data-more-bm="1" class="px-4 py-2 text-xs font-semibold rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 transition">さらに表示（残り ${remain.toLocaleString()}件）</button></div>`
+        : '';
+      box.innerHTML = shown.map(q => `
         <div class="flex items-center justify-between gap-2 py-2 hover:bg-stone-50/90 -mx-2 px-2 rounded-lg transition">
           <button type="button" data-bm="${escapeHtml(q)}"
             class="flex-1 flex items-center gap-2.5 text-left min-w-0 py-0.5 text-sm font-medium text-slate-800 hover:text-indigo-700 transition">
@@ -2276,7 +2335,7 @@ function searchDictionary(dictData, rawQuery) {
             <i data-lucide="x" class="w-3.5 h-3.5"></i>
           </button>
         </div>
-      `).join('');
+      `).join('') + moreBtn;
     }
 
     function renderAll() {
@@ -2465,6 +2524,12 @@ function searchDictionary(dictData, rawQuery) {
     }
 
     document.getElementById('historyList').addEventListener('click', (e) => {
+      if (e.target.closest('button[data-more-hist]')) {
+        state.historyDisplayLimit = (state.historyDisplayLimit || 100) + 100;
+        renderHistory();
+        if (window.lucide) window.lucide.createIcons();
+        return;
+      }
       const bmToggleBtn = e.target.closest('button[data-toggle-bm]');
       if (bmToggleBtn) {
         toggleBookmark(bmToggleBtn.dataset.toggleBm);
@@ -2532,6 +2597,12 @@ function searchDictionary(dictData, rawQuery) {
     }
 
     document.getElementById('bookmarksList').addEventListener('click', (e) => {
+      if (e.target.closest('button[data-more-bm]')) {
+        state.bookmarkDisplayLimit = (state.bookmarkDisplayLimit || 100) + 100;
+        renderBookmarks();
+        if (window.lucide) window.lucide.createIcons();
+        return;
+      }
       const delBtn = e.target.closest('button[data-del-bm]');
       if (delBtn) {
         removeBookmark(delBtn.dataset.delBm);
