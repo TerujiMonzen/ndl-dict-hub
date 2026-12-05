@@ -32,24 +32,24 @@
     <nav id="mainTabBar" aria-label="メインメニュー" class="border-t border-stone-100 bg-white">
       <div class="max-w-5xl mx-auto px-1 sm:px-6 grid grid-cols-4">
         <button type="button" data-main-tab="search"
-          class="main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 text-[11px] sm:text-sm font-bold border-b-2 border-slate-900 text-slate-900 transition">
+          class="main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 px-1 whitespace-nowrap text-[11px] sm:text-sm font-bold border-b-2 border-slate-900 text-slate-900 transition">
           <i data-lucide="search" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
           <span>検索</span>
         </button>
         <button type="button" data-main-tab="bookmarks"
-          class="main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition">
+          class="main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 px-1 whitespace-nowrap text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition">
           <i data-lucide="bookmark" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
-          <span>ブックマーク</span>
+          <span>しおり</span>
           <span id="bookmarksTabCount" class="hidden px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold leading-none"></span>
         </button>
         <button type="button" data-main-tab="history"
-          class="main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition">
+          class="main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 px-1 whitespace-nowrap text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition">
           <i data-lucide="history" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
           <span>履歴</span>
           <span id="historyTabCount" class="hidden px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 text-[10px] font-bold leading-none"></span>
         </button>
         <button type="button" data-main-tab="dicts"
-          class="main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition">
+          class="main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 px-1 whitespace-nowrap text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition">
           <i data-lucide="book-marked" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
           <span>辞典一覧</span>
           <span id="dictsTabCount" class="hidden px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 text-[10px] font-bold leading-none"></span>
@@ -66,7 +66,7 @@
 
       <!-- Unified Search Box -->
       <section id="searchSection" class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 space-y-3.5 transition-all">
-        <div id="categoryChips" class="hidden flex-wrap items-center gap-1.5 text-xs"></div>
+        <div id="categoryChips" class="hidden flex-nowrap overflow-x-auto items-center gap-1.5 text-xs"></div>
 
         <form id="searchForm" class="w-full">
           <div class="relative w-full">
@@ -94,13 +94,13 @@
       <!-- Search Results -->
       <section id="resultsSection" class="space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h2 id="resultsHeading" class="text-sm font-bold text-slate-900">検索結果</h2>
           <div class="flex items-center gap-2.5">
-            <button id="toggleOrderBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg transition">
+            <h2 id="resultsHeading" class="text-sm font-bold text-slate-900 shrink-0">検索結果</h2>
+            <button id="toggleOrderBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg shrink-0 whitespace-nowrap transition">
               <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 表示・並び替え
             </button>
-            <span id="resultsCount" class="text-xs text-stone-500"></span>
           </div>
+          <span id="resultsCount" class="text-xs text-stone-500 shrink-0"></span>
         </div>
         <div id="orderPanel" class="hidden bg-white rounded-2xl border border-stone-200 shadow-sm p-3.5 sm:p-4 space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -139,7 +139,7 @@
       <section class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 space-y-3.5">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-            <i data-lucide="bookmark" class="w-4 h-4 text-amber-500"></i> ブックマーク
+            <i data-lucide="bookmark" class="w-4 h-4 text-amber-500"></i> しおり
             <span id="bookmarksTotalLabel" class="text-xs font-normal text-stone-500"></span>
           </h2>
           <button id="clearBookmarksBtn" type="button" class="text-xs text-stone-500 hover:text-red-600 font-medium">すべて消去</button>
@@ -1414,8 +1414,8 @@ function searchDictionary(dictData, rawQuery) {
       document.querySelectorAll('.main-tab-btn').forEach(btn => {
         const active = btn.dataset.mainTab === tab;
         btn.className = active
-          ? 'main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 text-[11px] sm:text-sm font-bold border-b-2 border-slate-900 text-slate-900 transition'
-          : 'main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition';
+          ? 'main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 px-1 whitespace-nowrap text-[11px] sm:text-sm font-bold border-b-2 border-slate-900 text-slate-900 transition'
+          : 'main-tab-btn inline-flex items-center justify-center gap-1 py-2.5 px-1 whitespace-nowrap text-[11px] sm:text-sm font-semibold border-b-2 border-transparent text-stone-500 hover:text-slate-800 transition';
       });
 
       const bmCountEl = document.getElementById('bookmarksTabCount');
@@ -1737,10 +1737,11 @@ function searchDictionary(dictData, rawQuery) {
       }
       box.classList.remove('hidden');
       box.classList.add('flex');
+      const CAT_SHORT_LABELS = { '国語・ことば': '国語', '英語・外国語': '外国語' };
       box.innerHTML = ['all', ...cats].map(c => {
         const active = state.categoryFilter === c;
-        const label = c === 'all' ? 'すべてのカテゴリ' : c;
-        return `<button type="button" data-cat="${escapeHtml(c)}" class="px-2.5 py-1 rounded-full border ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'} font-medium">${escapeHtml(label)}</button>`;
+        const label = c === 'all' ? 'すべて' : (CAT_SHORT_LABELS[c] || c);
+        return `<button type="button" data-cat="${escapeHtml(c)}" class="px-3 py-1 rounded-full border whitespace-nowrap shrink-0 ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'} font-medium transition">${escapeHtml(label)}</button>`;
       }).join('');
     }
 
