@@ -2375,6 +2375,52 @@ function searchDictionary(dictData, rawQuery) {
       setActiveTab(btn.dataset.mainTab, { scrollTop: true });
     });
 
+    (function initMainTabSwipe() {
+      const mainEl = document.querySelector('main');
+      if (!mainEl) return;
+      const TAB_ORDER = ['search', 'bookmarks', 'history', 'dicts'];
+      let startX = 0;
+      let startY = 0;
+      let startTime = 0;
+      let active = false;
+
+      mainEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        const target = e.target;
+        if (!target) return;
+        if (target.closest('#singleBookBanner, #orderPanel, #categoryChips, input, textarea, select')) return;
+        const t = e.touches[0];
+        if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return;
+        startX = t.clientX;
+        startY = t.clientY;
+        startTime = Date.now();
+        active = true;
+      }, { passive: true });
+
+      mainEl.addEventListener('touchend', (e) => {
+        if (!active || e.changedTouches.length !== 1) {
+          active = false;
+          return;
+        }
+        active = false;
+        const dt = Date.now() - startTime;
+        if (dt > 600) return;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - startX;
+        const dy = t.clientY - startY;
+        if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+
+        const curIdx = TAB_ORDER.indexOf(state.activeTab || 'search');
+        if (curIdx < 0) return;
+        const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
+        if (nextIdx >= 0 && nextIdx < TAB_ORDER.length) {
+          setActiveTab(TAB_ORDER[nextIdx], { scrollTop: true });
+        }
+      }, { passive: true });
+
+      mainEl.addEventListener('touchcancel', () => { active = false; }, { passive: true });
+    })();
+
     document.getElementById('categoryChips').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-cat]');
       if (!btn) return;
