@@ -1982,7 +1982,7 @@ function searchDictionary(dictData, rawQuery) {
       counters.headwordHits++;
       const modeBadge = res.isInterpolated
         ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-medium shrink-0">補間</span>'
-        : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold shrink-0">コマ一致</span>';
+        : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold shrink-0">コマ索引</span>';
       const fullTextUrl = `${res.url}?keyword=${encodeURIComponent(raw)}`;
       const rightAction = `<a href="${escapeHtml(fullTextUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>`;
       const extraVolsBar = vols.length > 1
@@ -2087,11 +2087,11 @@ function searchDictionary(dictData, rawQuery) {
       const ndlHits = counters.headwordHits + counters.fulltextHits;
       let countLabel = '';
       if (counters.headwordHits > 0 && counters.fulltextHits > 0) {
-        countLabel = `${counters.headwordHits}冊一致・全文${counters.fulltextHits}`;
+        countLabel = `コマ索引${counters.headwordHits}・全文${counters.fulltextHits}`;
       } else if (counters.fulltextHits > 0) {
         countLabel = `全文検索${counters.fulltextHits}冊`;
       } else {
-        countLabel = `${counters.headwordHits}冊ヒット`;
+        countLabel = `コマ索引${counters.headwordHits}冊`;
       }
       countEl.textContent = counters.extHits > 0 ? `${countLabel}＋外部${counters.extHits}` : countLabel;
 
@@ -2379,6 +2379,7 @@ function searchDictionary(dictData, rawQuery) {
       const btn = e.target.closest('button[data-cat]');
       if (!btn) return;
       state.categoryFilter = btn.dataset.cat;
+      refreshSampleWords();
       renderAll();
     });
 
