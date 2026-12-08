@@ -241,20 +241,20 @@
             <span class="hidden sm:inline">表示設定</span>
           </button>
           <div id="appearanceMenu" role="dialog" aria-label="表示設定"
-            class="hidden absolute right-0 top-full mt-2 w-64 bg-white border border-stone-200 rounded-2xl shadow-xl p-3.5 space-y-3.5 z-50">
+            class="hidden absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] bg-white border border-stone-200 rounded-2xl shadow-xl p-3.5 space-y-3.5 z-50">
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
                 <span class="text-[11px] font-bold text-stone-500">テーマ</span>
                 <span id="appearanceThemeBadge" class="text-[10px] text-stone-400"></span>
               </div>
               <div class="grid grid-cols-3 gap-1.5">
-                <button type="button" data-theme-opt="auto" class="appearance-opt inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-xl border transition">
+                <button type="button" data-theme-opt="auto" class="appearance-opt inline-flex items-center justify-center gap-1 px-1.5 py-2 whitespace-nowrap text-xs font-medium rounded-xl border transition">
                   <i data-lucide="monitor" class="w-3.5 h-3.5 shrink-0"></i> 自動
                 </button>
-                <button type="button" data-theme-opt="light" class="appearance-opt inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-xl border transition">
+                <button type="button" data-theme-opt="light" class="appearance-opt inline-flex items-center justify-center gap-1 px-1.5 py-2 whitespace-nowrap text-xs font-medium rounded-xl border transition">
                   <i data-lucide="sun" class="w-3.5 h-3.5 shrink-0"></i> ライト
                 </button>
-                <button type="button" data-theme-opt="dark" class="appearance-opt inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-xl border transition">
+                <button type="button" data-theme-opt="dark" class="appearance-opt inline-flex items-center justify-center gap-1 px-1.5 py-2 whitespace-nowrap text-xs font-medium rounded-xl border transition">
                   <i data-lucide="moon" class="w-3.5 h-3.5 shrink-0"></i> ダーク
                 </button>
               </div>
@@ -262,9 +262,9 @@
             <div class="space-y-1.5 pt-2.5 border-t border-stone-100">
               <span class="text-[11px] font-bold text-stone-500 block">文字サイズ</span>
               <div class="grid grid-cols-3 gap-1.5">
-                <button type="button" data-fsize-opt="md" class="appearance-opt px-2 py-1.5 text-xs font-medium rounded-xl border transition">標準</button>
-                <button type="button" data-fsize-opt="lg" class="appearance-opt px-2 py-1.5 text-xs font-medium rounded-xl border transition">大きめ</button>
-                <button type="button" data-fsize-opt="xl" class="appearance-opt px-2 py-1.5 text-xs font-medium rounded-xl border transition">特大</button>
+                <button type="button" data-fsize-opt="md" class="appearance-opt px-1.5 py-1.5 whitespace-nowrap text-xs font-medium rounded-xl border transition">標準</button>
+                <button type="button" data-fsize-opt="lg" class="appearance-opt px-1.5 py-1.5 whitespace-nowrap text-xs font-medium rounded-xl border transition">大きめ</button>
+                <button type="button" data-fsize-opt="xl" class="appearance-opt px-1.5 py-1.5 whitespace-nowrap text-xs font-medium rounded-xl border transition">特大</button>
               </div>
             </div>
           </div>
