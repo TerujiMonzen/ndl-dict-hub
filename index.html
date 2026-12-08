@@ -13,16 +13,16 @@
     (function () {
       try {
         var mode = localStorage.getItem('ndl_dict_hub_theme_v1') || 'auto';
+        if (mode !== 'auto' && mode !== 'light' && mode !== 'dark') mode = 'auto';
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        var resolved = mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+        var isDark = mode === 'dark' || (mode === 'auto' && prefersDark);
         var root = document.documentElement;
-        if (resolved === 'dark') root.classList.add('dark');
-        else if (resolved === 'sepia') root.classList.add('sepia');
+        if (isDark) root.classList.add('dark');
         var fsize = localStorage.getItem('ndl_dict_hub_fontsize_v1') || 'md';
         if (fsize === 'lg') root.classList.add('font-size-lg');
         else if (fsize === 'xl') root.classList.add('font-size-xl');
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0F141B' : (resolved === 'sepia' ? '#EFE6D5' : '#FAF8F4'));
+        if (meta) meta.setAttribute('content', isDark ? '#0F141B' : '#FAF8F4');
       } catch (e) {}
     })();
   </script>
@@ -179,79 +179,43 @@
     html.font-size-lg #mainTabBar,
     html.font-size-xl #mainTabBar { font-size: 14px; }
 
-    /* Sepia Theme Overrides (Warm Paper & Ink) */
-    html.sepia body { background-color: #EFE6D5; color: #2D241B; }
-
-    html.sepia .bg-white { background-color: #F8F2E4 !important; }
-    html.sepia .bg-stone-50,
-    html.sepia .bg-stone-50\/90,
-    html.sepia .bg-stone-50\/40 { background-color: #EFE6D4 !important; }
-    html.sepia .bg-stone-100,
-    html.sepia .bg-stone-100\/80,
-    html.sepia .bg-stone-100\/70,
-    html.sepia .bg-slate-100 { background-color: #E6DAC3 !important; }
-    html.sepia .bg-stone-200,
-    html.sepia .bg-stone-200\/80,
-    html.sepia .bg-slate-200 { background-color: #DCCCB0 !important; }
-
-    html.sepia .hover\:bg-stone-50\/90:hover,
-    html.sepia .hover\:bg-stone-100:hover,
-    html.sepia .hover\:bg-slate-200:hover { background-color: #E1D3B9 !important; }
-    html.sepia .hover\:bg-stone-200:hover { background-color: #D5C3A3 !important; }
-
-    html.sepia .border-stone-100,
-    html.sepia .border-stone-200,
-    html.sepia .border-stone-200\/80,
-    html.sepia .border-stone-200\/90,
-    html.sepia .border-stone-200\/60,
-    html.sepia .divide-stone-100 > :not([hidden]) ~ :not([hidden]) { border-color: #D8C9AE !important; }
-    html.sepia .border-stone-300 { border-color: #C5B293 !important; }
-    html.sepia .border-slate-900 { border-color: #3D2F22 !important; }
-
-    html.sepia .text-slate-900 { color: #2D241B !important; }
-    html.sepia .text-slate-800 { color: #3B2F24 !important; }
-    html.sepia .text-slate-700,
-    html.sepia .text-stone-700 { color: #524333 !important; }
-    html.sepia .text-stone-600 { color: #6B5A47 !important; }
-    html.sepia .text-stone-500 { color: #7C6A56 !important; }
-    html.sepia .text-stone-400 { color: #96836D !important; }
-    html.sepia .hover\:text-slate-900:hover,
-    html.sepia .hover\:text-slate-800:hover { color: #221A12 !important; }
-
-    html.sepia button.bg-slate-900,
-    html.sepia a.bg-slate-900 { background-color: #3D2F22 !important; color: #FAF5EA !important; border-color: #3D2F22 !important; }
-    html.sepia button.bg-slate-900:hover,
-    html.sepia a.bg-slate-900:hover { background-color: #2B2017 !important; }
-    html.sepia #toastBox > div { background-color: #3D2F22 !important; color: #FAF5EA !important; }
-
-    html.sepia input:focus { background-color: #FCF8EE !important; border-color: #5C4734 !important; }
-
-    html.sepia .bg-indigo-50,
-    html.sepia .bg-indigo-50\/70,
-    html.sepia .bg-indigo-50\/20 { background-color: #EDE8E0 !important; }
-    html.sepia .bg-rose-50,
-    html.sepia .bg-rose-50\/70,
-    html.sepia .bg-rose-50\/20 { background-color: #F2E6DF !important; }
-    html.sepia .bg-sky-50 { background-color: #E7ECE8 !important; }
-    html.sepia .bg-amber-50 { background-color: #F3E5C8 !important; }
-    html.sepia .bg-emerald-50 { background-color: #E4ECDC !important; }
-
-    /* Appearance popover active option highlight */
-    .appearance-opt[data-active="true"] {
-      background-color: #0F172A;
-      color: #FFFFFF;
-      border-color: #0F172A;
+    /* Appearance popover options (immune to mobile sticky :hover) */
+    .appearance-opt {
+      background-color: #F5F5F4 !important;
+      color: #334155 !important;
+      border-color: #E7E5E4 !important;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html.dark .appearance-opt {
+      background-color: #1F2835 !important;
+      color: #CBD5E1 !important;
+      border-color: #2A3546 !important;
+    }
+    @media (hover: hover) {
+      .appearance-opt:not([data-active="true"]):hover {
+        background-color: #E7E5E4 !important;
+      }
+      html.dark .appearance-opt:not([data-active="true"]):hover {
+        background-color: #2C394C !important;
+      }
+    }
+    .appearance-opt[data-active="true"],
+    .appearance-opt[data-active="true"]:hover,
+    .appearance-opt[data-active="true"]:active,
+    .appearance-opt[data-active="true"]:focus {
+      background-color: #0F172A !important;
+      color: #FFFFFF !important;
+      border-color: #0F172A !important;
       font-weight: 700;
     }
-    html.dark .appearance-opt[data-active="true"] {
-      background-color: #E2E8F0;
-      color: #0F172A;
-      border-color: #E2E8F0;
-    }
-    html.sepia .appearance-opt[data-active="true"] {
-      background-color: #3D2F22;
-      color: #FAF5EA;
-      border-color: #3D2F22;
+    html.dark .appearance-opt[data-active="true"],
+    html.dark .appearance-opt[data-active="true"]:hover,
+    html.dark .appearance-opt[data-active="true"]:active,
+    html.dark .appearance-opt[data-active="true"]:focus {
+      background-color: #E2E8F0 !important;
+      color: #0F172A !important;
+      border-color: #E2E8F0 !important;
+      font-weight: 700;
     }
   </style>
 </head>
@@ -283,17 +247,14 @@
                 <span class="text-[11px] font-bold text-stone-500">テーマ</span>
                 <span id="appearanceThemeBadge" class="text-[10px] text-stone-400"></span>
               </div>
-              <div class="grid grid-cols-2 gap-1.5">
-                <button type="button" data-theme-opt="auto" class="appearance-opt inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded-xl border border-stone-200 bg-stone-50 text-slate-700 hover:bg-stone-100 transition">
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-theme-opt="auto" class="appearance-opt inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-xl border transition">
                   <i data-lucide="monitor" class="w-3.5 h-3.5 shrink-0"></i> 自動
                 </button>
-                <button type="button" data-theme-opt="light" class="appearance-opt inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded-xl border border-stone-200 bg-stone-50 text-slate-700 hover:bg-stone-100 transition">
+                <button type="button" data-theme-opt="light" class="appearance-opt inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-xl border transition">
                   <i data-lucide="sun" class="w-3.5 h-3.5 shrink-0"></i> ライト
                 </button>
-                <button type="button" data-theme-opt="sepia" class="appearance-opt inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded-xl border border-stone-200 bg-stone-50 text-slate-700 hover:bg-stone-100 transition">
-                  <i data-lucide="book-open-text" class="w-3.5 h-3.5 shrink-0"></i> セピア
-                </button>
-                <button type="button" data-theme-opt="dark" class="appearance-opt inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded-xl border border-stone-200 bg-stone-50 text-slate-700 hover:bg-stone-100 transition">
+                <button type="button" data-theme-opt="dark" class="appearance-opt inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-xl border transition">
                   <i data-lucide="moon" class="w-3.5 h-3.5 shrink-0"></i> ダーク
                 </button>
               </div>
@@ -301,9 +262,9 @@
             <div class="space-y-1.5 pt-2.5 border-t border-stone-100">
               <span class="text-[11px] font-bold text-stone-500 block">文字サイズ</span>
               <div class="grid grid-cols-3 gap-1.5">
-                <button type="button" data-fsize-opt="md" class="appearance-opt px-2 py-1.5 text-xs font-medium rounded-xl border border-stone-200 bg-stone-50 text-slate-700 hover:bg-stone-100 transition">標準</button>
-                <button type="button" data-fsize-opt="lg" class="appearance-opt px-2 py-1.5 text-xs font-medium rounded-xl border border-stone-200 bg-stone-50 text-slate-700 hover:bg-stone-100 transition">大きめ</button>
-                <button type="button" data-fsize-opt="xl" class="appearance-opt px-2 py-1.5 text-xs font-medium rounded-xl border border-stone-200 bg-stone-50 text-slate-700 hover:bg-stone-100 transition">特大</button>
+                <button type="button" data-fsize-opt="md" class="appearance-opt px-2 py-1.5 text-xs font-medium rounded-xl border transition">標準</button>
+                <button type="button" data-fsize-opt="lg" class="appearance-opt px-2 py-1.5 text-xs font-medium rounded-xl border transition">大きめ</button>
+                <button type="button" data-fsize-opt="xl" class="appearance-opt px-2 py-1.5 text-xs font-medium rounded-xl border transition">特大</button>
               </div>
             </div>
           </div>
@@ -3198,9 +3159,9 @@ function searchDictionary(dictData, rawQuery) {
     }, { passive: false });
 
     (function initAppearanceControls() {
-      const THEME_MODES = ['auto', 'light', 'sepia', 'dark'];
+      const THEME_MODES = ['auto', 'light', 'dark'];
       const FSIZE_MODES = ['md', 'lg', 'xl'];
-      const THEME_LABELS = { auto: '端末連動', light: 'ライト', sepia: 'セピア', dark: 'ダーク' };
+      const THEME_LABELS = { auto: '端末連動', light: 'ライト', dark: 'ダーク' };
       const btn = document.getElementById('appearanceBtn');
       const menu = document.getElementById('appearanceMenu');
       const badge = document.getElementById('appearanceThemeBadge');
@@ -3224,13 +3185,12 @@ function searchDictionary(dictData, rawQuery) {
 
       function applyTheme(mode) {
         const prefersDark = Boolean(mql && mql.matches);
-        const resolved = mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+        const isDark = mode === 'dark' || (mode === 'auto' && prefersDark);
         const root = document.documentElement;
-        root.classList.toggle('dark', resolved === 'dark');
-        root.classList.toggle('sepia', resolved === 'sepia');
+        root.classList.toggle('dark', isDark);
         const metaTheme = document.querySelector('meta[name="theme-color"]');
         if (metaTheme) {
-          metaTheme.setAttribute('content', resolved === 'dark' ? '#0F141B' : (resolved === 'sepia' ? '#EFE6D5' : '#FAF8F4'));
+          metaTheme.setAttribute('content', isDark ? '#0F141B' : '#FAF8F4');
         }
         if (badge) {
           badge.textContent = mode === 'auto'
