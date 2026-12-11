@@ -336,10 +336,13 @@
       <!-- Search Results -->
       <section id="resultsSection" class="space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-2.5">
+          <div class="flex items-center gap-2 flex-wrap">
             <h2 id="resultsHeading" class="text-sm font-bold text-slate-900 shrink-0">検索結果</h2>
             <button id="toggleOrderBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg shrink-0 whitespace-nowrap transition">
               <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 表示・並び替え
+            </button>
+            <button id="copyShareUrlBtn" type="button" title="この検索結果のURLをコピー" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg shrink-0 whitespace-nowrap transition">
+              <i data-lucide="link" class="w-3.5 h-3.5"></i> URLコピー
             </button>
           </div>
           <span id="resultsCount" class="text-xs text-stone-500 shrink-0"></span>
@@ -874,6 +877,58 @@ function searchDictionary(dictData, rawQuery) {
       setTimeout(() => el.remove(), 2200);
     }
 
+    function buildShareUrl() {
+      const url = new URL(window.location.href);
+      if (state.singleBookId) url.searchParams.set('book', state.singleBookId);
+      else url.searchParams.delete('book');
+      const q = (state.query || '').trim();
+      if (q) url.searchParams.set('q', q);
+      else url.searchParams.delete('q');
+      return url;
+    }
+
+    function syncQueryUrl() {
+      try {
+        const url = buildShareUrl();
+        if (url.toString() !== window.location.href) {
+          window.history.replaceState({}, '', url);
+        }
+      } catch (e) {}
+    }
+
+    function updateShareUrlBtn() {
+      const btn = document.getElementById('copyShareUrlBtn');
+      if (!btn) return;
+      btn.classList.toggle('hidden', !(state.query || '').trim());
+    }
+
+    async function copyShareUrl() {
+      let urlStr = '';
+      try {
+        urlStr = buildShareUrl().toString();
+      } catch (e) {
+        urlStr = window.location.href;
+      }
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(urlStr);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = urlStr;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        showToast('検索結果のURLをコピーしました');
+      } catch (e) {
+        showToast('URLのコピーに失敗しました');
+      }
+    }
+
     function loadHistory() {
       try {
         const raw = localStorage.getItem(HISTORY_KEY);
@@ -1376,6 +1431,8 @@ function searchDictionary(dictData, rawQuery) {
     async function resolveQueryAndRender(preferredReading) {
       const seq = (state.resolveSeq = (state.resolveSeq || 0) + 1);
       const raw = state.query.trim();
+      syncQueryUrl();
+      updateShareUrlBtn();
       state.isLoadingKuromoji = false;
       state.validationMsg = '';
       state.readingCandidates = [];
@@ -1530,6 +1587,12 @@ function searchDictionary(dictData, rawQuery) {
     async function initData() {
       const params = new URLSearchParams(window.location.search);
       state.singleBookId = params.get('book') || null;
+      const initialQuery = (params.get('q') || '').trim();
+      if (initialQuery) {
+        state.query = initialQuery;
+        const qi = document.getElementById('queryInput');
+        if (qi) qi.value = initialQuery;
+      }
       try {
         if (window.__INLINE_BUNDLE__) {
           state.catalog = window.__INLINE_BUNDLE__.catalog;
@@ -1594,6 +1657,9 @@ function searchDictionary(dictData, rawQuery) {
       loadHiddenDicts();
       refreshSampleWords();
       renderAll();
+      if (state.query.trim()) {
+        resolveQueryAndRender();
+      }
     }
 
     function getDictVolumes(meta) {
@@ -2595,6 +2661,7 @@ function searchDictionary(dictData, rawQuery) {
       renderHistory();
       renderBookmarks();
       updateBookmarkCurrentBtn();
+      updateShareUrlBtn();
       document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
       if (window.lucide) window.lucide.createIcons();
     }
@@ -2651,6 +2718,7 @@ function searchDictionary(dictData, rawQuery) {
       state.validationMsg = '';
       state.isLoadingKuromoji = false;
       queryInput.value = '';
+      syncQueryUrl();
       renderAll();
       queryInput.focus();
     });
@@ -3277,6 +3345,21 @@ function searchDictionary(dictData, rawQuery) {
         else if (typeof mql.addListener === 'function') mql.addListener(onChange);
       }
     })();
+
+    const copyShareUrlBtn = document.getElementById('copyShareUrlBtn');
+    if (copyShareUrlBtn) {
+      copyShareUrlBtn.addEventListener('click', copyShareUrl);
+    }
+
+    window.addEventListener('popstate', () => {
+      const params = new URLSearchParams(window.location.search);
+      state.singleBookId = params.get('book') || null;
+      const nextQ = (params.get('q') || '').trim();
+      state.query = nextQ;
+      queryInput.value = nextQ;
+      renderAll();
+      if (nextQ) resolveQueryAndRender();
+    });
 
     initData();
   })();
