@@ -612,6 +612,25 @@ function makeSortKey(raw, rule) {
     }
     return pri ? (pri + '\u0001' + sec) : '';
   }
+  if (rule === 'kana_kogo') {
+    let pri = '';
+    let sec = '';
+    for (const ch of hira) {
+      const isSmall = Object.prototype.hasOwnProperty.call(SMALL_KANA_MAP, ch);
+      const isHandaku = HANDAKUTEN_SET.has(ch);
+      const isDaku = Object.prototype.hasOwnProperty.call(DAKUTEN_MAP, ch) && !isHandaku;
+      let c = DAKUTEN_MAP[ch] || ch;
+      c = SMALL_KANA_MAP[c] || c;
+      const idx = KANA_BASE_ORDER.indexOf(c);
+      if (idx >= 0) {
+        pri += String.fromCharCode(0x40 + idx);
+        const sizeRank = isSmall ? 1 : 0;
+        const voiceRank = isHandaku ? 2 : (isDaku ? 1 : 0);
+        sec += String.fromCharCode(0x30 + sizeRank * 3 + voiceRank);
+      }
+    }
+    return pri ? (pri + '\u0001' + sec) : '';
+  }
   if (rule === 'kana_modern') {
     let key = '';
     for (const ch of hira) {
