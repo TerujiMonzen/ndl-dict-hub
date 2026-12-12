@@ -90,10 +90,11 @@
       "script": "kana",
       "access": "個人送信サービス対象",
       "volumesCount": 1,
-      "fulltextOnly": true,
       "pid": "12446475",
-      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
-      "lang": "ja"
+      "note": "",
+      "lang": "ja",
+      "dataFile": "data/gensen.json",
+      "sortRule": "kana_modern_seidaku"
     },
     {
       "id": "fukutake",
@@ -105,10 +106,11 @@
       "script": "kana",
       "access": "個人送信サービス対象",
       "volumesCount": 1,
-      "fulltextOnly": true,
       "pid": "14069304",
-      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
-      "lang": "ja"
+      "note": "",
+      "lang": "ja",
+      "dataFile": "data/fukutake.json",
+      "sortRule": "kana_modern_seidaku"
     },
     {
       "id": "kokugodaijiten",
@@ -135,10 +137,11 @@
       "script": "kana",
       "access": "個人送信サービス対象",
       "volumesCount": 1,
-      "fulltextOnly": true,
       "pid": "13427113",
-      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
-      "lang": "ja"
+      "note": "",
+      "lang": "ja",
+      "dataFile": "data/reikai_kogo.json",
+      "sortRule": "kana_kogo"
     },
     {
       "id": "royal_fwa1",
@@ -150,10 +153,11 @@
       "script": "latin",
       "access": "個人送信サービス対象",
       "volumesCount": 1,
-      "fulltextOnly": true,
       "pid": "12576654",
-      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
-      "lang": "fr"
+      "note": "",
+      "lang": "fr",
+      "dataFile": "data/royal_fwa1.json",
+      "sortRule": "latin_std"
     },
     {
       "id": "reibunsha_eigo",
@@ -165,10 +169,11 @@
       "script": "latin",
       "access": "個人送信サービス対象",
       "volumesCount": 1,
-      "fulltextOnly": true,
       "pid": "2496870",
-      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
-      "lang": "en"
+      "note": "",
+      "lang": "en",
+      "dataFile": "data/reibunsha_eigo.json",
+      "sortRule": "latin_std"
     }
   ]
 }
