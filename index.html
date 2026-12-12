@@ -2123,25 +2123,42 @@ function searchDictionary(dictData, rawQuery) {
       const kanaDicts = hasCuratedKana
         ? targets.filter(d => d.script === 'kana')
         : targets.filter(isModernKanaDict);
-      const latinDicts = targets.filter(d => d.script === 'latin');
+      // Sample pools are per language, not per script: a French dictionary
+      // must not draw from the English pool just because both use Latin letters.
+      const hasCuratedFr = sdata && Array.isArray(sdata.fr) && sdata.fr.length > 0;
+      const frDicts = targets.filter(d => d.lang === 'fr');
+      const latinDicts = targets.filter(d => d.script === 'latin' && !(hasCuratedFr && d.lang === 'fr'));
 
-      const getKanaPool = () => hasCuratedKana
-        ? sdata.kana.map(item => Array.isArray(item) ? String(item[0]) : String(item))
-        : collectSamplePool(kanaDicts);
-      const getLatinPool = () => hasCuratedLatin
-        ? sdata.latin.map(String)
-        : collectSamplePool(latinDicts);
+      const pools = [];
+      if (kanaDicts.length) {
+        pools.push(hasCuratedKana
+          ? sdata.kana.map(item => Array.isArray(item) ? String(item[0]) : String(item))
+          : collectSamplePool(kanaDicts));
+      }
+      if (latinDicts.length) {
+        pools.push(hasCuratedLatin
+          ? sdata.latin.map(String)
+          : collectSamplePool(latinDicts));
+      }
+      if (frDicts.length && hasCuratedFr) {
+        pools.push(sdata.fr.map(String));
+      }
 
-      if (kanaDicts.length && latinDicts.length) {
-        const kanaPicked = pickRandomDistinct(getKanaPool(), 2, exclude);
-        const latinPicked = pickRandomDistinct(getLatinPool(), 2, exclude);
-        state.sampleWords = [...kanaPicked, ...latinPicked];
-      } else if (kanaDicts.length) {
-        state.sampleWords = pickRandomDistinct(getKanaPool(), 3, exclude);
-      } else if (latinDicts.length) {
-        state.sampleWords = pickRandomDistinct(getLatinPool(), 3, exclude);
-      } else {
+      if (!pools.length) {
         state.sampleWords = [];
+      } else if (pools.length === 1) {
+        state.sampleWords = pickRandomDistinct(pools[0], 3, exclude);
+      } else if (pools.length === 2) {
+        state.sampleWords = [
+          ...pickRandomDistinct(pools[0], 2, exclude),
+          ...pickRandomDistinct(pools[1], 2, exclude),
+        ];
+      } else {
+        state.sampleWords = [
+          ...pickRandomDistinct(pools[0], 2, exclude),
+          ...pickRandomDistinct(pools[1], 1, exclude),
+          ...pickRandomDistinct(pools[2], 1, exclude),
+        ];
       }
     }
 
