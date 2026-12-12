@@ -1,6 +1,7 @@
 {
   "siteTitle": "NDLデジコレ 横断辞典検索",
   "subtitle": "国立国会図書館デジタルコレクション 見出し語コマ検索",
+  "apiEndpoint": "",
   "dictionaries": [
     {
       "id": "reikai_kokugo",
@@ -48,33 +49,19 @@
       "lang": "ja"
     },
     {
-      "id": "randomhouse1",
-      "title": "小学館ランダムハウス英和大辞典 第1版",
-      "author": "小学館ランダムハウス英和大辞典編集委員会 編",
-      "publisher": "小学館",
-      "year": "1985",
+      "id": "readers2",
+      "title": "リーダーズ英和辞典 第2版",
+      "author": "松田徳一郎 編集代表",
+      "publisher": "研究社",
+      "year": "1999",
       "category": "英語・外国語",
       "script": "latin",
+      "sortRule": "latin_std",
       "access": "個人送信サービス対象",
       "volumesCount": 1,
-      "fulltextOnly": true,
-      "pid": "12579863",
-      "note": "見出し語コマ索引を作成中（現在は全文検索のみ）",
-      "lang": "en"
-    },
-    {
-      "id": "randomhouse2",
-      "title": "小学館ランダムハウス英和大辞典 第2版",
-      "author": "小学館ランダムハウス英和大辞典第二版編集委員会 編",
-      "publisher": "小学館",
-      "year": "1994",
-      "category": "英語・外国語",
-      "script": "latin",
-      "access": "個人送信サービス対象",
-      "volumesCount": 1,
-      "fulltextOnly": true,
-      "pid": "13606500",
-      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
+      "pid": "14068938",
+      "dataFile": "data/readers2.json",
+      "note": "",
       "lang": "en"
     },
     {
@@ -180,21 +167,6 @@
       "fulltextOnly": true,
       "pid": "2496870",
       "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
-      "lang": "en"
-    },
-    {
-      "id": "readers2",
-      "title": "リーダーズ英和辞典 第2版, 机上版",
-      "author": "松田徳一郎 ほか編",
-      "publisher": "研究社",
-      "year": "1999",
-      "category": "英語・外国語",
-      "script": "latin",
-      "sortRule": "latin_std",
-      "access": "個人送信サービス対象",
-      "volumesCount": 1,
-      "dataFile": "data/readers2.json",
-      "note": "",
       "lang": "en"
     }
   ]

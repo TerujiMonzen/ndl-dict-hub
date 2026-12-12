@@ -310,8 +310,8 @@
       <section id="searchSection" class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 space-y-3.5 transition-all">
         <div id="categoryChips" class="hidden flex-nowrap overflow-x-auto items-center gap-1.5 text-xs"></div>
 
-        <form id="searchForm" class="w-full">
-          <div class="relative w-full">
+        <form id="searchForm" class="w-full flex items-center gap-2">
+          <div class="relative flex-1 min-w-0">
             <i data-lucide="search" class="w-5 h-5 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
             <input id="queryInput" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
               placeholder="検索語句を入力"
@@ -324,6 +324,10 @@
               <i data-lucide="x-circle" class="w-5 h-5"></i>
             </button>
           </div>
+          <button id="searchSubmitBtn" type="submit"
+            class="px-3.5 sm:px-4 py-3 text-sm sm:text-base font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-xl shrink-0 whitespace-nowrap transition">
+            検索
+          </button>
         </form>
 
         <!-- Input Validation & Kanji Fallback Feedback -->
@@ -792,7 +796,15 @@ function searchDictionary(dictData, rawQuery) {
       isHistoryExpanded: false,
       sampleWords: [],
       sampleWordsData: null,
-      sampleReadingMap: new Map()
+      sampleReadingMap: new Map(),
+      apiEndpoint: '',
+      apiCache: new Map(),
+      apiLoading: false,
+      apiSeq: 0,
+      apiLastQuery: '',
+      apiIndexedDicts: new Set(),
+      apiMatchesByDict: {},
+      apiError: ''
     };
 
     function loadKuromojiTokenizer() {
@@ -927,6 +939,86 @@ function searchDictionary(dictData, rawQuery) {
       } catch (e) {
         showToast('URLのコピーに失敗しました');
       }
+    }
+
+    function clearApiState() {
+      state.apiLoading = false;
+      state.apiLastQuery = '';
+      state.apiMatchesByDict = {};
+      state.apiError = '';
+    }
+
+    async function fetchFullHeadwordMatches(opts = {}) {
+      const endpoint = (state.apiEndpoint || '').replace(/\/+$/, '');
+      const raw = (state.query || '').trim();
+      if (!endpoint || !raw || state.queryMode === 'empty' || state.queryMode === 'invalid') {
+        clearApiState();
+        return;
+      }
+
+      const reading = (state.resolvedKana || '').trim();
+      const dictParam = state.singleBookId ? state.singleBookId : '';
+      const mode = opts.mode === 'prefix' ? 'prefix' : 'exact';
+      const cacheKey = `${mode}|${dictParam}|${raw}|${reading}`;
+
+      if (state.apiCache.has(cacheKey)) {
+        const cached = state.apiCache.get(cacheKey);
+        state.apiLoading = false;
+        state.apiLastQuery = raw;
+        state.apiIndexedDicts = new Set(cached.indexedDicts || []);
+        state.apiMatchesByDict = cached.byDict || {};
+        state.apiError = '';
+        renderResults();
+        if (window.lucide) window.lucide.createIcons();
+        return;
+      }
+
+      const seq = ++state.apiSeq;
+      state.apiLoading = true;
+      state.apiError = '';
+      renderResults();
+      if (window.lucide) window.lucide.createIcons();
+
+      try {
+        const u = new URL(endpoint.includes('/api/') ? endpoint : (endpoint + '/api/search'));
+        u.searchParams.set('q', raw);
+        u.searchParams.set('mode', mode);
+        if (reading && reading !== raw) u.searchParams.set('reading', reading);
+        if (dictParam) u.searchParams.set('dict', dictParam);
+
+        const res = await fetch(u.toString(), { method: 'GET', mode: 'cors' });
+        if (seq !== state.apiSeq) return;
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        if (seq !== state.apiSeq) return;
+
+        const byDict = {};
+        (data.results || []).forEach(item => {
+          if (!item || !item.dict_id) return;
+          if (!byDict[item.dict_id]) byDict[item.dict_id] = [];
+          byDict[item.dict_id].push(item);
+        });
+
+        const indexedDicts = Array.isArray(data.indexedDicts) ? data.indexedDicts : [];
+        if (state.apiCache.size > 300) state.apiCache.clear();
+        state.apiCache.set(cacheKey, { indexedDicts, byDict });
+
+        state.apiLoading = false;
+        state.apiLastQuery = raw;
+        state.apiIndexedDicts = new Set(indexedDicts);
+        state.apiMatchesByDict = byDict;
+        state.apiError = '';
+      } catch (err) {
+        if (seq !== state.apiSeq) return;
+        state.apiLoading = false;
+        state.apiLastQuery = '';
+        state.apiMatchesByDict = {};
+        state.apiError = 'fallback';
+      }
+      renderResults();
+      if (window.lucide) window.lucide.createIcons();
     }
 
     function loadHistory() {
@@ -1433,6 +1525,9 @@ function searchDictionary(dictData, rawQuery) {
       const raw = state.query.trim();
       syncQueryUrl();
       updateShareUrlBtn();
+      if (state.apiLastQuery && state.apiLastQuery !== raw) {
+        clearApiState();
+      }
       state.isLoadingKuromoji = false;
       state.validationMsg = '';
       state.readingCandidates = [];
@@ -1627,6 +1722,7 @@ function searchDictionary(dictData, rawQuery) {
             })()
           ]);
         }
+        state.apiEndpoint = String(state.catalog.apiEndpoint || '').trim();
         document.getElementById('siteTitleEl').textContent = state.catalog.siteTitle || 'NDLデジコレ 横断辞典検索';
         if (state.catalog.subtitle) document.getElementById('siteSubtitleEl').textContent = state.catalog.subtitle;
 
@@ -1658,7 +1754,7 @@ function searchDictionary(dictData, rawQuery) {
       refreshSampleWords();
       renderAll();
       if (state.query.trim()) {
-        resolveQueryAndRender();
+        resolveQueryAndRender().then(() => fetchFullHeadwordMatches());
       }
     }
 
@@ -2286,6 +2382,73 @@ function searchDictionary(dictData, rawQuery) {
       const qForDict = getDictQueryForHeadword(meta);
       const res = (!meta.fulltextOnly && data && qForDict) ? searchDictionary(data, qForDict) : null;
 
+      const isApiQueried = Boolean(state.apiEndpoint && state.apiLastQuery && state.apiLastQuery === raw && !state.apiError);
+      const isDictFullIndexed = Boolean(meta.hasFullIndex || state.apiIndexedDicts.has(meta.id));
+      const apiHits = isApiQueried ? (state.apiMatchesByDict[meta.id] || []) : [];
+
+      if (isApiQueried && isDictFullIndexed && apiHits.length > 0) {
+        counters.headwordHits++;
+        const primary = apiHits[0];
+        const primaryPid = primary.pid || (vols[0] && vols[0].pid) || meta.pid || '';
+        const primaryUrl = `https://dl.ndl.go.jp/pid/${primaryPid}/1/${primary.frame}`;
+        const fullTextUrl = `${primaryUrl}?keyword=${encodeURIComponent(raw)}`;
+        const sideLabel = primary.side === 'L' ? '・左' : (primary.side === 'R' ? '・右' : '');
+        const isColumnOnly = apiHits.every(h => h.entry_type === 'column');
+        const verifiedBadge = isColumnOnly
+          ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">関連コラム</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>';
+        const extraHitsHtml = apiHits.length > 1
+          ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
+              <span>他の該当：</span>
+              ${apiHits.slice(1, 4).map(h => {
+                const hPid = h.pid || primaryPid;
+                const hUrl = `https://dl.ndl.go.jp/pid/${hPid}/1/${h.frame}`;
+                const hSide = h.side === 'L' ? '左' : (h.side === 'R' ? '右' : '');
+                const tag = h.entry_type === 'column' ? '[欄]' : '';
+                return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(tag + h.display)} (${h.frame}${hSide})</a>`;
+              }).join('')}
+            </div>`
+          : '';
+        const langInfoApi = getDictLangInfo(meta);
+        const langBadgeApi = (langInfoApi && meta.script === 'latin')
+          ? `<span class="px-1.5 py-0.5 rounded ${langInfoApi.badgeClass} text-[10px] font-bold shrink-0">${escapeHtml(langInfoApi.label)}</span>`
+          : '';
+        return `
+          <article class="bg-white rounded-xl border ${theme.cardBorder} shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                  ${langBadgeApi}
+                  <h3 class="text-sm font-bold text-slate-900 leading-snug">${state.singleBookId
+                    ? escapeHtml(meta.title)
+                    : `<button type="button" class="single-book-btn text-left hover:underline decoration-2 underline-offset-2" data-single="${escapeHtml(meta.id)}" title="『${escapeHtml(meta.title)}』の単独辞典モードへ">${escapeHtml(meta.title)}</button>`
+                  }</h3>
+                </div>
+                <div class="flex items-center gap-1 mt-0.5 shrink-0">
+                  ${state.singleBookId ? '' : `<button type="button" class="single-book-btn inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition" data-single="${escapeHtml(meta.id)}" title="この辞典だけを引く"><i data-lucide="book-open" class="w-2.5 h-2.5"></i>単独</button>`}
+                  ${verifiedBadge}
+                </div>
+              </div>
+              <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 text-xs text-stone-500">
+                <span class="text-slate-900 font-semibold"><span class="font-mono font-bold text-sm">${primary.frame}</span>コマ目${sideLabel}</span>
+                ${primary.vol_label && primary.vol_label !== '全1巻' ? `<span class="text-[11px] text-stone-400">(${escapeHtml(primary.vol_label)})</span>` : ''}
+                <span class="truncate">見出し：<strong class="text-slate-700">${escapeHtml(primary.display)}</strong></span>
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-1.5">
+                <a href="${escapeHtml(primaryUrl)}" target="_blank" rel="noopener noreferrer"
+                  class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition">
+                  <i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く
+                </a>
+                <a href="${escapeHtml(fullTextUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
+              </div>
+              ${extraHitsHtml}
+            </div>
+          </article>
+        `;
+      }
+
       if (!res) {
         const waitingForThisDict = !meta.fulltextOnly && state.isLoadingKuromoji && meta.script === 'kana';
         const canShowFullText = !waitingForThisDict && vols.length > 0 && (
@@ -2339,9 +2502,12 @@ function searchDictionary(dictData, rawQuery) {
       }
 
       counters.headwordHits++;
-      const modeBadge = res.isInterpolated
-        ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-medium shrink-0">補間</span>'
-        : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold shrink-0">コマ索引</span>';
+      const isConfirmedNotListed = Boolean(isApiQueried && isDictFullIndexed && apiHits.length === 0);
+      const modeBadge = isConfirmedNotListed
+        ? '<span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-600 text-[10px] font-semibold shrink-0">立項なし（推定）</span>'
+        : (res.isInterpolated
+            ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-medium shrink-0">補間</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold shrink-0">コマ索引</span>');
       const fullTextUrl = `${res.url}?keyword=${encodeURIComponent(raw)}`;
       const rightAction = `<a href="${escapeHtml(fullTextUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>`;
       const extraVolsBar = vols.length > 1
@@ -2523,7 +2689,7 @@ function searchDictionary(dictData, rawQuery) {
                     ${(() => { const li = getDictLangInfo(d); return (li && d.script === 'latin') ? `<span class="px-1.5 py-0.5 rounded ${li.badgeClass} text-[10px] font-bold shrink-0">${escapeHtml(li.label)}</span>` : ''; })()}
                     <button type="button" data-single="${escapeHtml(d.id)}" class="single-book-btn text-left text-sm font-bold text-slate-900 hover:underline leading-snug">${escapeHtml(d.title)}</button>
                     ${state.newDictIds.has(d.id) ? '<span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[10px] font-extrabold leading-none shrink-0">NEW</span>' : ''}
-                    ${d.fulltextOnly ? '<span class="px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-900 text-[10px] font-semibold">作業中・全文検索のみ</span>' : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">見出し索引あり</span>'}
+                    ${d.fulltextOnly ? '<span class="px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-900 text-[10px] font-semibold">作業中・全文検索のみ</span>' : (d.hasFullIndex ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">全見出し語対応</span>' : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">見出し索引あり</span>')}
                   </div>
                   <p class="text-xs text-stone-600 mt-0.5 leading-relaxed">${escapeHtml(d.author)} ／ ${escapeHtml(d.publisher)}（${escapeHtml(d.year)}）｜ ${escapeHtml(d.access)}</p>
                   ${d.note ? `<p class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(d.note)}</p>` : ''}
@@ -2703,7 +2869,7 @@ function searchDictionary(dictData, rawQuery) {
       state.query = queryInput.value;
       saveHistory(state.query);
       renderHistory();
-      resolveQueryAndRender();
+      resolveQueryAndRender().then(() => fetchFullHeadwordMatches());
       queryInput.blur();
     });
 
@@ -2811,7 +2977,7 @@ function searchDictionary(dictData, rawQuery) {
       queryInput.value = state.query;
       document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
       updateBookmarkCurrentBtn();
-      resolveQueryAndRender();
+      resolveQueryAndRender().then(() => fetchFullHeadwordMatches());
     });
 
     const historySearchInput = document.getElementById('historySearchInput');
@@ -2860,7 +3026,7 @@ function searchDictionary(dictData, rawQuery) {
       document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
       state.activeTab = 'search';
       renderTabs();
-      resolveQueryAndRender();
+      resolveQueryAndRender().then(() => fetchFullHeadwordMatches());
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
@@ -2928,7 +3094,7 @@ function searchDictionary(dictData, rawQuery) {
       updateBookmarkCurrentBtn();
       state.activeTab = 'search';
       renderTabs();
-      resolveQueryAndRender();
+      resolveQueryAndRender().then(() => fetchFullHeadwordMatches());
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
