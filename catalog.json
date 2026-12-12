@@ -65,6 +65,22 @@
       "lang": "en"
     },
     {
+      "id": "daikangorin",
+      "title": "大漢語林",
+      "author": "鎌田正・米山寅太郎 著",
+      "publisher": "大修館書店",
+      "year": "1992",
+      "category": "漢和・漢字",
+      "script": "kanji",
+      "sortRule": "radical_stroke",
+      "access": "個人送信サービス対象",
+      "volumesCount": 1,
+      "pid": "13427849",
+      "dataFile": "data/daikangorin.json",
+      "note": "",
+      "lang": "kanji"
+    },
+    {
       "id": "gensen",
       "title": "言泉",
       "author": "林大 監修",
@@ -132,12 +148,11 @@
       "year": "1985",
       "category": "英語・外国語",
       "script": "latin",
-      "sortRule": "latin_std",
       "access": "個人送信サービス対象",
       "volumesCount": 1,
+      "fulltextOnly": true,
       "pid": "12576654",
-      "dataFile": "data/royal_fwa1.json",
-      "note": "",
+      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
       "lang": "fr"
     },
     {
@@ -148,12 +163,11 @@
       "year": "1962",
       "category": "英語・外国語",
       "script": "latin",
-      "sortRule": "latin_std",
       "access": "個人送信サービス対象",
       "volumesCount": 1,
+      "fulltextOnly": true,
       "pid": "2496870",
-      "dataFile": "data/reibunsha_eigo.json",
-      "note": "",
+      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
       "lang": "en"
     }
   ]

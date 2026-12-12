@@ -139,12 +139,23 @@
     html.dark .text-sky-600 { color: #7DD3FC !important; }
     html.dark .hover\:text-sky-800:hover { color: #BAE6FD !important; }
 
-    /* Emerald / Amber / Blue / Orange / Red accents */
-    html.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.16) !important; }
-    html.dark .hover\:bg-emerald-100:hover { background-color: rgba(16, 185, 129, 0.26) !important; }
-    html.dark .border-emerald-200 { border-color: #065F46 !important; }
+    /* Emerald (漢和辞典・コマ索引) / Amber / Blue / Orange / Red accents */
+    html.dark .border-emerald-200,
+    html.dark .border-emerald-200\/90,
+    html.dark .border-emerald-200\/80 { border-color: #065F46 !important; }
+    html.dark .border-l-emerald-600 { border-left-color: #10B981 !important; }
+    html.dark .bg-emerald-50,
+    html.dark .bg-emerald-50\/70,
+    html.dark .bg-emerald-50\/20 { background-color: rgba(16, 185, 129, 0.15) !important; }
+    html.dark .bg-emerald-100,
+    html.dark .hover\:bg-emerald-100:hover { background-color: rgba(16, 185, 129, 0.25) !important; }
+    html.dark .bg-emerald-200\/80 { background-color: #065F46 !important; }
+    html.dark .bg-emerald-900 { background-color: #059669 !important; color: #FFFFFF !important; }
+    html.dark .hover\:bg-emerald-800:hover { background-color: #10B981 !important; }
     html.dark .text-emerald-700,
-    html.dark .text-emerald-800 { color: #6EE7B7 !important; }
+    html.dark .text-emerald-800,
+    html.dark .text-emerald-900 { color: #6EE7B7 !important; }
+    html.dark .ring-emerald-100 { --tw-ring-color: rgba(16, 185, 129, 0.35) !important; }
 
     html.dark .bg-amber-50,
     html.dark .bg-amber-100,
@@ -329,6 +340,35 @@
             検索
           </button>
         </form>
+
+        <!-- Kanwa Radical + Residual Strokes Picker -->
+        <div id="radicalPickerBar" class="hidden flex items-center justify-between gap-2 flex-wrap">
+          <button id="toggleRadicalPickerBtn" type="button"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition">
+            <i data-lucide="grid-2x2" class="w-3.5 h-3.5"></i>
+            <span>部首・残画数で引く</span>
+            <span id="radicalActiveBadge" class="hidden ml-0.5 px-1.5 py-0.2 rounded bg-emerald-700 text-white text-[10px]"></span>
+          </button>
+          <button id="clearRadicalBtn" type="button" class="hidden text-xs text-stone-500 hover:text-slate-900 underline">部首指定を解除</button>
+        </div>
+        <div id="radicalPickerPanel" class="hidden rounded-xl border border-emerald-200/90 bg-emerald-50/40 p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-bold text-emerald-900">1. 部首の画数を選んで部首を指定</span>
+            <button id="closeRadicalPickerBtn" type="button" class="text-xs text-stone-500 hover:text-slate-900">閉じる</button>
+          </div>
+          <div id="radicalStrokeTabs" class="flex flex-wrap gap-1"></div>
+          <div id="radicalGlyphGrid" class="grid grid-cols-6 sm:grid-cols-10 gap-1 max-h-40 overflow-y-auto p-1 rounded-lg bg-white border border-emerald-200/70"></div>
+          <div class="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-emerald-200/60">
+            <span class="text-xs font-bold text-emerald-900">2. 残画数（部首以外の画数）</span>
+            <div class="flex items-center gap-1.5">
+              <label for="radicalRemInput" class="text-[11px] text-stone-500">数値入力：</label>
+              <input id="radicalRemInput" type="number" min="0" max="40" placeholder="0"
+                class="w-16 px-2 py-1 text-xs font-mono bg-white border border-emerald-300 rounded-lg focus:outline-none focus:border-emerald-700">
+              <span class="text-[11px] text-stone-500">画</span>
+            </div>
+          </div>
+          <div id="radicalRemButtons" class="flex flex-wrap gap-1"></div>
+        </div>
 
         <!-- Input Validation & Kanji Fallback Feedback -->
         <div id="queryFeedback" class="hidden"></div>
@@ -676,7 +716,386 @@ function latinScore(norm) {
   return score;
 }
 
+
+const KANGXI_RADICALS = [
+  [1,'一','',1,'いち'],[2,'丨','',1,'ぼう'],[3,'丶','',1,'てん'],[4,'丿','',1,'の'],[5,'乙','乚',1,'おつ'],[6,'亅','',1,'はねぼう'],
+  [7,'二','',2,'に'],[8,'亠','',2,'なべぶた'],[9,'人','亻𠆢',2,'ひと・にんべん'],[10,'儿','',2,'ひとあし'],[11,'入','',2,'いる'],[12,'八','',2,'はち'],
+  [13,'冂','',2,'けいがまえ'],[14,'冖','',2,'わかんむり'],[15,'冫','',2,'にすい'],[16,'几','',2,'つくえ'],[17,'凵','',2,'うけばこ'],[18,'刀','刂',2,'かたな・りっとう'],
+  [19,'力','',2,'ちから'],[20,'勹','',2,'つつみがまえ'],[21,'匕','',2,'さじ'],[22,'匚','',2,'はこがまえ'],[23,'匸','',2,'かくしがまえ'],[24,'十','',2,'じゅう'],
+  [25,'卜','',2,'ぼく'],[26,'卩','㔾',2,'ふしづくり'],[27,'厂','',2,'がんだれ'],[28,'厶','',2,'む'],[29,'又','',2,'また'],
+  [30,'口','',3,'くち'],[31,'囗','',3,'くにがまえ'],[32,'土','',3,'つち'],[33,'士','',3,'さむらい'],[34,'夂','',3,'ふゆがしら'],[35,'夊','',3,'すいにょう'],
+  [36,'夕','',3,'ゆうべ'],[37,'大','',3,'だい'],[38,'女','',3,'おんな'],[39,'子','',3,'こ'],[40,'宀','',3,'うかんむり'],[41,'寸','',3,'すん'],
+  [42,'小','⺌',3,'しょう'],[43,'尢','尣',3,'まげあし'],[44,'尸','',3,'しかばね'],[45,'屮','',3,'てつ'],[46,'山','',3,'やま'],[47,'巛','川',3,'まがりがわ'],
+  [48,'工','',3,'たくみ'],[49,'己','已巳',3,'おのれ'],[50,'巾','',3,'はば'],[51,'干','',3,'ほす'],[52,'幺','',3,'いとがしら'],[53,'广','',3,'まだれ'],
+  [54,'廴','',3,'えんにょう'],[55,'廾','',3,'にじゅうあし'],[56,'弋','',3,'しきがまえ'],[57,'弓','',3,'ゆみ'],[58,'彐','彑',3,'けいがしら'],[59,'彡','',3,'さんづくり'],[60,'彳','',3,'ぎょうにんべん'],
+  [61,'心','忄⺗',4,'こころ・りっしんべん'],[62,'戈','',4,'ほこ'],[63,'戸','戶户',4,'と'],[64,'手','扌',4,'て・てへん'],[65,'支','',4,'しにょう'],[66,'攴','攵',4,'ぼくづくり'],
+  [67,'文','',4,'ぶん'],[68,'斗','',4,'とます'],[69,'斤','',4,'おの'],[70,'方','',4,'ほう'],[71,'无','旡',4,'なし'],[72,'日','',4,'ひ'],
+  [73,'曰','',4,'ひらび'],[74,'月','',4,'つき'],[75,'木','',4,'き'],[76,'欠','',4,'あくび'],[77,'止','',4,'とめる'],[78,'歹','歺',4,'がつ'],
+  [79,'殳','',4,'るまた'],[80,'毋','母',4,'なかれ'],[81,'比','',4,'くらべる'],[82,'毛','',4,'け'],[83,'氏','',4,'うじ'],[84,'气','',4,'きがまえ'],
+  [85,'水','氵氺',4,'みず・さんずい'],[86,'火','灬',4,'ひ・れっか'],[87,'爪','爫',4,'つめ'],[88,'父','',4,'ちち'],[89,'爻','',4,'こう'],[90,'爿','丬',4,'しょうへん'],
+  [91,'片','',4,'かた'],[92,'牙','',4,'きば'],[93,'牛','牜',4,'うし'],[94,'犬','犭',4,'いぬ・けものへん'],
+  [95,'玄','',5,'げん'],[96,'玉','王',5,'たま'],[97,'瓜','',5,'うり'],[98,'瓦','',5,'かわら'],[99,'甘','',5,'あまい'],[100,'生','',5,'うまれる'],
+  [101,'用','',5,'もちいる'],[102,'田','',5,'た'],[103,'疋','⺪',5,'ひき'],[104,'疒','',5,'やまいだれ'],[105,'癶','',5,'はつがしら'],[106,'白','',5,'しろ'],
+  [107,'皮','',5,'けがわ'],[108,'皿','',5,'さら'],[109,'目','',5,'め'],[110,'矛','',5,'ほこ'],[111,'矢','',5,'や'],[112,'石','',5,'いし'],
+  [113,'示','礻',5,'しめす・しめすへん'],[114,'禸','',5,'ぐうのあし'],[115,'禾','',5,'のぎへん'],[116,'穴','',5,'あな'],[117,'立','',5,'たつ'],
+  [118,'竹','⺮',6,'たけ'],[119,'米','',6,'こめ'],[120,'糸','糹',6,'いと'],[121,'缶','',6,'ほとぎ'],[122,'网','罒',6,'あみがしら'],[123,'羊','⺶',6,'ひつじ'],
+  [124,'羽','',6,'はね'],[125,'老','耂',6,'おい'],[126,'而','',6,'しかして'],[127,'耒','',6,'らいすき'],[128,'耳','',6,'みみ'],[129,'聿','',6,'ふでづくり'],
+  [130,'肉','月⺼',6,'にく・にくづき'],[131,'臣','',6,'しん'],[132,'自','',6,'みずから'],[133,'至','',6,'いたる'],[134,'臼','',6,'うす'],[135,'舌','',6,'した'],
+  [136,'舛','',6,'まいあし'],[137,'舟','',6,'ふね'],[138,'艮','',6,'うしとら'],[139,'色','',6,'いろ'],[140,'艸','艹',6,'くさかんむり'],[141,'虍','',6,'とらがしら'],
+  [142,'虫','',6,'むし'],[143,'血','',6,'ち'],[144,'行','',6,'ぎょうがまえ'],[145,'衣','衤',6,'ころも・ころもへん'],[146,'襾','西覀',6,'にし'],
+  [147,'見','',7,'みる'],[148,'角','',7,'つの'],[149,'言','訁',7,'ことば・ごんべん'],[150,'谷','',7,'たに'],[151,'豆','',7,'まめ'],[152,'豕','',7,'いのこ'],
+  [153,'豸','',7,'むじな'],[154,'貝','',7,'かい'],[155,'赤','',7,'あか'],[156,'走','',7,'はしる'],[157,'足','足',7,'あし'],[158,'身','',7,'み'],
+  [159,'車','',7,'くるま'],[160,'辛','',7,'からい'],[161,'辰','',7,'しんのたつ'],[162,'辵','⻌辶',7,'しんにょう'],[163,'邑','阝(右)',7,'おおざと'],[164,'酉','',7,'とり'],
+  [165,'釆','',7,'のごめ'],[166,'里','',7,'さと'],
+  [167,'金','釒',8,'かね'],[168,'長','镸',8,'ながい'],[169,'門','',8,'もん'],[170,'阜','阝(左)',8,'こざとへん'],[171,'隶','',8,'れいづくり'],[172,'隹','',8,'ふるとり'],
+  [173,'雨','',8,'あめ'],[174,'青','靑',8,'あお'],[175,'非','',8,'あらず'],
+  [176,'面','',9,'めん'],[177,'革','',9,'かわ'],[178,'韋','',9,'なめしがわ'],[179,'韭','',9,'にら'],[180,'音','',9,'おと'],[181,'頁','',9,'おおがい'],
+  [182,'風','',9,'かぜ'],[183,'飛','',9,'とぶ'],[184,'食','飠',9,'しょく'],[185,'首','',9,'くび'],[186,'香','',9,'かおり'],
+  [187,'馬','',10,'うま'],[188,'骨','',10,'ほね'],[189,'高','',10,'たかい'],[190,'髟','',10,'かみがしら'],[191,'鬥','',10,'とうがまえ'],[192,'鬯','',10,'ちょう'],
+  [193,'鬲','',10,'れき'],[194,'鬼','',10,'おに'],
+  [195,'魚','',11,'うお'],[196,'鳥','',11,'とり'],[197,'鹵','',11,'ろ'],[198,'鹿','',11,'しか'],[199,'麥','麦',11,'むぎ'],[200,'麻','',11,'あさ'],
+  [201,'黃','黄',12,'き'],[202,'黍','',12,'きび'],[203,'黑','黒',12,'くろ'],[204,'黹','',12,'ふつ'],
+  [205,'黽','',13,'べん'],[206,'鼎','',13,'かなえ'],[207,'鼓','',13,'つづみ'],[208,'鼠','',13,'ねずみ'],
+  [209,'鼻','',14,'はな'],[210,'齊','斉',14,'せい'],
+  [211,'齒','歯',15,'は'],[212,'龍','竜',16,'りゅう'],[213,'龜','亀',16,'かめ'],[214,'龠','',17,'やく']
+];
+const KANGXI_BY_NUM = new Map(KANGXI_RADICALS.map(r => [String(r[0]), { id: String(r[0]), num: r[0], glyph: r[1], variants: r[2], strokes: r[3], name: r[4] }]));
+const KANGXI_BY_GLYPH = new Map();
+KANGXI_RADICALS.forEach(r => {
+  KANGXI_BY_GLYPH.set(r[1], String(r[0]));
+  for (const ch of r[2]) {
+    if (ch && ch !== '(' && ch !== ')' && ch !== '左' && ch !== '右' && !KANGXI_BY_GLYPH.has(ch)) {
+      KANGXI_BY_GLYPH.set(ch, String(r[0]));
+    }
+  }
+});
+
+function parseRsTag(tag) {
+  if (!tag) return null;
+  if (typeof tag === 'object') {
+    const r = String(tag.radical ?? tag.rad ?? tag.r ?? '').trim();
+    const rem = Number(tag.rem ?? tag.strokes ?? tag.s);
+    if (!r || !Number.isFinite(rem)) return null;
+    return { radical: r, rem: Math.max(0, Math.floor(rem)) };
+  }
+  const m = String(tag).trim().match(/^([0-9]+[a-zA-Z]?|[^\d\s.:_-]+)[\s.:_-]+(-?\d+)$/);
+  if (!m) return null;
+  const rawRad = m[1];
+  const radId = KANGXI_BY_GLYPH.get(rawRad) || rawRad;
+  return { radical: radId, rem: Math.max(0, Math.floor(Number(m[2]))) };
+}
+
+function getRadicalMeta(radicalId, dictData) {
+  const key = String(radicalId || '').trim();
+  if (dictData && Array.isArray(dictData.radicals)) {
+    const found = dictData.radicals.find(r => String(r.id) === key || String(r.num) === key || r.glyph === key);
+    if (found) {
+      return {
+        id: String(found.id ?? found.num),
+        num: Number(found.num) || Number(String(found.id).replace(/\D/g, '')) || 0,
+        glyph: found.glyph || '',
+        variants: found.variants || '',
+        strokes: Number(found.strokes) || 1,
+        name: found.name || '',
+        parent: found.parent ? String(found.parent) : ''
+      };
+    }
+  }
+  const baseNum = key.replace(/[^0-9].*$/, '');
+  const k = KANGXI_BY_NUM.get(key) || KANGXI_BY_NUM.get(baseNum);
+  if (k) return k;
+  return { id: key, num: Number(baseNum) || 0, glyph: key, variants: '', strokes: 0, name: '' };
+}
+
+function normalizeKanwaBoundaryIndex(dictData) {
+  if (!dictData) return null;
+  if (dictData.__kanwaIndex) return dictData.__kanwaIndex;
+
+  const byRadical = new Map();
+  const defaultPid = (dictData.volumes && dictData.volumes[0] && dictData.volumes[0].pid) || dictData.pid || '';
+  const defaultVol = (dictData.volumes && dictData.volumes[0] && dictData.volumes[0].label) || '';
+  const pushRow = (rawRad, rem, frame, endFrame, head, pid, volLabel) => {
+    const rStr = String(rawRad ?? '').trim();
+    const fNum = Number(frame);
+    const remNum = Number(rem);
+    if (!rStr || !Number.isFinite(fNum) || fNum <= 0 || !Number.isFinite(remNum)) return;
+    const radKey = KANGXI_BY_GLYPH.get(rStr) && !/^\d/.test(rStr)
+      ? (dictData.radicals && dictData.radicals.some(x => x.glyph === rStr)
+          ? String(dictData.radicals.find(x => x.glyph === rStr).id)
+          : KANGXI_BY_GLYPH.get(rStr))
+      : rStr;
+    if (!byRadical.has(radKey)) byRadical.set(radKey, []);
+    byRadical.get(radKey).push({
+      radical: radKey,
+      rem: Math.max(0, Math.floor(remNum)),
+      frame: Math.floor(fNum),
+      endFrame: Number.isFinite(Number(endFrame)) && Number(endFrame) > 0 ? Math.floor(Number(endFrame)) : null,
+      head: head ? String(head) : '',
+      pid: String(pid || defaultPid),
+      volLabel: String(volLabel || defaultVol)
+    });
+  };
+
+  // Format A: dictData.entries (array of objects or tuples [radical, rem, frame, endFrame?, head?])
+  if (Array.isArray(dictData.entries)) {
+    dictData.entries.forEach(item => {
+      if (Array.isArray(item) && item.length >= 3) {
+        pushRow(item[0], item[1], item[2], item[3], item[4], defaultPid, defaultVol);
+      } else if (item && typeof item === 'object') {
+        pushRow(
+          item.radical ?? item.rad ?? item.radicalId ?? item.bushu,
+          item.rem ?? item.remStrokes ?? item.strokes ?? item.kakusu,
+          item.frame ?? item.startFrame ?? item.koma,
+          item.endFrame ?? item.toFrame,
+          item.head ?? item.headword ?? item.sample,
+          item.pid,
+          item.volLabel
+        );
+      }
+    });
+  }
+
+  // Format B: dictData.radicals as object map { "85": [[0,400],[10,412,415]] } or { "85": { "0": 400 } }
+  if (dictData.radicals && !Array.isArray(dictData.radicals) && typeof dictData.radicals === 'object') {
+    Object.entries(dictData.radicals).forEach(([radKey, val]) => {
+      if (Array.isArray(val)) {
+        val.forEach(item => {
+          if (Array.isArray(item) && item.length >= 2) {
+            pushRow(radKey, item[0], item[1], item[2], item[3], defaultPid, defaultVol);
+          } else if (item && typeof item === 'object') {
+            pushRow(radKey, item.rem ?? item.strokes, item.frame ?? item.startFrame, item.endFrame, item.head, item.pid, item.volLabel);
+          }
+        });
+      } else if (val && typeof val === 'object') {
+        Object.entries(val).forEach(([remKey, fVal]) => {
+          if (Array.isArray(fVal)) pushRow(radKey, remKey, fVal[0], fVal[1], fVal[2], defaultPid, defaultVol);
+          else if (typeof fVal === 'object' && fVal !== null) pushRow(radKey, remKey, fVal.frame ?? fVal.startFrame, fVal.endFrame, fVal.head, fVal.pid, fVal.volLabel);
+          else pushRow(radKey, remKey, fVal, null, '', defaultPid, defaultVol);
+        });
+      }
+    });
+  }
+
+  // Format C: dictData.volumes[].entries with [frame, "85:10"] / [frame, "85.10"] / { frame, radical, rem }
+  if (Array.isArray(dictData.volumes)) {
+    dictData.volumes.forEach(vol => {
+      (vol.entries || []).forEach(entry => {
+        if (Array.isArray(entry) && entry.length >= 2) {
+          const parsed = parseRsTag(entry[1]);
+          if (parsed) pushRow(parsed.radical, parsed.rem, entry[0], entry[2], entry[3], vol.pid, vol.label);
+        } else if (entry && typeof entry === 'object' && (entry.radical !== undefined || entry.rad !== undefined)) {
+          pushRow(entry.radical ?? entry.rad, entry.rem ?? entry.strokes, entry.frame, entry.endFrame, entry.head, entry.pid || vol.pid, entry.volLabel || vol.label);
+        }
+      });
+    });
+  }
+
+  // Sort each radical's rows by rem asc, frame asc; infer endFrame from next row if omitted
+  byRadical.forEach((rows) => {
+    rows.sort((a, b) => (a.rem - b.rem) || (a.frame - b.frame));
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i].endFrame == null && i + 1 < rows.length && rows[i + 1].frame > rows[i].frame) {
+        rows[i].endFrame = rows[i + 1].frame;
+      }
+    }
+  });
+
+  const merged = {};
+  if (dictData.mergedRadicals && typeof dictData.mergedRadicals === 'object') {
+    Object.entries(dictData.mergedRadicals).forEach(([k, v]) => {
+      merged[String(k)] = String(v);
+    });
+  }
+
+  const idx = { byRadical, merged, hasBoundaries: byRadical.size > 0 };
+  dictData.__kanwaIndex = idx;
+  return idx;
+}
+
+function searchKanwaByRS(dictData, radicalKey, remStrokes, extraMeta) {
+  const idx = normalizeKanwaBoundaryIndex(dictData);
+  if (!idx || !idx.hasBoundaries) return null;
+
+  let reqRad = String(radicalKey || '').trim();
+  if (!reqRad) return null;
+  let mergedFrom = null;
+  if (!idx.byRadical.has(reqRad) && idx.merged[reqRad]) {
+    mergedFrom = reqRad;
+    reqRad = idx.merged[reqRad];
+  }
+  // If independent radical id like "18b" is not in boundary table, fall back to numeric parent "18"
+  if (!idx.byRadical.has(reqRad)) {
+    const numOnly = reqRad.replace(/[^0-9].*$/, '');
+    if (numOnly && idx.byRadical.has(numOnly)) {
+      reqRad = numOnly;
+    } else if (numOnly && idx.merged[numOnly] && idx.byRadical.has(idx.merged[numOnly])) {
+      mergedFrom = numOnly;
+      reqRad = idx.merged[numOnly];
+    }
+  }
+
+  const rows = idx.byRadical.get(reqRad);
+  if (!rows || rows.length === 0) return null;
+
+  const targetRem = Math.max(0, Math.floor(Number(remStrokes) || 0));
+  // Binary search for largest row.rem <= targetRem
+  let lo = 0, hi = rows.length - 1, best = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (rows[mid].rem <= targetRem) {
+      best = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  if (best < 0) best = 0;
+
+  // Prefer the first row with the matched rem (start of that stroke band)
+  const matchedRem = rows[best].rem;
+  while (best > 0 && rows[best - 1].rem === matchedRem) best--;
+  const hit = rows[best];
+  if (!hit.pid || !hit.frame) return null;
+
+  // Compute span endFrame across consecutive rows with same rem or until next boundary
+  let endFrame = hit.endFrame;
+  let lastSame = best;
+  while (lastSame + 1 < rows.length && rows[lastSame + 1].rem === matchedRem) lastSame++;
+  if (rows[lastSame].endFrame && (!endFrame || rows[lastSame].endFrame > endFrame)) {
+    endFrame = rows[lastSame].endFrame;
+  }
+  if (rows[lastSame].frame > hit.frame && (!endFrame || rows[lastSame].frame > endFrame)) {
+    endFrame = rows[lastSame].frame;
+  }
+
+  const radMeta = getRadicalMeta(reqRad, dictData);
+  const radDisplay = radMeta.glyph
+    ? `${radMeta.glyph}${radMeta.variants ? '（' + radMeta.variants + '）' : ''}部`
+    : `部首${reqRad}`;
+  const isMultiFrame = Boolean(endFrame && endFrame > hit.frame);
+  const extra = extraMeta || {};
+
+  return {
+    pid: hit.pid,
+    volLabel: hit.volLabel || '',
+    frame: hit.frame,
+    endFrame: isMultiFrame ? endFrame : null,
+    isMultiFrame,
+    isRadicalSearch: true,
+    radicalId: reqRad,
+    radicalNum: radMeta.num,
+    radicalGlyph: radMeta.glyph,
+    radicalName: radMeta.name,
+    radicalDisplay: radDisplay,
+    mergedFrom,
+    rem: targetRem,
+    matchedRem,
+    isExactRem: matchedRem === targetRem,
+    matchedHeadword: hit.head || `${radDisplay}・残${matchedRem}画`,
+    nextHeadword: null,
+    isInterpolated: matchedRem !== targetRem,
+    analyzedChar: extra.analyzedChar || '',
+    rsSourceLabel: extra.sourceLabel || '部首・残画数',
+    altCandidates: extra.altCandidates || [],
+    url: `https://dl.ndl.go.jp/pid/${hit.pid}/1/${hit.frame}`
+  };
+}
+
 function searchDictionary(dictData, rawQuery) {
+  if (!dictData || !rawQuery) return null;
+  if (dictData.script === 'kanji' || dictData.sortRule === 'kanji_exact' || dictData.sortRule === 'radical_stroke') {
+    // Direct radical+rem object query { radical, rem, analyzedChar?, sourceLabel?, altCandidates? }
+    if (rawQuery && typeof rawQuery === 'object' && rawQuery.radical !== undefined) {
+      return searchKanwaByRS(dictData, rawQuery.radical, rawQuery.rem, rawQuery);
+    }
+    const clean = String(rawQuery || '').trim();
+    if (!clean) return null;
+    // 1. Direct kanjiMap exact hit (full headword map if present)
+    if (dictData.kanjiMap && Object.prototype.hasOwnProperty.call(dictData.kanjiMap, clean)) {
+      const hit = dictData.kanjiMap[clean];
+      const frame = typeof hit === 'number' ? hit : Number(hit.frame);
+      const pid = (typeof hit === 'object' && hit.pid) || (dictData.volumes && dictData.volumes[0] && dictData.volumes[0].pid) || dictData.pid || '';
+      if (pid && frame) {
+        return {
+          pid,
+          volLabel: (typeof hit === 'object' && hit.volLabel) || '',
+          frame,
+          matchedHeadword: clean,
+          nextHeadword: null,
+          isInterpolated: false,
+          url: `https://dl.ndl.go.jp/pid/${pid}/1/${frame}`
+        };
+      }
+    }
+    // 2. Direct RS tag input like "85.10" or "水:10"
+    const directRs = parseRsTag(clean);
+    if (directRs) {
+      const rsHit = searchKanwaByRS(dictData, directRs.radical, directRs.rem, { sourceLabel: '部首・残画数' });
+      if (rsHit) return rsHit;
+    }
+    // 3. 2-stage relay: Kanji -> (dict exceptions / global exceptions / Unihan kRSUnicode) -> boundary table
+    const firstKanjiMatch = clean.match(/[㐀-䶿一-鿿豈-﫿]/);
+    if (firstKanjiMatch) {
+      const ch = firstKanjiMatch[0];
+      const rsList = [];
+      let sourceLabel = 'Unihan自動判定';
+      if (dictData.exceptions && dictData.exceptions[ch]) {
+        String(dictData.exceptions[ch]).split('|').forEach(t => {
+          const p = parseRsTag(t);
+          if (p) rsList.push(p);
+        });
+        sourceLabel = '辞典例外表';
+      } else if (typeof window !== 'undefined' && window.__KANJI_RS_DATA__) {
+        const rsData = window.__KANJI_RS_DATA__;
+        if (rsData.exceptions && rsData.exceptions[ch]) {
+          String(rsData.exceptions[ch]).split('|').forEach(t => {
+            const p = parseRsTag(t);
+            if (p) rsList.push(p);
+          });
+          sourceLabel = '例外表＋Unihan';
+        } else if (rsData.map && rsData.map[ch]) {
+          String(rsData.map[ch]).split('|').forEach(t => {
+            const p = parseRsTag(t);
+            if (p) rsList.push(p);
+          });
+        }
+      }
+      if (rsList.length > 0) {
+        const primary = rsList[0];
+        const alts = rsList.slice(1).map(a => {
+          const m = getRadicalMeta(a.radical, dictData);
+          return { radical: a.radical, rem: a.rem, label: `${m.glyph || a.radical}部・残${a.rem}画` };
+        });
+        const boundaryHit = searchKanwaByRS(dictData, primary.radical, primary.rem, {
+          analyzedChar: ch,
+          sourceLabel,
+          altCandidates: alts
+        });
+        if (boundaryHit) return boundaryHit;
+      }
+    }
+    // 4. Fallback: exact kanji headword in volumes[].entries
+    const candidates = [clean];
+    if (clean.length > 1) candidates.push(clean[0]);
+    for (const target of candidates) {
+      for (const vol of (dictData.volumes || [])) {
+        for (const [frame, hw] of (vol.entries || [])) {
+          if (String(hw).trim() === target) {
+            return {
+              pid: vol.pid,
+              volLabel: vol.label || '',
+              frame: Number(frame),
+              matchedHeadword: String(hw),
+              nextHeadword: null,
+              isInterpolated: false,
+              url: `https://dl.ndl.go.jp/pid/${vol.pid}/1/${Number(frame)}`
+            };
+          }
+        }
+      }
+    }
+    return null;
+  }
   const rule = dictData.sortRule || (dictData.script === 'latin' ? 'latin_std' : 'kana_modern');
   const qKey = makeSortKey(rawQuery, rule);
   if (!qKey) return null;
@@ -804,7 +1223,13 @@ function searchDictionary(dictData, rawQuery) {
       apiLastQuery: '',
       apiIndexedDicts: new Set(),
       apiMatchesByDict: {},
-      apiError: ''
+      apiError: '',
+      radicalPickerOpen: false,
+      radicalStrokeTab: 1,
+      radicalSelectedId: '',
+      radicalRem: null,
+      radicalQuery: null,
+      kanjiRsPromise: null
     };
 
     function loadKuromojiTokenizer() {
@@ -896,6 +1321,13 @@ function searchDictionary(dictData, rawQuery) {
       const q = (state.query || '').trim();
       if (q) url.searchParams.set('q', q);
       else url.searchParams.delete('q');
+      if (state.radicalQuery && state.radicalQuery.radical) {
+        url.searchParams.set('rad', String(state.radicalQuery.radical));
+        url.searchParams.set('rem', String(state.radicalQuery.rem ?? 0));
+      } else {
+        url.searchParams.delete('rad');
+        url.searchParams.delete('rem');
+      }
       return url;
     }
 
@@ -911,7 +1343,8 @@ function searchDictionary(dictData, rawQuery) {
     function updateShareUrlBtn() {
       const btn = document.getElementById('copyShareUrlBtn');
       if (!btn) return;
-      btn.classList.toggle('hidden', !(state.query || '').trim());
+      const hasActive = Boolean((state.query || '').trim() || (state.radicalQuery && state.radicalQuery.radical));
+      btn.classList.toggle('hidden', !hasActive);
     }
 
     async function copyShareUrl() {
@@ -1402,8 +1835,20 @@ function searchDictionary(dictData, rawQuery) {
       showToast('すべての辞典を表示にしました');
     }
 
+    function isKanwaDict(meta) {
+      return Boolean(meta && !meta.isExternal && (meta.script === 'kanji' || meta.category === '漢和・漢字' || String(meta.lang || '').toLowerCase() === 'kanji'));
+    }
+
     function getDictLangInfo(meta) {
       if (!meta || meta.isExternal) return null;
+      if (isKanwaDict(meta)) {
+        return {
+          code: 'kanji',
+          label: '漢和',
+          shortLabel: '漢和',
+          badgeClass: 'bg-emerald-50 text-emerald-800 border border-emerald-200/80'
+        };
+      }
       const lang = String(meta.lang || '').toLowerCase();
       const title = String(meta.title || '');
       const id = String(meta.id || '');
@@ -1572,7 +2017,11 @@ function searchDictionary(dictData, rawQuery) {
         }
         const kanaTerm = parsed.kanaSource;
         state.kanaSourceTerm = kanaTerm;
-        const needsKanjiResolve = /[\u4E00-\u9FFF々]/.test(kanaTerm);
+        const needsKanjiResolve = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF々]/.test(kanaTerm);
+        if (needsKanjiResolve) {
+          await ensureKanjiRsLoaded();
+          if (seq !== state.resolveSeq) return;
+        }
 
         if (!needsKanjiResolve) {
           state.resolvedKana = kanaTerm;
@@ -1679,6 +2128,160 @@ function searchDictionary(dictData, rawQuery) {
       box.innerHTML = '';
     }
 
+
+    async function ensureKanjiRsLoaded() {
+      if (window.__KANJI_RS_DATA__) return window.__KANJI_RS_DATA__;
+      if (state.kanjiRsPromise) return state.kanjiRsPromise;
+      state.kanjiRsPromise = (async () => {
+        try {
+          if (window.__INLINE_BUNDLE__ && window.__INLINE_BUNDLE__.kanjiRs) {
+            window.__KANJI_RS_DATA__ = window.__INLINE_BUNDLE__.kanjiRs;
+            return window.__KANJI_RS_DATA__;
+          }
+          const res = await fetch('./data/kanji_rs.json', { cache: 'force-cache' });
+          if (res.ok) {
+            window.__KANJI_RS_DATA__ = await res.json();
+            return window.__KANJI_RS_DATA__;
+          }
+        } catch (e) {}
+        return null;
+      })();
+      return state.kanjiRsPromise;
+    }
+
+    function getKanwaDictionaries() {
+      return ((state.catalog && state.catalog.dictionaries) || []).filter(d => isKanwaDict(d));
+    }
+
+    function getMergedRadicalList() {
+      // Combine 214 Kangxi radicals + any independent radicals declared in loaded Kanwa dictionaries
+      const list = KANGXI_RADICALS.map(r => ({
+        id: String(r[0]), num: r[0], glyph: r[1], variants: r[2], strokes: r[3], name: r[4], isCustom: false
+      }));
+      const seen = new Set(list.map(x => x.id));
+      getKanwaDictionaries().forEach(meta => {
+        const data = state.loadedData[meta.id];
+        if (!data || !Array.isArray(data.radicals)) return;
+        data.radicals.forEach(r => {
+          const id = String(r.id ?? r.num ?? '');
+          if (!id || seen.has(id)) return;
+          seen.add(id);
+          const item = {
+            id,
+            num: Number(r.num) || Number(id.replace(/\D/g, '')) || 0,
+            glyph: r.glyph || id,
+            variants: r.variants || '',
+            strokes: Number(r.strokes) || 1,
+            name: r.name || '',
+            parent: r.parent ? String(r.parent) : '',
+            isCustom: true
+          };
+          // Insert right after parent radical if specified
+          if (item.parent) {
+            const pIdx = list.findIndex(x => x.id === item.parent);
+            if (pIdx >= 0) {
+              list.splice(pIdx + 1, 0, item);
+              return;
+            }
+          }
+          list.push(item);
+        });
+      });
+      return list;
+    }
+
+    function setRadicalQuery(radicalId, remStrokes, openPanel) {
+      const rId = String(radicalId || '').trim();
+      const rem = Math.max(0, Math.floor(Number(remStrokes) || 0));
+      if (!rId) {
+        state.radicalQuery = null;
+        state.radicalSelectedId = '';
+        state.radicalRem = null;
+      } else {
+        const meta = getRadicalMeta(rId);
+        state.radicalSelectedId = rId;
+        state.radicalRem = rem;
+        if (meta.strokes >= 1 && meta.strokes <= 17) state.radicalStrokeTab = meta.strokes;
+        state.radicalQuery = { radical: rId, rem, sourceLabel: '部首・残画数' };
+      }
+      if (typeof openPanel === 'boolean') state.radicalPickerOpen = openPanel;
+      renderRadicalPicker();
+      renderResults();
+      syncQueryUrl();
+      updateShareUrlBtn();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function renderRadicalPicker() {
+      const bar = document.getElementById('radicalPickerBar');
+      const panel = document.getElementById('radicalPickerPanel');
+      const badge = document.getElementById('radicalActiveBadge');
+      const clearBtn = document.getElementById('clearRadicalBtn');
+      if (!bar || !panel) return;
+
+      const hasKanwa = getKanwaDictionaries().length > 0;
+      const showBar = hasKanwa && (
+        !state.singleBookId ||
+        isKanwaDict((state.catalog && state.catalog.dictionaries || []).find(d => d.id === state.singleBookId))
+      );
+      bar.classList.toggle('hidden', !showBar);
+      if (!showBar) {
+        panel.classList.add('hidden');
+        return;
+      }
+
+      if (state.radicalQuery && state.radicalQuery.radical) {
+        const m = getRadicalMeta(state.radicalQuery.radical);
+        badge.textContent = `${m.glyph || state.radicalQuery.radical}部・残${state.radicalQuery.rem}画`;
+        badge.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+      }
+
+      panel.classList.toggle('hidden', !state.radicalPickerOpen);
+      if (!state.radicalPickerOpen) return;
+
+      const strokeTabsEl = document.getElementById('radicalStrokeTabs');
+      const gridEl = document.getElementById('radicalGlyphGrid');
+      const remBtnsEl = document.getElementById('radicalRemButtons');
+      const remInputEl = document.getElementById('radicalRemInput');
+
+      // 1..17 stroke tabs
+      strokeTabsEl.innerHTML = Array.from({ length: 17 }, (_, i) => i + 1).map(st => {
+        const active = state.radicalStrokeTab === st;
+        return `<button type="button" data-rad-stroke="${st}" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition ${
+          active ? 'bg-emerald-800 text-white' : 'bg-white text-stone-600 border border-stone-200 hover:bg-emerald-100'
+        }">${st}画</button>`;
+      }).join('');
+
+      const radicals = getMergedRadicalList().filter(r => r.strokes === state.radicalStrokeTab);
+      gridEl.innerHTML = radicals.map(r => {
+        const active = state.radicalSelectedId === r.id;
+        const tip = `${r.num}番 ${r.glyph}${r.variants ? '（' + r.variants + '）' : ''} ${r.name}`;
+        return `<button type="button" data-rad-id="${escapeHtml(r.id)}" title="${escapeHtml(tip)}" class="flex flex-col items-center justify-center py-1 px-0.5 rounded-md text-center transition ${
+          active
+            ? 'bg-emerald-800 text-white font-bold ring-2 ring-emerald-400'
+            : 'bg-stone-50 hover:bg-emerald-100 text-slate-800'
+        }">
+          <span class="text-base leading-tight">${escapeHtml(r.glyph)}</span>
+          <span class="text-[9px] leading-none opacity-75 truncate max-w-full">${escapeHtml(r.variants ? r.variants.slice(0, 2) : String(r.num))}</span>
+        </button>`;
+      }).join('');
+
+      const curRem = state.radicalRem;
+      if (remInputEl && document.activeElement !== remInputEl) {
+        remInputEl.value = curRem !== null && curRem !== undefined ? String(curRem) : '';
+      }
+      remBtnsEl.innerHTML = Array.from({ length: 21 }, (_, i) => i).map(rem => {
+        const active = curRem === rem && Boolean(state.radicalSelectedId);
+        return `<button type="button" data-rad-rem="${rem}" class="min-w-[2rem] px-1.5 py-0.5 rounded-md text-[11px] font-mono font-semibold transition ${
+          active ? 'bg-emerald-800 text-white' : 'bg-white text-stone-700 border border-stone-200 hover:bg-emerald-100'
+        }">${rem}</button>`;
+      }).join('');
+    }
+
     async function initData() {
       const params = new URLSearchParams(window.location.search);
       state.singleBookId = params.get('book') || null;
@@ -1687,6 +2290,16 @@ function searchDictionary(dictData, rawQuery) {
         state.query = initialQuery;
         const qi = document.getElementById('queryInput');
         if (qi) qi.value = initialQuery;
+      }
+      const initialRad = (params.get('rad') || '').trim();
+      const initialRem = params.get('rem');
+      if (initialRad) {
+        const remNum = Math.max(0, Math.floor(Number(initialRem) || 0));
+        const rMeta = getRadicalMeta(initialRad);
+        state.radicalSelectedId = initialRad;
+        state.radicalRem = remNum;
+        if (rMeta.strokes >= 1 && rMeta.strokes <= 17) state.radicalStrokeTab = rMeta.strokes;
+        state.radicalQuery = { radical: initialRad, rem: remNum, sourceLabel: '部首・残画数' };
       }
       try {
         if (window.__INLINE_BUNDLE__) {
@@ -1769,6 +2382,13 @@ function searchDictionary(dictData, rawQuery) {
 
     function getDictQueryForHeadword(meta) {
       if (!meta || meta.isExternal || meta.fulltextOnly) return '';
+      if (isKanwaDict(meta)) {
+        if (state.radicalQuery && state.radicalQuery.radical) {
+          return state.radicalQuery;
+        }
+        const src = (state.kanaSourceTerm || state.query || '').trim();
+        return /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/.test(src) ? src : '';
+      }
       if (meta.script === 'kana') return state.resolvedKana || '';
       if (meta.script === 'latin') return state.resolvedLatin || '';
       return '';
@@ -1820,25 +2440,36 @@ function searchDictionary(dictData, rawQuery) {
       });
       const raw = state.query.trim();
 
-      const kanaItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && d.script === 'kana'), raw);
-      const latinItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && d.script === 'latin'), raw);
-      const otherNdlItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && d.script !== 'kana' && d.script !== 'latin'), raw);
+      const kanwaItems = sortWithinCategory(baseItems.filter(d => isKanwaDict(d)), raw);
+      const kanaItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !isKanwaDict(d) && d.script === 'kana'), raw);
+      const latinItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !isKanwaDict(d) && d.script === 'latin'), raw);
+      const otherNdlItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !isKanwaDict(d) && d.script !== 'kana' && d.script !== 'latin'), raw);
       const extItems = baseItems.filter(d => d.isExternal);
 
-      // Order: foreign first for latin or bilingual_split queries; Japanese first for kana/kanji/mixed_inline
       const foreignFirst = (
         state.queryMode === 'latin' ||
         state.queryMode === 'bilingual_split' ||
         (state.scriptFilter === 'latin')
       );
+      const singleKanjiFirst = Boolean(raw && /^[\u4E00-\u9FFF]$/.test(raw));
+
+      const kanaGroup = kanaItems.length ? { key: 'kana', label: '日本語辞典', badgeClass: 'bg-indigo-100 text-indigo-800', lineClass: 'bg-indigo-200/80', items: kanaItems } : null;
+      const kanwaGroup = kanwaItems.length ? { key: 'kanwa', label: '漢和辞典', badgeClass: 'bg-emerald-100 text-emerald-800', lineClass: 'bg-emerald-200/80', items: kanwaItems } : null;
+      const latinGroup = latinItems.length ? { key: 'latin', label: '外国語辞典', badgeClass: 'bg-rose-100 text-rose-800', lineClass: 'bg-rose-200/80', items: latinItems } : null;
 
       const groups = [];
       if (foreignFirst) {
-        if (latinItems.length) groups.push({ key: 'latin', label: '外国語辞典', badgeClass: 'bg-rose-100 text-rose-800', lineClass: 'bg-rose-200/80', items: latinItems });
-        if (kanaItems.length) groups.push({ key: 'kana', label: '日本語辞典', badgeClass: 'bg-indigo-100 text-indigo-800', lineClass: 'bg-indigo-200/80', items: kanaItems });
+        if (latinGroup) groups.push(latinGroup);
+        if (kanaGroup) groups.push(kanaGroup);
+        if (kanwaGroup) groups.push(kanwaGroup);
+      } else if (singleKanjiFirst) {
+        if (kanwaGroup) groups.push(kanwaGroup);
+        if (kanaGroup) groups.push(kanaGroup);
+        if (latinGroup) groups.push(latinGroup);
       } else {
-        if (kanaItems.length) groups.push({ key: 'kana', label: '日本語辞典', badgeClass: 'bg-indigo-100 text-indigo-800', lineClass: 'bg-indigo-200/80', items: kanaItems });
-        if (latinItems.length) groups.push({ key: 'latin', label: '外国語辞典', badgeClass: 'bg-rose-100 text-rose-800', lineClass: 'bg-rose-200/80', items: latinItems });
+        if (kanaGroup) groups.push(kanaGroup);
+        if (kanwaGroup) groups.push(kanwaGroup);
+        if (latinGroup) groups.push(latinGroup);
       }
       if (otherNdlItems.length) groups.push({ key: 'other', label: 'その他の辞典', badgeClass: 'bg-stone-200 text-stone-700', lineClass: 'bg-stone-200/80', items: otherNdlItems });
       if (extItems.length) groups.push({ key: 'external', label: '外部辞典', badgeClass: 'bg-sky-100 text-sky-800', lineClass: 'bg-sky-200/80', items: extItems });
@@ -1954,7 +2585,7 @@ function searchDictionary(dictData, rawQuery) {
         banner.classList.add('hidden');
         backBtn.classList.add('hidden');
         if (searchSec) {
-          searchSec.classList.remove('border-indigo-400', 'ring-2', 'ring-indigo-100', 'border-rose-400', 'ring-rose-100', 'border-slate-400', 'ring-slate-100');
+          searchSec.classList.remove('border-indigo-400', 'ring-2', 'ring-indigo-100', 'border-emerald-400', 'ring-emerald-100', 'border-rose-400', 'ring-rose-100', 'border-slate-400', 'ring-slate-100');
           searchSec.classList.add('border-stone-200');
         }
         if (qInput) qInput.placeholder = '検索語句を入力';
@@ -1972,19 +2603,23 @@ function searchDictionary(dictData, rawQuery) {
       backBtn.classList.remove('hidden');
       banner.classList.remove('hidden');
 
-      const isJa = meta.script === 'kana';
-      const isLat = meta.script === 'latin';
+      const isKanwa = isKanwaDict(meta);
+      const isJa = !isKanwa && meta.script === 'kana';
+      const isLat = !isKanwa && meta.script === 'latin';
       banner.className = 'text-white rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 shadow-md transition-colors select-none ' + (
-        isJa
-          ? 'bg-indigo-950 border-2 border-indigo-400/60'
-          : isLat
-            ? 'bg-rose-950 border-2 border-rose-400/60'
-            : 'bg-slate-900 border-2 border-slate-500/60'
+        isKanwa
+          ? 'bg-emerald-950 border-2 border-emerald-400/60'
+          : isJa
+            ? 'bg-indigo-950 border-2 border-indigo-400/60'
+            : isLat
+              ? 'bg-rose-950 border-2 border-rose-400/60'
+              : 'bg-slate-900 border-2 border-slate-500/60'
       );
 
       if (searchSec) {
-        searchSec.classList.remove('border-stone-200', 'border-indigo-400', 'ring-2', 'ring-indigo-100', 'border-rose-400', 'ring-rose-100', 'border-slate-400', 'ring-slate-100');
-        if (isJa) searchSec.classList.add('border-indigo-400', 'ring-2', 'ring-indigo-100');
+        searchSec.classList.remove('border-stone-200', 'border-indigo-400', 'ring-2', 'ring-indigo-100', 'border-emerald-400', 'ring-emerald-100', 'border-rose-400', 'ring-rose-100', 'border-slate-400', 'ring-slate-100');
+        if (isKanwa) searchSec.classList.add('border-emerald-400', 'ring-2', 'ring-emerald-100');
+        else if (isJa) searchSec.classList.add('border-indigo-400', 'ring-2', 'ring-indigo-100');
         else if (isLat) searchSec.classList.add('border-rose-400', 'ring-2', 'ring-rose-100');
         else searchSec.classList.add('border-slate-400', 'ring-2', 'ring-slate-100');
       }
@@ -1995,25 +2630,29 @@ function searchDictionary(dictData, rawQuery) {
       const curIdx = switchList.findIndex(d => d.id === meta.id);
       const posLabel = curIdx >= 0 ? `${curIdx + 1} / ${switchList.length}` : '';
 
-      const jaOpts = switchList.filter(d => d.script === 'kana');
-      const latOpts = switchList.filter(d => d.script === 'latin');
-      const otherOpts = switchList.filter(d => d.script !== 'kana' && d.script !== 'latin');
+      const kanwaOpts = switchList.filter(d => isKanwaDict(d));
+      const jaOpts = switchList.filter(d => !isKanwaDict(d) && d.script === 'kana');
+      const latOpts = switchList.filter(d => !isKanwaDict(d) && d.script === 'latin');
+      const otherOpts = switchList.filter(d => !isKanwaDict(d) && d.script !== 'kana' && d.script !== 'latin');
       const renderOpt = (d) => {
         const suffix = d.fulltextOnly ? '（全文のみ）' : '';
         return `<option value="${escapeHtml(d.id)}" ${d.id === meta.id ? 'selected' : ''}>${escapeHtml(d.title)}${suffix}</option>`;
       };
       const optGroupsHtml = [
         jaOpts.length ? `<optgroup label="日本語辞典">${jaOpts.map(renderOpt).join('')}</optgroup>` : '',
+        kanwaOpts.length ? `<optgroup label="漢和辞典">${kanwaOpts.map(renderOpt).join('')}</optgroup>` : '',
         latOpts.length ? `<optgroup label="外国語辞典">${latOpts.map(renderOpt).join('')}</optgroup>` : '',
         otherOpts.length ? `<optgroup label="その他">${otherOpts.map(renderOpt).join('')}</optgroup>` : ''
       ].join('');
 
-      const subTextClass = isJa ? 'text-indigo-200/90' : isLat ? 'text-rose-200/90' : 'text-slate-300';
-      const ctrlBtnClass = isJa
-        ? 'bg-indigo-900/90 hover:bg-indigo-800 border-indigo-400/40'
-        : isLat
-          ? 'bg-rose-900/90 hover:bg-rose-800 border-rose-400/40'
-          : 'bg-slate-800 hover:bg-slate-700 border-slate-500/40';
+      const subTextClass = isKanwa ? 'text-emerald-200/90' : isJa ? 'text-indigo-200/90' : isLat ? 'text-rose-200/90' : 'text-slate-300';
+      const ctrlBtnClass = isKanwa
+        ? 'bg-emerald-900/90 hover:bg-emerald-800 border-emerald-400/40'
+        : isJa
+          ? 'bg-indigo-900/90 hover:bg-indigo-800 border-indigo-400/40'
+          : isLat
+            ? 'bg-rose-900/90 hover:bg-rose-800 border-rose-400/40'
+            : 'bg-slate-800 hover:bg-slate-700 border-slate-500/40';
 
       banner.innerHTML = `
         <div class="space-y-2.5">
@@ -2123,42 +2762,32 @@ function searchDictionary(dictData, rawQuery) {
       const kanaDicts = hasCuratedKana
         ? targets.filter(d => d.script === 'kana')
         : targets.filter(isModernKanaDict);
-      // Sample pools are per language, not per script: a French dictionary
-      // must not draw from the English pool just because both use Latin letters.
-      const hasCuratedFr = sdata && Array.isArray(sdata.fr) && sdata.fr.length > 0;
-      const frDicts = targets.filter(d => d.lang === 'fr');
-      const latinDicts = targets.filter(d => d.script === 'latin' && !(hasCuratedFr && d.lang === 'fr'));
+      const latinDicts = targets.filter(d => d.script === 'latin');
 
-      const pools = [];
-      if (kanaDicts.length) {
-        pools.push(hasCuratedKana
-          ? sdata.kana.map(item => Array.isArray(item) ? String(item[0]) : String(item))
-          : collectSamplePool(kanaDicts));
-      }
-      if (latinDicts.length) {
-        pools.push(hasCuratedLatin
-          ? sdata.latin.map(String)
-          : collectSamplePool(latinDicts));
-      }
-      if (frDicts.length && hasCuratedFr) {
-        pools.push(sdata.fr.map(String));
-      }
+      const getKanaPool = () => hasCuratedKana
+        ? sdata.kana.map(item => Array.isArray(item) ? String(item[0]) : String(item))
+        : collectSamplePool(kanaDicts);
+      const getLatinPool = () => hasCuratedLatin
+        ? sdata.latin.map(String)
+        : collectSamplePool(latinDicts);
 
-      if (!pools.length) {
-        state.sampleWords = [];
-      } else if (pools.length === 1) {
-        state.sampleWords = pickRandomDistinct(pools[0], 3, exclude);
-      } else if (pools.length === 2) {
-        state.sampleWords = [
-          ...pickRandomDistinct(pools[0], 2, exclude),
-          ...pickRandomDistinct(pools[1], 2, exclude),
-        ];
+      if (kanaDicts.length && latinDicts.length) {
+        const kanaPicked = pickRandomDistinct(getKanaPool(), 2, exclude);
+        const latinPicked = pickRandomDistinct(getLatinPool(), 2, exclude);
+        state.sampleWords = [...kanaPicked, ...latinPicked];
+      } else if (kanaDicts.length) {
+        state.sampleWords = pickRandomDistinct(getKanaPool(), 3, exclude);
+      } else if (latinDicts.length) {
+        state.sampleWords = pickRandomDistinct(getLatinPool(), 3, exclude);
       } else {
-        state.sampleWords = [
-          ...pickRandomDistinct(pools[0], 2, exclude),
-          ...pickRandomDistinct(pools[1], 1, exclude),
-          ...pickRandomDistinct(pools[2], 1, exclude),
-        ];
+        const kanwaDicts = targets.filter(d => isKanwaDict(d));
+        if (kanwaDicts.length) {
+          const kPool = collectSamplePool(kanwaDicts);
+          const fallbackKanji = ['響', '翠', '龍', '鬱', '風', '星', '森', '燈'];
+          state.sampleWords = pickRandomDistinct(kPool.length ? kPool : fallbackKanji, 3, exclude);
+        } else {
+          state.sampleWords = [];
+        }
       }
     }
 
@@ -2209,7 +2838,7 @@ function searchDictionary(dictData, rawQuery) {
       }
       box.classList.remove('hidden');
       box.classList.add('flex');
-      const CAT_SHORT_LABELS = { '国語・ことば': '国語', '英語・外国語': '外国語' };
+      const CAT_SHORT_LABELS = { '国語・ことば': '国語', '漢和・漢字': '漢和', '英語・外国語': '外国語' };
       box.innerHTML = ['all', ...cats].map(c => {
         const active = state.categoryFilter === c;
         const label = c === 'all' ? 'すべて' : (CAT_SHORT_LABELS[c] || c);
@@ -2367,6 +2996,14 @@ function searchDictionary(dictData, rawQuery) {
     }
 
     function getCardTheme(meta) {
+      if (isKanwaDict(meta)) {
+        return {
+          cardBorder: 'border-emerald-200/90 border-l-4 border-l-emerald-600',
+          primaryBtn: 'bg-emerald-900 hover:bg-emerald-800 text-white',
+          fulltextBtn: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200',
+          subBtn: 'bg-emerald-50/70 hover:bg-emerald-100 text-emerald-900'
+        };
+      }
       if (meta && meta.script === 'kana') {
         return {
           cardBorder: 'border-indigo-200/90 border-l-4 border-l-indigo-500',
@@ -2522,11 +3159,29 @@ function searchDictionary(dictData, rawQuery) {
       const isConfirmedNotListed = Boolean(isApiQueried && isDictFullIndexed && apiHits.length === 0);
       const modeBadge = isConfirmedNotListed
         ? '<span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-600 text-[10px] font-semibold shrink-0">立項なし（推定）</span>'
-        : (res.isInterpolated
-            ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-medium shrink-0">補間</span>'
-            : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold shrink-0">コマ索引</span>');
-      const fullTextUrl = `${res.url}?keyword=${encodeURIComponent(raw)}`;
-      const rightAction = `<a href="${escapeHtml(fullTextUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>`;
+        : (res.isRadicalSearch
+            ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[10px] font-semibold shrink-0">${escapeHtml(res.rsSourceLabel || '部首索引')}</span>`
+            : (res.isInterpolated
+                ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-medium shrink-0">補間</span>'
+                : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold shrink-0">コマ索引</span>'));
+      const kwForFulltext = raw || res.analyzedChar || '';
+      const fullTextUrl = `${res.url}${kwForFulltext ? '?keyword=' + encodeURIComponent(kwForFulltext) : ''}`;
+      const rightAction = kwForFulltext
+        ? `<a href="${escapeHtml(fullTextUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(kwForFulltext)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>`
+        : '';
+      const kanwaExtraHtml = res.isRadicalSearch ? (() => {
+        const guideHtml = res.isMultiFrame
+          ? `<p class="text-[11px] text-emerald-900 bg-emerald-50 border border-emerald-200/80 rounded-lg px-2.5 py-1.5 leading-relaxed">同じ画数の先頭コマが開きます。検索した漢字が見つからない場合は、紙面上部の柱を見ながら前後のコマを探してください。</p>`
+          : '';
+        const altHtml = (res.altCandidates && res.altCandidates.length > 0)
+          ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
+              <span>別候補：</span>
+              ${res.altCandidates.map(a => `<button type="button" class="kanwa-alt-btn px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 font-medium transition" data-rad="${escapeHtml(a.radical)}" data-rem="${a.rem}">${escapeHtml(a.label)}</button>`).join('')}
+            </div>`
+          : '';
+        const adjustBtn = `<button type="button" class="kanwa-adjust-btn inline-flex items-center gap-1 text-[11px] font-medium text-emerald-800 hover:underline" data-rad="${escapeHtml(res.radicalId)}" data-rem="${res.rem}"><i data-lucide="sliders-horizontal" class="w-3 h-3"></i> 部首・画数を微調整</button>`;
+        return `<div class="space-y-1.5">${guideHtml}<div class="flex items-center justify-between gap-2 flex-wrap">${altHtml}${adjustBtn}</div></div>`;
+      })() : '';
       const extraVolsBar = vols.length > 1
         ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
             <span>各巻全文：</span>
@@ -2559,9 +3214,12 @@ function searchDictionary(dictData, rawQuery) {
               </div>
             </div>
             <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 text-xs text-stone-500">
-              <span class="text-slate-900 font-semibold"><span class="font-mono font-bold text-sm">${res.frame}</span>コマ目</span>
+              <span class="text-slate-900 font-semibold"><span class="font-mono font-bold text-sm">${res.frame}</span>コマ目${res.endFrame ? `<span class="text-[11px] font-normal text-stone-500">（〜${res.endFrame}コマ）</span>` : ''}</span>
               ${res.volLabel && res.volLabel !== '全1巻' ? `<span class="text-[11px] text-stone-400">(${escapeHtml(res.volLabel)})</span>` : ''}
-              <span class="truncate">見出し：<strong class="text-slate-700">${escapeHtml(res.matchedHeadword)}</strong>${res.nextHeadword ? ' 〜 ' + escapeHtml(res.nextHeadword) : ' 〜'}</span>
+              ${res.isRadicalSearch
+                ? `<span class="truncate">${res.analyzedChar ? `「<strong class="text-slate-800">${escapeHtml(res.analyzedChar)}</strong>」→ ` : ''}<strong class="text-emerald-800">${escapeHtml(res.radicalDisplay)}・残${res.rem}画</strong>${res.mergedFrom ? ` <span class="text-[10px] text-stone-400">(統合部首)</span>` : ''}</span>`
+                : `<span class="truncate">見出し：<strong class="text-slate-700">${escapeHtml(res.matchedHeadword)}</strong>${res.nextHeadword ? ' 〜 ' + escapeHtml(res.nextHeadword) : ' 〜'}</span>`
+              }
             </div>
           </div>
           <div class="space-y-1.5">
@@ -2572,6 +3230,7 @@ function searchDictionary(dictData, rawQuery) {
               </a>
               ${rightAction}
             </div>
+            ${kanwaExtraHtml}
             ${extraVolsBar}
           </div>
         </article>
@@ -2588,17 +3247,19 @@ function searchDictionary(dictData, rawQuery) {
       const extTargetCount = allItems.filter(d => d.isExternal).length;
       renderOrderPanel();
 
-      if (!raw) {
+      const hasRadicalQuery = Boolean(state.radicalQuery && state.radicalQuery.radical);
+      if (!raw && !hasRadicalQuery) {
         countEl.textContent = extTargetCount > 0
           ? `対象辞典：${ndlTargetCount}冊＋外部${extTargetCount}`
           : `対象辞典：${ndlTargetCount}冊`;
-        grid.innerHTML = '<div class="bg-white border border-dashed border-stone-300 rounded-2xl p-6 text-center text-sm text-stone-500">検索語句を入力すると、該当コマへの直リンクがここに表示されます。</div>';
+        grid.innerHTML = '<div class="bg-white border border-dashed border-stone-300 rounded-2xl p-6 text-center text-sm text-stone-500">検索語句を入力するか、「部首・残画数で引く」を選ぶと該当コマへの直リンクが表示されます。</div>';
         return;
       }
 
       const counters = { headwordHits: 0, fulltextHits: 0, extHits: 0 };
       const sectionsHtml = groups.map(group => {
         const cards = group.items.map(meta => {
+          if (!raw && hasRadicalQuery && !isKanwaDict(meta)) return '';
           if (meta.isExternal) {
             const card = renderExternalCard(meta, raw);
             if (card) counters.extHits++;
@@ -2655,9 +3316,10 @@ function searchDictionary(dictData, rawQuery) {
       const dicts = getOrderedDictionaries();
       document.getElementById('dictTotalBadge').textContent = `全${dicts.length}冊`;
 
-      const kanaDicts = dicts.filter(d => d.script === 'kana');
-      const latinDicts = dicts.filter(d => d.script === 'latin');
-      const otherDicts = dicts.filter(d => d.script !== 'kana' && d.script !== 'latin');
+      const kanwaDicts = dicts.filter(d => isKanwaDict(d));
+      const kanaDicts = dicts.filter(d => !isKanwaDict(d) && d.script === 'kana');
+      const latinDicts = dicts.filter(d => !isKanwaDict(d) && d.script === 'latin');
+      const otherDicts = dicts.filter(d => !isKanwaDict(d) && d.script !== 'kana' && d.script !== 'latin');
 
       const groups = [];
       if (kanaDicts.length) {
@@ -2668,6 +3330,16 @@ function searchDictionary(dictData, rawQuery) {
           rowBorder: 'border-indigo-200/80 border-l-4 border-l-indigo-500 bg-indigo-50/20',
           btnClass: 'bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200/80',
           items: kanaDicts
+        });
+      }
+      if (kanwaDicts.length) {
+        groups.push({
+          label: '漢和辞典',
+          badgeClass: 'bg-emerald-100 text-emerald-800',
+          lineClass: 'bg-emerald-200/80',
+          rowBorder: 'border-emerald-200/80 border-l-4 border-l-emerald-600 bg-emerald-50/20',
+          btnClass: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200/80',
+          items: kanwaDicts
         });
       }
       if (latinDicts.length) {
@@ -2837,6 +3509,7 @@ function searchDictionary(dictData, rawQuery) {
       renderTabs();
       renderSingleBanner();
       renderCategories();
+      renderRadicalPicker();
       renderFeedback();
       renderSampleWords();
       renderResults();
@@ -2876,6 +3549,10 @@ function searchDictionary(dictData, rawQuery) {
     queryInput.addEventListener('input', (e) => {
       if (state.isComposing) return;
       state.query = e.target.value;
+      if (state.radicalQuery) {
+        state.radicalQuery = null;
+        renderRadicalPicker();
+      }
       document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
       updateBookmarkCurrentBtn();
       resolveQueryAndRender();
@@ -3534,12 +4211,100 @@ function searchDictionary(dictData, rawQuery) {
       copyShareUrlBtn.addEventListener('click', copyShareUrl);
     }
 
+
+    // Radical & Residual Strokes Picker Event Listeners
+    const toggleRadicalPickerBtn = document.getElementById('toggleRadicalPickerBtn');
+    if (toggleRadicalPickerBtn) {
+      toggleRadicalPickerBtn.addEventListener('click', () => {
+        state.radicalPickerOpen = !state.radicalPickerOpen;
+        renderRadicalPicker();
+        if (window.lucide) window.lucide.createIcons();
+      });
+    }
+    const closeRadicalPickerBtn = document.getElementById('closeRadicalPickerBtn');
+    if (closeRadicalPickerBtn) {
+      closeRadicalPickerBtn.addEventListener('click', () => {
+        state.radicalPickerOpen = false;
+        renderRadicalPicker();
+      });
+    }
+    const clearRadicalBtn = document.getElementById('clearRadicalBtn');
+    if (clearRadicalBtn) {
+      clearRadicalBtn.addEventListener('click', () => setRadicalQuery('', null, false));
+    }
+    const radicalPickerPanel = document.getElementById('radicalPickerPanel');
+    if (radicalPickerPanel) {
+      radicalPickerPanel.addEventListener('click', (e) => {
+        const stBtn = e.target.closest('[data-rad-stroke]');
+        if (stBtn) {
+          state.radicalStrokeTab = Number(stBtn.dataset.radStroke) || 1;
+          renderRadicalPicker();
+          return;
+        }
+        const radBtn = e.target.closest('[data-rad-id]');
+        if (radBtn) {
+          const rId = radBtn.dataset.radId;
+          const rem = state.radicalRem !== null ? state.radicalRem : 0;
+          setRadicalQuery(rId, rem, true);
+          return;
+        }
+        const remBtn = e.target.closest('[data-rad-rem]');
+        if (remBtn) {
+          const rem = Number(remBtn.dataset.radRem) || 0;
+          state.radicalRem = rem;
+          if (state.radicalSelectedId) {
+            setRadicalQuery(state.radicalSelectedId, rem, true);
+          } else {
+            renderRadicalPicker();
+            showToast('先に上の表から部首を選んでください');
+          }
+        }
+      });
+    }
+    const radicalRemInput = document.getElementById('radicalRemInput');
+    if (radicalRemInput) {
+      radicalRemInput.addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        if (val === '') return;
+        const rem = Math.max(0, Math.min(40, Math.floor(Number(val) || 0)));
+        state.radicalRem = rem;
+        if (state.radicalSelectedId) {
+          setRadicalQuery(state.radicalSelectedId, rem, true);
+        }
+      });
+    }
+    const resultsGridEl = document.getElementById('resultsGrid');
+    if (resultsGridEl) {
+      resultsGridEl.addEventListener('click', (e) => {
+        const altBtn = e.target.closest('.kanwa-alt-btn');
+        if (altBtn) {
+          setRadicalQuery(altBtn.dataset.rad, Number(altBtn.dataset.rem) || 0, false);
+          return;
+        }
+        const adjBtn = e.target.closest('.kanwa-adjust-btn');
+        if (adjBtn) {
+          setRadicalQuery(adjBtn.dataset.rad, Number(adjBtn.dataset.rem) || 0, true);
+          const panel = document.getElementById('radicalPickerPanel');
+          if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+    }
+
     window.addEventListener('popstate', () => {
       const params = new URLSearchParams(window.location.search);
       state.singleBookId = params.get('book') || null;
       const nextQ = (params.get('q') || '').trim();
+      const nextRad = (params.get('rad') || '').trim();
+      const nextRem = params.get('rem');
       state.query = nextQ;
       queryInput.value = nextQ;
+      if (nextRad) {
+        state.radicalSelectedId = nextRad;
+        state.radicalRem = Math.max(0, Math.floor(Number(nextRem) || 0));
+        state.radicalQuery = { radical: nextRad, rem: state.radicalRem, sourceLabel: '部首・残画数' };
+      } else {
+        state.radicalQuery = null;
+      }
       renderAll();
       if (nextQ) resolveQueryAndRender();
     });
