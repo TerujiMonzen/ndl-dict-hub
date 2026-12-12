@@ -181,6 +181,21 @@
       "pid": "2496870",
       "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
       "lang": "en"
+    },
+    {
+      "id": "readers2",
+      "title": "リーダーズ英和辞典 第2版, 机上版",
+      "author": "松田徳一郎 ほか編",
+      "publisher": "研究社",
+      "year": "1999",
+      "category": "英語・外国語",
+      "script": "latin",
+      "sortRule": "latin_std",
+      "access": "個人送信サービス対象",
+      "volumesCount": 1,
+      "dataFile": "data/readers2.json",
+      "note": "",
+      "lang": "en"
     }
   ]
 }
