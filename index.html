@@ -900,7 +900,7 @@ function normalizeKanwaBoundaryIndex(dictData) {
     }
   });
 
-  const merged = {};
+  const merged = { '23': '22', '35': '34', '73': '72' };
   if (dictData.mergedRadicals && typeof dictData.mergedRadicals === 'object') {
     Object.entries(dictData.mergedRadicals).forEach(([k, v]) => {
       merged[String(k)] = String(v);
@@ -923,11 +923,13 @@ function searchKanwaByRS(dictData, radicalKey, remStrokes, extraMeta) {
     mergedFrom = reqRad;
     reqRad = idx.merged[reqRad];
   }
-  // If independent radical id like "18b" is not in boundary table, fall back to numeric parent "18"
+  // Fallback between independent radical (e.g. "163b") and numeric parent ("163")
   if (!idx.byRadical.has(reqRad)) {
     const numOnly = reqRad.replace(/[^0-9].*$/, '');
     if (numOnly && idx.byRadical.has(numOnly)) {
       reqRad = numOnly;
+    } else if (numOnly && idx.byRadical.has(numOnly + 'b')) {
+      reqRad = numOnly + 'b';
     } else if (numOnly && idx.merged[numOnly] && idx.byRadical.has(idx.merged[numOnly])) {
       mergedFrom = numOnly;
       reqRad = idx.merged[numOnly];
@@ -1061,17 +1063,37 @@ function searchDictionary(dictData, rawQuery) {
         }
       }
       if (rsList.length > 0) {
-        const primary = rsList[0];
-        const alts = rsList.slice(1).map(a => {
-          const m = getRadicalMeta(a.radical, dictData);
-          return { radical: a.radical, rem: a.rem, label: `${m.glyph || a.radical}部・残${a.rem}画` };
-        });
-        const boundaryHit = searchKanwaByRS(dictData, primary.radical, primary.rem, {
-          analyzedChar: ch,
-          sourceLabel,
-          altCandidates: alts
-        });
-        if (boundaryHit) return boundaryHit;
+        const idx = normalizeKanwaBoundaryIndex(dictData);
+        for (let i = 0; i < rsList.length; i++) {
+          const cand = rsList[i];
+          const altMap = new Map();
+          // Remaining Unihan/exception candidates
+          rsList.forEach((a, j) => {
+            if (j === i) return;
+            const m = getRadicalMeta(a.radical, dictData);
+            const key = `${a.radical}:${a.rem}`;
+            altMap.set(key, { radical: a.radical, rem: a.rem, label: `${m.glyph || a.radical}部・残${a.rem}画` });
+          });
+          // If this dictionary has an independent sibling radical (e.g. 85 -> 85b 氵, 64 -> 64b 扌), offer 1-tap switch
+          const baseNum = String(cand.radical).replace(/[^0-9].*$/, '');
+          const sibId = baseNum + 'b';
+          if (idx && idx.byRadical.has(sibId) && String(cand.radical) !== sibId) {
+            const sm = getRadicalMeta(sibId, dictData);
+            const key = `${sibId}:${cand.rem}`;
+            if (!altMap.has(key)) {
+              altMap.set(key, { radical: sibId, rem: cand.rem, label: `${sm.glyph || sibId}部・残${cand.rem}画` });
+            }
+          }
+          const boundaryHit = searchKanwaByRS(dictData, cand.radical, cand.rem, {
+            analyzedChar: ch,
+            sourceLabel,
+            altCandidates: Array.from(altMap.values())
+          });
+          if (boundaryHit) {
+            boundaryHit.altCandidates = boundaryHit.altCandidates.filter(a => !(String(a.radical) === String(boundaryHit.radicalId) && a.rem === boundaryHit.rem));
+            return boundaryHit;
+          }
+        }
       }
     }
     // 4. Fallback: exact kanji headword in volumes[].entries
@@ -2090,7 +2112,8 @@ function searchDictionary(dictData, rawQuery) {
         return;
       }
 
-      if (state.readingCandidates.length > 0) {
+      const targetHasKana = getTargetDictionaries().some(d => d.script === 'kana');
+      if (state.readingCandidates.length > 0 && targetHasKana) {
         const targetTerm = state.kanaSourceTerm || raw;
         const pills = state.readingCandidates.map(r => {
           const active = r === state.resolvedKana;
@@ -2138,12 +2161,13 @@ function searchDictionary(dictData, rawQuery) {
             window.__KANJI_RS_DATA__ = window.__INLINE_BUNDLE__.kanjiRs;
             return window.__KANJI_RS_DATA__;
           }
-          const res = await fetch('./data/kanji_rs.json', { cache: 'force-cache' });
+          const res = await fetch('./data/kanji_rs.json', { cache: 'no-cache' });
           if (res.ok) {
             window.__KANJI_RS_DATA__ = await res.json();
             return window.__KANJI_RS_DATA__;
           }
         } catch (e) {}
+        state.kanjiRsPromise = null;
         return null;
       })();
       return state.kanjiRsPromise;
@@ -2319,6 +2343,7 @@ function searchDictionary(dictData, rawQuery) {
             }),
             (async () => {
               try {
+                ensureKanjiRsLoaded();
                 const sr = await fetch('./data/sample_words.json', { cache: 'no-store' });
                 if (sr.ok) {
                   const sdata = await sr.json();
