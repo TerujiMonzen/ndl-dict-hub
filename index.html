@@ -2750,45 +2750,28 @@ function searchDictionary(dictData, rawQuery) {
 
     function refreshSampleWords() {
       const targets = getSampleTargetDictionaries();
-      if (!targets.length) {
-        state.sampleWords = [];
-        return;
-      }
+      if (!targets.length) { state.sampleWords = []; return; }
       const exclude = new Set();
-      const sdata = state.sampleWordsData;
-      const hasCuratedKana = sdata && Array.isArray(sdata.kana) && sdata.kana.length > 0;
-      const hasCuratedLatin = sdata && Array.isArray(sdata.latin) && sdata.latin.length > 0;
-
-      const kanaDicts = hasCuratedKana
-        ? targets.filter(d => d.script === 'kana')
-        : targets.filter(isModernKanaDict);
-      const latinDicts = targets.filter(d => d.script === 'latin');
-
-      const getKanaPool = () => hasCuratedKana
-        ? sdata.kana.map(item => Array.isArray(item) ? String(item[0]) : String(item))
-        : collectSamplePool(kanaDicts);
-      const getLatinPool = () => hasCuratedLatin
-        ? sdata.latin.map(String)
-        : collectSamplePool(latinDicts);
-
-      if (kanaDicts.length && latinDicts.length) {
-        const kanaPicked = pickRandomDistinct(getKanaPool(), 2, exclude);
-        const latinPicked = pickRandomDistinct(getLatinPool(), 2, exclude);
-        state.sampleWords = [...kanaPicked, ...latinPicked];
-      } else if (kanaDicts.length) {
-        state.sampleWords = pickRandomDistinct(getKanaPool(), 3, exclude);
-      } else if (latinDicts.length) {
-        state.sampleWords = pickRandomDistinct(getLatinPool(), 3, exclude);
-      } else {
-        const kanwaDicts = targets.filter(d => isKanwaDict(d));
-        if (kanwaDicts.length) {
-          const kPool = collectSamplePool(kanwaDicts);
-          const fallbackKanji = ['響', '翠', '龍', '鬱', '風', '星', '森', '燈'];
-          state.sampleWords = pickRandomDistinct(kPool.length ? kPool : fallbackKanji, 3, exclude);
-        } else {
-          state.sampleWords = [];
-        }
-      }
+      const sdata = state.sampleWordsData || {};
+      const pools = [];
+      const seenCodes = new Set();
+      targets.forEach(d => {
+        const info = getDictLangInfo(d);
+        const code = info ? info.code : (d.script === 'kana' ? 'ja' : d.script === 'latin' ? 'en' : d.script === 'kanji' ? 'kanji' : '');
+        if (!code || seenCodes.has(code)) return;
+        seenCodes.add(code);
+        let pool = [];
+        if (code === 'ja' && Array.isArray(sdata.kana)) pool = sdata.kana.map(item => Array.isArray(item) ? String(item[0]) : String(item));
+        else if (code === 'en' && Array.isArray(sdata.latin)) pool = sdata.latin.map(String);
+        else if (code === 'fr' && Array.isArray(sdata.fr) && sdata.fr.length) pool = sdata.fr.map(String);
+        else if (code === 'fr' && Array.isArray(sdata.latin)) pool = sdata.latin.map(String);
+        else if (code === 'kanji' && Array.isArray(sdata.kanji) && sdata.kanji.length) pool = sdata.kanji.map(String);
+        else if (code === 'kanji') pool = ['響','翠','龍','鬱','風','星','森','燈'];
+        if (pool.length) pools.push(pool);
+      });
+      if (!pools.length) { state.sampleWords = []; return; }
+      const counts = pools.length === 1 ? [3] : pools.length === 2 ? [2,2] : pools.length === 3 ? [2,1,1] : pools.map(() => 1);
+      state.sampleWords = pools.flatMap((pool,i) => pickRandomDistinct(pool, counts[i] || 1, exclude));
     }
 
     function renderSampleWords() {
