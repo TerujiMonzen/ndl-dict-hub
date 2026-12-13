@@ -4319,6 +4319,10 @@ function searchDictionary(dictData, rawQuery) {
         }
         const adjBtn = e.target.closest('.kanwa-adjust-btn');
         if (adjBtn) {
+          if (!state.singleBookId) {
+            const kw = getKanwaDictionaries()[0];
+            if (kw) enterSingleBook(kw.id, { scrollTop: false });
+          }
           setRadicalQuery(adjBtn.dataset.rad, Number(adjBtn.dataset.rem) || 0, true);
           const panel = document.getElementById('radicalPickerPanel');
           if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
