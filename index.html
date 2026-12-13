@@ -3215,7 +3215,9 @@ function searchDictionary(dictData, rawQuery) {
               ${res.altCandidates.map(a => `<button type="button" class="kanwa-alt-btn px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 font-medium transition" data-rad="${escapeHtml(a.radical)}" data-rem="${a.rem}">${escapeHtml(a.label)}</button>`).join('')}
             </div>`
           : '';
-        const adjustBtn = `<button type="button" class="kanwa-adjust-btn inline-flex items-center gap-1 text-[11px] font-medium text-emerald-800 hover:underline" data-rad="${escapeHtml(res.radicalId)}" data-rem="${res.rem}"><i data-lucide="sliders-horizontal" class="w-3 h-3"></i> 部首・画数を微調整</button>`;
+        const adjustBtn = state.singleBookId
+          ? `<button type="button" class="kanwa-adjust-btn inline-flex items-center gap-1 text-[11px] font-medium text-emerald-800 hover:underline" data-rad="${escapeHtml(res.radicalId)}" data-rem="${res.rem}"><i data-lucide="sliders-horizontal" class="w-3 h-3"></i> 部首・画数を微調整</button>`
+          : '';
         return `<div class="space-y-1.5">${guideHtml}<div class="flex items-center justify-between gap-2 flex-wrap">${altHtml}${adjustBtn}</div></div>`;
       })() : '';
       const extraVolsBar = vols.length > 1
@@ -4319,10 +4321,6 @@ function searchDictionary(dictData, rawQuery) {
         }
         const adjBtn = e.target.closest('.kanwa-adjust-btn');
         if (adjBtn) {
-          if (!state.singleBookId) {
-            const kw = getKanwaDictionaries()[0];
-            if (kw) enterSingleBook(kw.id, { scrollTop: false });
-          }
           setRadicalQuery(adjBtn.dataset.rad, Number(adjBtn.dataset.rem) || 0, true);
           const panel = document.getElementById('radicalPickerPanel');
           if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
