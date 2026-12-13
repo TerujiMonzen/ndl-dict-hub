@@ -122,10 +122,11 @@
       "script": "kana",
       "access": "個人送信サービス対象",
       "volumesCount": 1,
-      "fulltextOnly": true,
       "pid": "13427102",
-      "note": "見出し語コマ索引を作成予定（現在は全文検索のみ）",
-      "lang": "ja"
+      "note": "",
+      "lang": "ja",
+      "dataFile": "data/kokugodaijiten.json",
+      "sortRule": "kana_modern_seidaku"
     },
     {
       "id": "reikai_kogo",
