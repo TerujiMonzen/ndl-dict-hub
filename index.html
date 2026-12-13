@@ -1299,6 +1299,7 @@ function searchDictionary(dictData, rawQuery) {
       apiLastQuery: '',
       apiIndexedDicts: new Set(),
       apiMatchesByDict: {},
+      apiContainsByDict: {},
       apiError: '',
       radicalPickerOpen: false,
       radicalStrokeTab: 1,
@@ -1454,6 +1455,7 @@ function searchDictionary(dictData, rawQuery) {
       state.apiLoading = false;
       state.apiLastQuery = '';
       state.apiMatchesByDict = {};
+      state.apiContainsByDict = {};
       state.apiError = '';
     }
 
@@ -1484,6 +1486,7 @@ function searchDictionary(dictData, rawQuery) {
         state.apiLastQuery = raw;
         state.apiIndexedDicts = new Set(cached.indexedDicts || []);
         state.apiMatchesByDict = cached.byDict || {};
+        state.apiContainsByDict = cached.containsByDict || {};
         state.apiError = '';
         renderResults();
         if (window.lucide) window.lucide.createIcons();
@@ -1500,7 +1503,7 @@ function searchDictionary(dictData, rawQuery) {
         const u = new URL(endpoint.includes('/api/') ? endpoint : (endpoint + '/api/search'));
         u.searchParams.set('q', raw);
         u.searchParams.set('mode', mode);
-        if (reading && reading !== raw) u.searchParams.set('reading', reading);
+        if (reading && reading !== raw && !/\p{Script=Han}/u.test(raw)) u.searchParams.set('reading', reading);
         if (dictParam) u.searchParams.set('dict', dictParam);
 
         const res = await fetch(u.toString(), { method: 'GET', mode: 'cors' });
@@ -1518,20 +1521,29 @@ function searchDictionary(dictData, rawQuery) {
           byDict[item.dict_id].push(item);
         });
 
+        const containsByDict = {};
+        (data.contains || []).forEach(item => {
+          if (!item || !item.dict_id) return;
+          if (!containsByDict[item.dict_id]) containsByDict[item.dict_id] = [];
+          containsByDict[item.dict_id].push(item);
+        });
+
         const indexedDicts = Array.isArray(data.indexedDicts) ? data.indexedDicts : [];
         if (state.apiCache.size > 300) state.apiCache.clear();
-        state.apiCache.set(cacheKey, { indexedDicts, byDict });
+        state.apiCache.set(cacheKey, { indexedDicts, byDict, containsByDict });
 
         state.apiLoading = false;
         state.apiLastQuery = raw;
         state.apiIndexedDicts = new Set(indexedDicts);
         state.apiMatchesByDict = byDict;
+        state.apiContainsByDict = containsByDict;
         state.apiError = '';
       } catch (err) {
         if (seq !== state.apiSeq) return;
         state.apiLoading = false;
         state.apiLastQuery = '';
         state.apiMatchesByDict = {};
+        state.apiContainsByDict = {};
         state.apiError = 'fallback';
       }
       renderResults();
@@ -3155,6 +3167,19 @@ function searchDictionary(dictData, rawQuery) {
         const verifiedBadge = isColumnOnly
           ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">関連コラム</span>'
           : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>';
+        const containsHits = isApiQueried ? (state.apiContainsByDict[meta.id] || []) : [];
+        const containsHtml = containsHits.length > 0
+          ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
+              <span>「${escapeHtml(raw)}」を含む見出し：</span>
+              ${containsHits.slice(0, 12).map(h => {
+                const hPid = h.pid || primaryPid;
+                const hUrl = `https://dl.ndl.go.jp/pid/${hPid}/1/${h.frame}`;
+                const hSide = h.side === 'L' ? '左' : (h.side === 'R' ? '右' : '');
+                return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(h.display)} (${h.frame}${hSide})</a>`;
+              }).join('')}
+              ${containsHits.length > 12 ? `<span>ほか${containsHits.length - 12}件</span>` : ''}
+            </div>`
+          : '';
         const extraHitsHtml = apiHits.length > 1
           ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
               <span>他の該当：</span>
@@ -3201,7 +3226,7 @@ function searchDictionary(dictData, rawQuery) {
                 </a>
                 <a href="${escapeHtml(fullTextUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
               </div>
-              ${extraHitsHtml}
+              ${containsHtml || extraHitsHtml}
             </div>
           </article>
         `;
