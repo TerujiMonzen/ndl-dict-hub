@@ -1924,7 +1924,7 @@ function searchDictionary(dictData, rawQuery) {
     }
 
     function isKogoDict(meta) {
-      return Boolean(meta && !meta.isExternal && !isKanwaDict(meta) && (meta.category === '古語・古文' || String(meta.lang || '').toLowerCase() === 'kogo' || /古語/.test(String(meta.title || ''))));
+      return Boolean(meta && !meta.isExternal && !isKanwaDict(meta) && ((meta.category === '古語・古文' || meta.category === '古語') || String(meta.lang || '').toLowerCase() === 'kogo' || /古語/.test(String(meta.title || ''))));
     }
 
     function getDictLangInfo(meta) {
