@@ -675,7 +675,7 @@ function parseSearchQuery(raw) {
   const clean = String(raw || '').trim();
   if (!clean) return { mode: 'empty', kanaSource: '', latinSource: '' };
   const tokens = clean.split(/[\s\u3000]+/).filter(Boolean);
-  const hasJaRe = /[ぁ-んァ-ヶーｰ\u4E00-\u9FFF々]/;
+  const hasJaRe = /[ぁ-んァ-ヶーｰ\p{Script=Han}々]/u;
   const hasLatRe = /[a-zA-Z]/;
 
   const jaTokens = [];
@@ -708,7 +708,7 @@ function parseSearchQuery(raw) {
   }
   if (jaTokens.length > 0) {
     const joined = jaTokens.join(' ');
-    const hasKanji = /[\u4E00-\u9FFF々]/.test(joined);
+    const hasKanji = /[\p{Script=Han}々]/u.test(joined);
     return {
       mode: hasKanji ? 'kanji' : 'kana',
       kanaSource: joined,
@@ -721,6 +721,9 @@ function parseSearchQuery(raw) {
       kanaSource: '',
       latinSource: latTokens.join(' ')
     };
+  }
+  if (/^[0-9０-９]{4,5}$/.test(clean)) {
+    return { mode: 'fcs', kanaSource: '', latinSource: '' };
   }
   return { mode: 'invalid', kanaSource: '', latinSource: '' };
 }
@@ -1425,7 +1428,15 @@ function searchDictionary(dictData, rawQuery) {
     async function fetchFullHeadwordMatches(opts = {}) {
       const endpoint = (state.apiEndpoint || '').replace(/\/+$/, '');
       const raw = (state.query || '').trim();
-      if (!endpoint || !raw || state.queryMode === 'empty' || state.queryMode === 'invalid') {
+      const dictsList = (state.catalog && state.catalog.dictionaries) || [];
+      const hasApiTarget = state.singleBookId
+        ? Boolean(
+            state.singleBookId === 'daikangorin' ||
+            (dictsList.find(d => d.id === state.singleBookId) || {}).hasFullIndex ||
+            state.apiIndexedDicts.has(state.singleBookId)
+          )
+        : Boolean(dictsList.some(d => d.hasFullIndex) || state.apiIndexedDicts.size > 0);
+      if (!hasApiTarget || !endpoint || !raw || state.queryMode === 'empty' || state.queryMode === 'invalid') {
         clearApiState();
         return;
       }

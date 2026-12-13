@@ -1,7 +1,7 @@
 {
   "siteTitle": "NDLデジコレ 横断辞典検索",
   "subtitle": "国立国会図書館デジタルコレクション 見出し語コマ検索",
-  "apiEndpoint": "",
+  "apiEndpoint": "https://ndl-dict-hub-api.monzenteruji.workers.dev",
   "dictionaries": [
     {
       "id": "reikai_kokugo",
@@ -77,6 +77,7 @@
       "volumesCount": 1,
       "pid": "13427849",
       "dataFile": "data/daikangorin.json",
+      "hasFullIndex": true,
       "note": "",
       "lang": "kanji"
     },
