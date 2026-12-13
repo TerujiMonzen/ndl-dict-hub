@@ -1300,6 +1300,7 @@ function searchDictionary(dictData, rawQuery) {
       apiIndexedDicts: new Set(),
       apiMatchesByDict: {},
       apiContainsByDict: {},
+      containsModeByDict: {},
       apiError: '',
       radicalPickerOpen: false,
       radicalStrokeTab: 1,
@@ -1526,7 +1527,7 @@ function searchDictionary(dictData, rawQuery) {
         ['head', 'tail', 'middle'].forEach(bucket => {
           (containsObj[bucket] || []).forEach(item => {
             if (!item || !item.dict_id) return;
-            if (!containsByDict[item.dict_id]) containsByDict[item.dict_id] = { needle: containsObj.needle || '', head: [], tail: [], middle: [] };
+            if (!containsByDict[item.dict_id]) containsByDict[item.dict_id] = { needle: containsObj.needle || '', counts: containsObj.counts || {}, head: [], tail: [], middle: [] };
             containsByDict[item.dict_id][bucket].push(item);
           });
         });
@@ -3171,24 +3172,37 @@ function searchDictionary(dictData, rawQuery) {
           ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">関連コラム</span>'
           : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>';
         const containsInfo = isApiQueried ? (state.apiContainsByDict[meta.id] || null) : null;
-        const renderContainsGroup = (label, hits) => (hits && hits.length > 0)
-          ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
-              <span>${label}：</span>
-              ${hits.map(h => {
+        let containsHtml = '';
+        if (containsInfo) {
+          const containsModes = [
+            ['head', '始まる'],
+            ['tail', '終わる'],
+            ['middle', '途中に含む'],
+          ].filter(([m]) => (containsInfo[m] || []).length > 0);
+          if (containsModes.length > 0) {
+            let activeContainsMode = state.containsModeByDict[meta.id] || 'head';
+            if (!containsModes.some(([m]) => m === activeContainsMode)) activeContainsMode = containsModes[0][0];
+            const activeContainsHits = containsInfo[activeContainsMode] || [];
+            const containsCounts = containsInfo.counts || {};
+            const containsSwitchHtml = containsModes.length > 1
+              ? `<span class="inline-flex items-center gap-0.5">${containsModes.map(([m, label]) => {
+                  const cnt = containsCounts[m] != null ? containsCounts[m] : (containsInfo[m] || []).length;
+                  const cls = m === activeContainsMode ? 'bg-slate-800 text-white' : theme.subBtn;
+                  return `<button type="button" class="contains-mode-btn px-1.5 py-0.5 rounded font-semibold transition ${cls}" data-contains-dict="${escapeHtml(meta.id)}" data-contains-mode="${m}">${label} ${cnt}</button>`;
+                }).join('')}</span>`
+              : '';
+            containsHtml = `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
+              <span>「${escapeHtml(containsInfo.needle)}」を含む見出し：</span>
+              ${containsSwitchHtml}
+              ${activeContainsHits.map(h => {
                 const hPid = h.pid || primaryPid;
                 const hUrl = `https://dl.ndl.go.jp/pid/${hPid}/1/${h.frame}`;
                 const hSide = h.side === 'L' ? '左' : (h.side === 'R' ? '右' : '');
                 return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(h.display)} (${h.frame}${hSide})</a>`;
               }).join('')}
-            </div>`
-          : '';
-        const containsHtml = containsInfo
-          ? [
-              renderContainsGroup(`「${escapeHtml(containsInfo.needle)}」で始まる見出し`, containsInfo.head),
-              renderContainsGroup(`「${escapeHtml(containsInfo.needle)}」で終わる見出し`, containsInfo.tail),
-              renderContainsGroup(`「${escapeHtml(containsInfo.needle)}」を途中に含む見出し`, containsInfo.middle),
-            ].join('')
-          : '';
+            </div>`;
+          }
+        }
         const extraHitsHtml = apiHits.length > 1
           ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
               <span>他の該当：</span>
@@ -3753,6 +3767,13 @@ function searchDictionary(dictData, rawQuery) {
       const singleBtn = e.target.closest('.single-book-btn');
       if (singleBtn) {
         enterSingleBook(singleBtn.dataset.single, { scrollTop: true });
+      }
+      const containsModeBtn = e.target.closest('.contains-mode-btn');
+      if (containsModeBtn) {
+        state.containsModeByDict[containsModeBtn.dataset.containsDict] = containsModeBtn.dataset.containsMode;
+        renderResults();
+        if (window.lucide) window.lucide.createIcons();
+        return;
       }
     });
 
