@@ -1925,6 +1925,14 @@ function searchDictionary(dictData, rawQuery) {
           badgeClass: 'bg-rose-50 text-rose-700 border border-rose-200/70'
         };
       }
+      if (/古語/.test(title) || /kogo/i.test(id)) {
+        return {
+          code: 'kogo',
+          label: '古語',
+          shortLabel: '古語',
+          badgeClass: 'bg-purple-50 text-purple-800 border border-purple-200/80'
+        };
+      }
       if (lang === 'ja' || meta.script === 'kana') {
         return {
           code: 'ja',
@@ -2805,7 +2813,9 @@ function searchDictionary(dictData, rawQuery) {
         if (!code || seenCodes.has(code)) return;
         seenCodes.add(code);
         let pool = [];
-        if (code === 'ja' && Array.isArray(sdata.kana)) pool = sdata.kana.map(item => Array.isArray(item) ? String(item[0]) : String(item));
+        if (code === 'kogo' && Array.isArray(sdata.kogo) && sdata.kogo.length) pool = sdata.kogo.map(String);
+        else if (code === 'kogo' && Array.isArray(sdata.kana)) pool = sdata.kana.map(item => Array.isArray(item) ? String(item[0]) : String(item));
+        else if (code === 'ja' && Array.isArray(sdata.kana)) pool = sdata.kana.map(item => Array.isArray(item) ? String(item[0]) : String(item));
         else if (code === 'en' && Array.isArray(sdata.latin)) pool = sdata.latin.map(String);
         else if (code === 'fr' && Array.isArray(sdata.fr) && sdata.fr.length) pool = sdata.fr.map(String);
         else if (code === 'fr' && Array.isArray(sdata.latin)) pool = sdata.latin.map(String);
