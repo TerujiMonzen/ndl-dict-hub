@@ -2588,6 +2588,12 @@ function searchDictionary(dictData, rawQuery) {
         if (kanaGroup) groups.push(kanaGroup);
         if (kogoGroup) groups.push(kogoGroup);
         if (latinGroup) groups.push(latinGroup);
+      } else if (state.hasCustomOrder) {
+        // With a user-defined order, category blocks follow the position of
+        // their earliest member in that order (so a dictionary moved to the
+        // top pulls its whole category block up with it).
+        const rank = g => Math.min(...g.items.map(d => { const i = state.dictOrder.indexOf(d.id); return i < 0 ? Number.MAX_SAFE_INTEGER : i; }));
+        [kanaGroup, kogoGroup, kanwaGroup, latinGroup].filter(Boolean).sort((a, b) => rank(a) - rank(b)).forEach(g => groups.push(g));
       } else {
         if (kanaGroup) groups.push(kanaGroup);
         if (kogoGroup) groups.push(kogoGroup);
@@ -2604,7 +2610,9 @@ function searchDictionary(dictData, rawQuery) {
     }
 
     function getOrderPanelItems() {
-      return getCategorizedGroups(true).flatMap(g => g.items);
+      // Flat global order, not category-grouped: the reorder panel must be able
+      // to move a dictionary across category boundaries.
+      return getOrderedAllItems();
     }
 
     function getSwitchableDictionaries() {
@@ -3539,6 +3547,15 @@ function searchDictionary(dictData, rawQuery) {
           btnClass: 'bg-stone-100 hover:bg-stone-200 text-slate-800 border border-stone-200',
           items: otherDicts
         });
+      }
+
+      if (state.hasCustomOrder) {
+        const rank = g => Math.min(...g.items.map(d => { const i = state.dictOrder.indexOf(d.id); return i < 0 ? Number.MAX_SAFE_INTEGER : i; }));
+        const mainGroups = groups.filter(g => g.label !== 'その他の辞典');
+        const otherGroups = groups.filter(g => g.label === 'その他の辞典');
+        mainGroups.sort((a, b) => rank(a) - rank(b));
+        groups.length = 0;
+        groups.push(...mainGroups, ...otherGroups);
       }
 
       document.getElementById('directoryList').innerHTML = groups.map(g => `
