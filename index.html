@@ -2270,12 +2270,11 @@ function searchDictionary(dictData, rawQuery) {
       const clearBtn = document.getElementById('clearRadicalBtn');
       if (!bar || !panel) return;
 
-      const hasKanwa = getKanwaDictionaries().length > 0;
-      const showBar = hasKanwa && (
-        !state.singleBookId ||
-        isKanwaDict((state.catalog && state.catalog.dictionaries || []).find(d => d.id === state.singleBookId))
-      );
+      const singleMeta = (state.catalog && state.catalog.dictionaries || []).find(d => d.id === state.singleBookId);
+      const showBar = !!(state.singleBookId && isKanwaDict(singleMeta));
       bar.classList.toggle('hidden', !showBar);
+      const submitBtn = document.getElementById('searchSubmitBtn');
+      if (submitBtn) submitBtn.classList.toggle('hidden', !showBar);
       if (!showBar) {
         panel.classList.add('hidden');
         return;
