@@ -3290,7 +3290,10 @@ function searchDictionary(dictData, rawQuery) {
         countEl.textContent = extTargetCount > 0
           ? `対象辞典：${ndlTargetCount}冊＋外部${extTargetCount}`
           : `対象辞典：${ndlTargetCount}冊`;
-        grid.innerHTML = '<div class="bg-white border border-dashed border-stone-300 rounded-2xl p-6 text-center text-sm text-stone-500">検索語句を入力するか、「部首・残画数で引く」を選ぶと該当コマへの直リンクが表示されます。</div>';
+        const kanwaSingle = !!(state.singleBookId && isKanwaDict((state.catalog && state.catalog.dictionaries || []).find(d => d.id === state.singleBookId)));
+        grid.innerHTML = kanwaSingle
+          ? '<div class="bg-white border border-dashed border-stone-300 rounded-2xl p-6 text-center text-sm text-stone-500">検索語句を入力するか、「部首・残画数で引く」を選ぶと該当コマへの直リンクが表示されます。</div>'
+          : '<div class="bg-white border border-dashed border-stone-300 rounded-2xl p-6 text-center text-sm text-stone-500">検索語句を入力すると該当コマへの直リンクが表示されます。</div>';
         return;
       }
 
