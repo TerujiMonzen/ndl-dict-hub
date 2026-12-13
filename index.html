@@ -157,7 +157,11 @@
     html.dark .text-emerald-900 { color: #6EE7B7 !important; }
     html.dark .ring-emerald-100 { --tw-ring-color: rgba(16, 185, 129, 0.35) !important; }
 
-    /* Kogo (古語辞典) warm light-brown theme */
+    /* Contains-matches: dense dictionary-index style list */
+.contains-list { column-width: 185px; column-gap: 22px; }
+.contains-item { break-inside: avoid; display: block; padding: 2px 1px; border-bottom: 1px solid rgba(120,113,108,.14); line-height: 1.45; }
+.contains-item:hover { text-decoration: underline; text-underline-offset: 2px; }
+/* Kogo (古語辞典) warm light-brown theme */
     .kogo-card { border-color: rgba(214, 188, 160, 0.92); border-left-color: #9C6F49; }
     .kogo-primary-btn { background-color: #7D5434; color: #FFFFFF; }
     .kogo-primary-btn:hover { background-color: #664328; }
@@ -3191,15 +3195,21 @@ function searchDictionary(dictData, rawQuery) {
                   return `<button type="button" class="contains-mode-btn px-1.5 py-0.5 rounded font-semibold transition ${cls}" data-contains-dict="${escapeHtml(meta.id)}" data-contains-mode="${m}">${label} ${cnt}</button>`;
                 }).join('')}</span>`
               : '';
-            containsHtml = `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
-              <span>「${escapeHtml(containsInfo.needle)}」を含む見出し：</span>
-              ${containsSwitchHtml}
-              ${activeContainsHits.map(h => {
-                const hPid = h.pid || primaryPid;
-                const hUrl = `https://dl.ndl.go.jp/pid/${hPid}/1/${h.frame}`;
-                const hSide = h.side === 'L' ? '左' : (h.side === 'R' ? '右' : '');
-                return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(h.display)} (${h.frame}${hSide})</a>`;
-              }).join('')}
+            containsHtml = `<div class="contains-area space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-500">
+                <span>「${escapeHtml(containsInfo.needle)}」を含む見出し：</span>
+                ${containsSwitchHtml}
+                <input type="text" class="contains-filter ml-auto w-32 sm:w-40 px-2 py-0.5 text-[11px] rounded border border-stone-300 bg-white/80 text-slate-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-slate-400" placeholder="この中を絞り込む" data-contains-filter="${escapeHtml(meta.id)}">
+              </div>
+              <div class="contains-list text-[11px] text-slate-700">
+                ${activeContainsHits.map(h => {
+                  const hPid = h.pid || primaryPid;
+                  const hUrl = `https://dl.ndl.go.jp/pid/${hPid}/1/${h.frame}`;
+                  const hSide = h.side === 'L' ? '左' : (h.side === 'R' ? '右' : '');
+                  return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link contains-item" data-search="${escapeHtml(h.display)}" title="${h.frame}コマ${hSide}">${escapeHtml(h.display)}</a>`;
+                }).join('')}
+                <p class="contains-empty hidden text-stone-400 py-1">絞り込みに一致する見出しはありません</p>
+              </div>
             </div>`;
           }
         }
@@ -3755,6 +3765,22 @@ function searchDictionary(dictData, rawQuery) {
       const btn = e.target.closest('button[data-reading]');
       if (!btn) return;
       resolveQueryAndRender(btn.dataset.reading);
+    });
+
+    document.addEventListener('input', (e) => {
+      const filterInput = e.target.closest('.contains-filter');
+      if (!filterInput) return;
+      const area = filterInput.closest('.contains-area');
+      if (!area) return;
+      const needleText = filterInput.value.trim();
+      let visibleCount = 0;
+      area.querySelectorAll('.contains-item').forEach(item => {
+        const hit = !needleText || (item.dataset.search || '').includes(needleText);
+        item.style.display = hit ? '' : 'none';
+        if (hit) visibleCount++;
+      });
+      const emptyMsg = area.querySelector('.contains-empty');
+      if (emptyMsg) emptyMsg.classList.toggle('hidden', visibleCount > 0);
     });
 
     document.addEventListener('click', (e) => {
