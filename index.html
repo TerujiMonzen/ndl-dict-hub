@@ -622,7 +622,16 @@ function normalizeReikaiOu(hira) {
 function makeSortKey(raw, rule) {
   if (!raw) return '';
   if (rule === 'latin_std') {
-    return String(raw).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+    let s = String(raw).trim();
+    const abbrevList = s.match(/^([A-Za-z]{1,3})\.\s+(?=[a-z])/);
+    if (abbrevList && !/^(st|ste|mr|mrs|dr)$/i.test(abbrevList[1])) s = abbrevList[1];
+    s = s.split(',')[0];
+    s = s.replace(/&/g, ' and ');
+    s = s.replace(/^\s*St\.\s*/i, 'Saint ').replace(/^\s*Ste\.\s*/i, 'Sainte ');
+    s = s.replace(/æ/g, 'ae').replace(/Æ/g, 'Ae').replace(/œ/g, 'oe').replace(/Œ/g, 'Oe').replace(/ß/g, 'ss');
+    const NUMW = { '0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine' };
+    s = s.replace(/[0-9]/g, d => NUMW[d]);
+    return s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
   }
   let hira = expandChoon(toHiragana(raw));
   if (rule === 'kana_reikai' || rule === 'kana_modern_seidaku') {
