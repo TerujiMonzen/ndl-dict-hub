@@ -2001,6 +2001,11 @@ function searchDictionary(dictData, rawQuery) {
       return Boolean(meta && !meta.isExternal && !isKanwaDict(meta) && ((meta.category === '古語・古文' || meta.category === '古語') || String(meta.lang || '').toLowerCase() === 'kogo' || /古語/.test(String(meta.title || ''))));
     }
 
+    function isForeignLangDict(meta) {
+      if (!meta || meta.isExternal) return false;
+      return ['en', 'fr', 'es', 'de'].includes(String(meta.lang || '').toLowerCase());
+    }
+
     function getDictLangInfo(meta) {
       if (!meta || meta.isExternal) return null;
       if (isKanwaDict(meta)) {
@@ -2620,9 +2625,9 @@ function searchDictionary(dictData, rawQuery) {
 
       const kanwaItems = sortWithinCategory(baseItems.filter(d => isKanwaDict(d)), raw);
       const kogoItems = sortWithinCategory(baseItems.filter(d => isKogoDict(d)), raw);
-      const kanaItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !isKanwaDict(d) && !isKogoDict(d) && d.script === 'kana'), raw);
-      const latinItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !isKanwaDict(d) && !isKogoDict(d) && d.script === 'latin'), raw);
-      const otherNdlItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !isKanwaDict(d) && !isKogoDict(d) && d.script !== 'kana' && d.script !== 'latin'), raw);
+      const kanaItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !isKanwaDict(d) && !isKogoDict(d) && d.script === 'kana' && !isForeignLangDict(d)), raw);
+      const latinItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !isKanwaDict(d) && !isKogoDict(d) && (d.script === 'latin' || isForeignLangDict(d))), raw);
+      const otherNdlItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !isKanwaDict(d) && !isKogoDict(d) && d.script !== 'kana' && d.script !== 'latin' && !isForeignLangDict(d)), raw);
       const extItems = baseItems.filter(d => d.isExternal);
 
       const foreignFirst = (
@@ -2827,8 +2832,8 @@ function searchDictionary(dictData, rawQuery) {
 
       const kanwaOpts = switchList.filter(d => isKanwaDict(d));
       const kogoOpts = switchList.filter(d => isKogoDict(d));
-      const jaOpts = switchList.filter(d => !isKanwaDict(d) && !isKogoDict(d) && d.script === 'kana');
-      const latOpts = switchList.filter(d => !isKanwaDict(d) && !isKogoDict(d) && d.script === 'latin');
+      const jaOpts = switchList.filter(d => !isKanwaDict(d) && !isKogoDict(d) && d.script === 'kana' && !isForeignLangDict(d));
+      const latOpts = switchList.filter(d => !isKanwaDict(d) && !isKogoDict(d) && (d.script === 'latin' || isForeignLangDict(d)));
       const otherOpts = switchList.filter(d => !isKanwaDict(d) && !isKogoDict(d) && d.script !== 'kana' && d.script !== 'latin');
       const renderOpt = (d) => {
         const suffix = d.fulltextOnly ? '（全文のみ）' : '';
