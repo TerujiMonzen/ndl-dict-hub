@@ -39,6 +39,7 @@
     html.dark #resultsBar { background-color: rgba(15, 20, 27, 0.94); }
     #resultsBar.is-stuck { box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.4); border-bottom: 1px solid rgba(120, 113, 108, 0.35); }
     #resultsBar.is-stuck #toggleOrderBtn { display: none !important; }
+    #resultsBar #toggleOrderBtn { flex: none; white-space: nowrap; }
     #resultsBar.is-stuck #copyShareLabel { display: none; }
     html.dark .hover\:bg-stone-100:hover { background-color: rgba(255, 255, 255, 0.14) !important; }
     html.dark .bg-stone-50,
@@ -3072,8 +3073,8 @@ function searchDictionary(dictData, rawQuery) {
       const hiddenCount = targets.filter(m => state.hiddenDictIds.has(m.id)).length;
       btn.classList.remove('hidden');
       btn.className = state.isOrderOpen
-        ? 'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-slate-900 border border-slate-900 text-white rounded-lg transition'
-        : 'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg transition';
+        ? 'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-slate-900 border border-slate-900 text-white rounded-lg shrink-0 whitespace-nowrap transition'
+        : 'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg shrink-0 whitespace-nowrap transition';
       btn.innerHTML = hiddenCount > 0
         ? `<i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 表示・並び替え <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold ${state.isOrderOpen ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'}">${hiddenCount}件非表示</span>`
         : `<i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 表示・並び替え`;
