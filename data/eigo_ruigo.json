@@ -1,0 +1,21 @@
+{
+ "id": "eigo_ruigo",
+ "title": "英語類語辞典 増訂新版",
+ "script": "latin",
+ "sortRule": "latin_std",
+ "mode": "exact",
+ "toc": [
+  {
+   "label": "表紙",
+   "pid": "12580908",
+   "frame": 1
+  }
+ ],
+ "volumes": [
+  {
+   "label": "全1巻",
+   "pid": "12580908",
+   "entries": []
+  }
+ ]
+}
