@@ -3380,10 +3380,9 @@ function searchDictionary(dictData, rawQuery) {
                 </div>
                 <div class="flex items-center gap-1 mt-0.5 shrink-0">
                   ${state.singleBookId ? '' : `<button type="button" class="single-book-btn inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition" data-single="${escapeHtml(meta.id)}" title="この辞典だけを引く"><i data-lucide="book-open" class="w-2.5 h-2.5"></i>単独</button>`}
-                  <span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-600 text-[10px] font-semibold shrink-0">立項なし</span>
+                  <span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-600 text-[10px] font-semibold shrink-0">立項なし（推定）</span>
                 </div>
               </div>
-              <p class="text-xs text-stone-500">全見出し検索で確認しましたが、「${escapeHtml(raw)}」の立項はありませんでした。</p>
             </div>
             <div class="flex items-center gap-1.5">
               ${ftArea}
