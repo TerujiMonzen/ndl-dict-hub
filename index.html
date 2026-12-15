@@ -3102,11 +3102,9 @@ function searchDictionary(dictData, rawQuery) {
           prevCat = catLabel;
         }
         const isHidden = state.hiddenDictIds.has(meta.id);
-        const langInfo = meta.isExternal ? null : getDictLangInfo(meta);
         const metaParts = [`#${idx + 1}`];
         if (meta.isExternal) metaParts.push('外部');
         else if (meta.frames) metaParts.push(`${Number(meta.frames).toLocaleString('ja-JP')}コマ`);
-        if (langInfo) metaParts.push(escapeHtml(langInfo.shortLabel));
         const tags = [];
         if (!meta.isExternal && meta.hasFullIndex) tags.push('<span class="text-emerald-600 font-semibold">全見出し語対応</span>');
         if (meta.fulltextOnly) tags.push('<span class="text-amber-600 font-medium">作業中</span>');
