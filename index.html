@@ -3184,7 +3184,7 @@ function searchDictionary(dictData, rawQuery) {
       return `
         <article class="bg-white rounded-xl border border-sky-200/90 border-l-4 border-l-sky-500 shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
           <div class="flex items-start justify-between gap-2">
-            <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
+            <h3 class="text-sm font-bold text-slate-900 leading-snug flex-1 min-w-0 truncate">${escapeHtml(meta.title)}</h3>
             <a href="${escapeHtml(`https://${meta.domain}/`)}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-mono text-sky-600 hover:text-sky-800 underline decoration-sky-300 hover:decoration-sky-700 underline-offset-2 shrink-0 mt-0.5 transition" title="${escapeHtml(`${meta.title}のトップページを開く`)}">${escapeHtml(meta.domain)}</a>
           </div>
           <div class="flex items-center gap-1.5">
@@ -3320,11 +3320,10 @@ function searchDictionary(dictData, rawQuery) {
           <article class="bg-white rounded-xl border ${theme.cardBorder} shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
             <div class="space-y-1">
               <div class="flex items-start justify-between gap-2">
-                <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-                  ${langBadgeApi}
-                  <h3 class="text-sm font-bold text-slate-900 leading-snug">${state.singleBookId
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                                    <h3 class="text-sm font-bold text-slate-900 leading-snug flex-1 min-w-0 truncate">${state.singleBookId
                     ? escapeHtml(meta.title)
-                    : `<button type="button" class="single-book-btn text-left hover:underline decoration-2 underline-offset-2" data-single="${escapeHtml(meta.id)}" title="『${escapeHtml(meta.title)}』の単独辞典モードへ">${escapeHtml(meta.title)}</button>`
+                    : `<button type="button" class="single-book-btn block max-w-full truncate text-left hover:underline decoration-2 underline-offset-2" data-single="${escapeHtml(meta.id)}" title="『${escapeHtml(meta.title)}』の単独辞典モードへ">${escapeHtml(meta.title)}</button>`
                   }</h3>
                 </div>
                 <div class="flex items-center gap-1 mt-0.5 shrink-0">
@@ -3371,11 +3370,10 @@ function searchDictionary(dictData, rawQuery) {
           <article class="bg-white rounded-xl border ${theme.cardBorder} shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
             <div class="space-y-1">
               <div class="flex items-start justify-between gap-2">
-                <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-                  ${langBadgeN}
-                  <h3 class="text-sm font-bold text-slate-900 leading-snug">${state.singleBookId
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                                    <h3 class="text-sm font-bold text-slate-900 leading-snug flex-1 min-w-0 truncate">${state.singleBookId
                     ? escapeHtml(meta.title)
-                    : `<button type="button" class="single-book-btn text-left hover:underline decoration-2 underline-offset-2" data-single="${escapeHtml(meta.id)}" title="『${escapeHtml(meta.title)}』の単独辞典モードへ">${escapeHtml(meta.title)}</button>`
+                    : `<button type="button" class="single-book-btn block max-w-full truncate text-left hover:underline decoration-2 underline-offset-2" data-single="${escapeHtml(meta.id)}" title="『${escapeHtml(meta.title)}』の単独辞典モードへ">${escapeHtml(meta.title)}</button>`
                   }</h3>
                 </div>
                 <div class="flex items-center gap-1 mt-0.5 shrink-0">
@@ -3422,11 +3420,10 @@ function searchDictionary(dictData, rawQuery) {
         return `
           <article class="bg-white rounded-xl border ${theme.cardBorder} shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
             <div class="flex items-start justify-between gap-2">
-              <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-                ${langBadge}
-                <h3 class="text-sm font-bold text-slate-900 leading-snug">${state.singleBookId
+              <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                                <h3 class="text-sm font-bold text-slate-900 leading-snug flex-1 min-w-0 truncate">${state.singleBookId
                   ? escapeHtml(meta.title)
-                  : `<button type="button" class="single-book-btn text-left hover:underline decoration-2 underline-offset-2" data-single="${escapeHtml(meta.id)}" title="『${escapeHtml(meta.title)}』の単独辞典モードへ">${escapeHtml(meta.title)}</button>`
+                  : `<button type="button" class="single-book-btn block max-w-full truncate text-left hover:underline decoration-2 underline-offset-2" data-single="${escapeHtml(meta.id)}" title="『${escapeHtml(meta.title)}』の単独辞典モードへ">${escapeHtml(meta.title)}</button>`
                 }</h3>
               </div>
               <div class="flex items-center gap-1 mt-0.5 shrink-0">
@@ -3489,11 +3486,10 @@ function searchDictionary(dictData, rawQuery) {
         <article class="bg-white rounded-xl border ${theme.cardBorder} shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
           <div class="space-y-1">
             <div class="flex items-start justify-between gap-2">
-              <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-                ${langBadgeHw}
-                <h3 class="text-sm font-bold text-slate-900 leading-snug">${state.singleBookId
+              <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                                <h3 class="text-sm font-bold text-slate-900 leading-snug flex-1 min-w-0 truncate">${state.singleBookId
                   ? escapeHtml(meta.title)
-                  : `<button type="button" class="single-book-btn text-left hover:underline decoration-2 underline-offset-2" data-single="${escapeHtml(meta.id)}" title="『${escapeHtml(meta.title)}』の単独辞典モードへ">${escapeHtml(meta.title)}</button>`
+                  : `<button type="button" class="single-book-btn block max-w-full truncate text-left hover:underline decoration-2 underline-offset-2" data-single="${escapeHtml(meta.id)}" title="『${escapeHtml(meta.title)}』の単独辞典モードへ">${escapeHtml(meta.title)}</button>`
                 }</h3>
               </div>
               <div class="flex items-center gap-1 mt-0.5 shrink-0">
