@@ -3097,7 +3097,7 @@ function searchDictionary(dictData, rawQuery) {
         showAllBtn.classList.toggle('hidden', hiddenCount === 0);
       }
 
-      const CAT_COLORS = { '国語・ことば': '#6366f1', '古語': '#a855f7', '漢和・漢字': '#ec4899', '英語・外国語': '#10b981' };
+      const CAT_COLORS = { '国語・ことば': '#6366f1', '古語': '#a855f7', '漢和・漢字': '#10b981', '英語・外国語': '#f43f5e' };
       const catColorOf = (meta) => meta.isExternal ? '#0ea5e9' : (CAT_COLORS[meta.category] || '#78716c');
       const catLabelOf = (meta) => meta.isExternal ? '外部' : (meta.category || 'その他');
       let orderHtml = '';
@@ -3612,7 +3612,7 @@ function searchDictionary(dictData, rawQuery) {
       document.getElementById('dictTotalBadge').textContent = `全${allDicts.length}冊`;
       const catFilter = state.directoryCategory || 'all';
       const sortMode = state.directorySort || 'category';
-      const CAT_COLORS = { '国語・ことば': '#6366f1', '古語': '#a855f7', '漢和・漢字': '#ec4899', '英語・外国語': '#10b981' };
+      const CAT_COLORS = { '国語・ことば': '#6366f1', '古語': '#a855f7', '漢和・漢字': '#10b981', '英語・外国語': '#f43f5e' };
       const catColor = c => CAT_COLORS[c] || '#78716c';
       const catRank = c => { const i = CATEGORY_ORDER.indexOf(c); return i < 0 ? CATEGORY_ORDER.length : i; };
 
