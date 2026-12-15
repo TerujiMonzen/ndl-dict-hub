@@ -2920,10 +2920,20 @@ function searchDictionary(dictData, rawQuery) {
       const sdata = state.sampleWordsData || {};
       const pools = [];
       const seenCodes = new Set();
+      // French samples appear only when French is the sole target language
+      // (French single-book / French-only view), not in the mixed foreign-language mode.
+      const targetCodes = new Set();
+      targets.forEach(d => {
+        const info = getDictLangInfo(d);
+        const code = info ? info.code : (d.script === 'kana' ? 'ja' : d.script === 'latin' ? 'en' : d.script === 'kanji' ? 'kanji' : '');
+        if (code) targetCodes.add(code);
+      });
+      const frOnly = targetCodes.size === 1 && targetCodes.has('fr');
       targets.forEach(d => {
         const info = getDictLangInfo(d);
         const code = info ? info.code : (d.script === 'kana' ? 'ja' : d.script === 'latin' ? 'en' : d.script === 'kanji' ? 'kanji' : '');
         if (!code || seenCodes.has(code)) return;
+        if (code === 'fr' && !frOnly) return;
         seenCodes.add(code);
         let pool = [];
         if (code === 'kogo' && Array.isArray(sdata.kogo) && sdata.kogo.length) pool = sdata.kogo.map(String);
