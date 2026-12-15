@@ -1072,6 +1072,18 @@ function searchKanwaByRS(dictData, radicalKey, remStrokes, extraMeta) {
 
 function searchDictionary(dictData, rawQuery) {
   if (!dictData || !rawQuery) return null;
+  // Exact kanji headword map (frame-head forms only), regardless of script/category.
+  // Category (e.g. 漢和・漢字) is a display grouping, not a search-routing rule:
+  // a kana-indexed dictionary in that category must still be searched by reading.
+  if (typeof rawQuery === 'string' && dictData.kanjiMap && Object.prototype.hasOwnProperty.call(dictData.kanjiMap, rawQuery.trim())) {
+    const clean = rawQuery.trim();
+    const hit = dictData.kanjiMap[clean];
+    const frame = typeof hit === 'number' ? hit : Number(hit.frame);
+    const pid = (typeof hit === 'object' && hit.pid) || (dictData.volumes && dictData.volumes[0] && dictData.volumes[0].pid) || dictData.pid || '';
+    if (pid && frame) {
+      return { pid, volLabel: (typeof hit === 'object' && hit.volLabel) || '', frame, matchedHeadword: clean, nextHeadword: null, isInterpolated: false, url: `https://dl.ndl.go.jp/pid/${pid}/1/${frame}` };
+    }
+  }
   if (dictData.script === 'kanji' || dictData.sortRule === 'kanji_exact' || dictData.sortRule === 'radical_stroke') {
     // Direct radical+rem object query { radical, rem, analyzedChar?, sourceLabel?, altCandidates? }
     if (rawQuery && typeof rawQuery === 'object' && rawQuery.radical !== undefined) {
@@ -2347,7 +2359,7 @@ function searchDictionary(dictData, rawQuery) {
       if (!bar || !panel) return;
 
       const singleMeta = (state.catalog && state.catalog.dictionaries || []).find(d => d.id === state.singleBookId);
-      const showBar = !!(state.singleBookId && isKanwaDict(singleMeta));
+      const showBar = !!(state.singleBookId && singleMeta && (singleMeta.script === 'kanji' || singleMeta.sortRule === 'radical_stroke' || singleMeta.sortRule === 'kanji_exact'));
       bar.classList.toggle('hidden', !showBar);
       const submitBtn = document.getElementById('searchSubmitBtn');
       if (submitBtn) submitBtn.classList.toggle('hidden', !showBar);
@@ -2509,6 +2521,13 @@ function searchDictionary(dictData, rawQuery) {
 
     function getDictQueryForHeadword(meta) {
       if (!meta || meta.isExternal || meta.fulltextOnly) return '';
+      if (meta.script === 'kana') {
+        const src = (state.kanaSourceTerm || '').trim();
+        const data = state.loadedData[meta.id];
+        if (src && data && data.kanjiMap && Object.prototype.hasOwnProperty.call(data.kanjiMap, src)) return src;
+        return state.resolvedKana || '';
+      }
+      if (meta.script === 'latin') return state.resolvedLatin || '';
       if (isKanwaDict(meta)) {
         if (state.radicalQuery && state.radicalQuery.radical) {
           return state.radicalQuery;
@@ -2516,8 +2535,6 @@ function searchDictionary(dictData, rawQuery) {
         const src = (state.kanaSourceTerm || state.query || '').trim();
         return /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/.test(src) ? src : '';
       }
-      if (meta.script === 'kana') return state.resolvedKana || '';
-      if (meta.script === 'latin') return state.resolvedLatin || '';
       return '';
     }
 
