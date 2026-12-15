@@ -319,7 +319,7 @@
       </div>
     </div>
     <!-- Monokakido-style 4-Tab Top Navigation -->
-    <nav id="mainTabBar" aria-label="メインメニュー" class="border-t border-stone-100 bg-white">
+    <nav id="mainTabBar" aria-label="メインメニュー" class="border-t border-stone-100 bg-white [touch-action:pan-y] select-none cursor-grab active:cursor-grabbing">
       <div class="max-w-5xl mx-auto px-1 sm:px-6 grid grid-cols-4">
         <button type="button" data-main-tab="search"
           class="main-tab-btn inline-flex items-center justify-center gap-0.5 sm:gap-1 py-2.5 px-0.5 sm:px-1 whitespace-nowrap text-[11px] sm:text-sm font-bold border-b-2 border-slate-900 text-slate-900 transition">
@@ -3880,44 +3880,52 @@ function searchDictionary(dictData, rawQuery) {
     });
 
     (function initMainTabSwipe() {
+      // Tab-bar-only swipe: body-area swipes never switch tabs (no misfires
+      // from horizontal chip scrollers or the order panel). Pointer Events
+      // unify touch/mouse; a post-swipe click guard prevents the synthetic
+      // click from also firing a tab tap.
       const TAB_ORDER = ['search', 'bookmarks', 'history', 'dicts'];
+      const tabBarEl = document.getElementById('mainTabBar');
+      if (!tabBarEl) return;
+      const MIN_DISTANCE = 40;
+      const RATIO = 1.5;
+      let activePointerId = null;
       let startX = 0;
       let startY = 0;
-      let startTime = 0;
-      let active = false;
+      let suppressClickUntil = 0;
 
-      document.addEventListener('touchstart', (e) => {
-        if (e.touches.length !== 1) return;
-        const target = e.target;
-        if (!target || !target.closest) return;
-        if (target.closest('#singleBookBanner, #orderPanel, input, textarea, select')) return;
-        const t = e.touches[0];
-        if (t.clientX < 20 || t.clientX > window.innerWidth - 20) return;
-        startX = t.clientX;
-        startY = t.clientY;
-        startTime = Date.now();
-        active = true;
-      }, { passive: true });
+      tabBarEl.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (activePointerId !== null) return;
+        activePointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+      });
 
-      document.addEventListener('touchend', (e) => {
-        if (!active || e.changedTouches.length !== 1) {
-          active = false;
-          return;
-        }
-        active = false;
-        if (Date.now() - startTime > 1200) return;
-        const t = e.changedTouches[0];
-        const dx = t.clientX - startX;
-        const dy = t.clientY - startY;
-        if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
-
+      window.addEventListener('pointerup', (e) => {
+        if (e.pointerId !== activePointerId) return;
+        activePointerId = null;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.abs(dx) < MIN_DISTANCE) return;
+        if (Math.abs(dx) <= Math.abs(dy) * RATIO) return;
+        suppressClickUntil = Date.now() + 450;
         const curIdx = TAB_ORDER.indexOf(state.activeTab || 'search');
         if (curIdx < 0) return;
         const nextIdx = (curIdx + (dx < 0 ? 1 : -1) + TAB_ORDER.length) % TAB_ORDER.length;
         setActiveTab(TAB_ORDER[nextIdx], { scrollTop: true });
-      }, { passive: true });
+      });
 
-      document.addEventListener('touchcancel', () => { active = false; }, { passive: true });
+      window.addEventListener('pointercancel', (e) => {
+        if (e.pointerId === activePointerId) activePointerId = null;
+      });
+
+      tabBarEl.addEventListener('click', (e) => {
+        if (Date.now() < suppressClickUntil) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      }, true);
     })();
 
     document.getElementById('categoryChips').addEventListener('click', (e) => {
