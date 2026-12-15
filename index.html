@@ -1781,9 +1781,17 @@ function searchDictionary(dictData, rawQuery) {
       }, 3000);
     }
 
+    const CATEGORY_ORDER = ['国語・ことば', '古語', '漢和・漢字', '英語・外国語'];
+    function defaultSortedDictIds(dicts) {
+      const rank = c => { const i = CATEGORY_ORDER.indexOf(c); return i < 0 ? CATEGORY_ORDER.length : i; };
+      return [...(dicts || [])]
+        .sort((a, b) => (rank(a.category) - rank(b.category)) || ((b.frames || 0) - (a.frames || 0)))
+        .map(d => d.id);
+    }
+
     function mergeDictOrder(catalogDicts, savedOrder) {
       const defaultIds = [
-        ...(catalogDicts || []).map(d => d.id),
+        ...defaultSortedDictIds(catalogDicts),
         ...EXTERNAL_DICTS.map(e => e.id)
       ];
       const validSet = new Set(defaultIds);
@@ -2051,7 +2059,7 @@ function searchDictionary(dictData, rawQuery) {
     function resetDictOrder() {
       const dicts = (state.catalog && state.catalog.dictionaries) || [];
       state.dictOrder = [
-        ...dicts.map(d => d.id),
+        ...defaultSortedDictIds(dicts),
         ...EXTERNAL_DICTS.map(e => e.id)
       ];
       state.hasCustomOrder = false;
@@ -3625,7 +3633,7 @@ function searchDictionary(dictData, rawQuery) {
                     ${(() => { const li = getDictLangInfo(d); return (li && d.script === 'latin') ? `<span class="px-1.5 py-0.5 rounded ${li.badgeClass} text-[10px] font-bold shrink-0">${escapeHtml(li.label)}</span>` : ''; })()}
                     <button type="button" data-single="${escapeHtml(d.id)}" class="single-book-btn text-left text-sm font-bold text-slate-900 hover:underline leading-snug">${escapeHtml(d.title)}</button>
                     ${state.newDictIds.has(d.id) ? '<span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[10px] font-extrabold leading-none shrink-0">NEW</span>' : ''}
-                    ${d.fulltextOnly ? '<span class="px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-900 text-[10px] font-semibold">作業中・全文検索のみ</span>' : (d.hasFullIndex ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">全見出し語対応</span>' : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">見出し索引あり</span>')}
+                    ${d.fulltextOnly ? '<span class="px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-900 text-[10px] font-semibold">作業中・全文検索のみ</span>' : (d.hasFullIndex ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">全見出し語対応</span>' : '')}
                   </div>
                   <p class="text-xs text-stone-600 mt-0.5 leading-relaxed">${escapeHtml(d.author)} ／ ${escapeHtml(d.publisher)}（${escapeHtml(d.year)}）｜ ${escapeHtml(d.access)}</p>
                   ${d.note ? `<p class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(d.note)}</p>` : ''}
