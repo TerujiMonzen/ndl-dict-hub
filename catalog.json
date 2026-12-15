@@ -529,7 +529,7 @@
    "dataFile": "data/longman_kihon.json",
    "hasFullIndex": true,
    "note": "和文・英文索引による全見出し検索対応",
-   "lang": "ja"
+   "lang": "en"
   }
  ]
 }
