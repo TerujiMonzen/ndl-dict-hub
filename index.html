@@ -3075,23 +3075,21 @@ function searchDictionary(dictData, rawQuery) {
         const isFirst = idx === 0;
         const isLast = idx === targets.length - 1;
         const rowClass = isHidden
-          ? 'order-row flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stone-100/70 border border-stone-200/60 opacity-65 sm:cursor-grab sm:active:cursor-grabbing'
-          : 'order-row flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stone-50 border border-stone-200/80 sm:cursor-grab sm:active:cursor-grabbing';
+          ? 'order-row flex flex-col gap-1 px-3 py-2 rounded-xl bg-stone-100/70 border border-stone-200/60 opacity-65 sm:cursor-grab sm:active:cursor-grabbing'
+          : 'order-row flex flex-col gap-1 px-3 py-2 rounded-xl bg-stone-50 border border-stone-200/80 sm:cursor-grab sm:active:cursor-grabbing';
         const toggleBtnClass = isHidden
           ? 'inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-stone-300 bg-white text-stone-500 hover:bg-stone-100 text-[11px] font-semibold transition'
           : 'inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-[11px] font-semibold transition';
         return `
           <div data-order-id="${escapeHtml(meta.id)}" class="${rowClass}">
-            <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <span data-drag-handle="true" aria-label="ドラッグして並び替え" title="ドラッグして並び替え" class="drag-handle inline-flex items-center justify-center p-1.5 -ml-1.5 rounded-lg text-stone-400 hover:text-stone-600 active:text-slate-900 cursor-grab active:cursor-grabbing touch-none select-none shrink-0">
                 <i data-lucide="grip-vertical" class="w-4 h-4"></i>
               </span>
               <span class="order-index w-5 text-center text-xs font-mono font-bold text-stone-400 shrink-0">${idx + 1}</span>
               ${badge}
-              <span class="text-xs sm:text-sm font-semibold ${isHidden ? 'text-stone-500 line-through' : 'text-slate-900'} leading-snug truncate min-w-0" title="${escapeHtml(meta.title)}">${escapeHtml(meta.title)}</span>
               ${wipTag}
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
+            <div class="flex items-center gap-1 shrink-0 ml-auto">
               <button type="button" data-toggle-hide="${escapeHtml(meta.id)}" aria-label="${isHidden ? '表示する' : '非表示にする'}" title="${isHidden ? 'クリックして表示' : 'クリックして非表示'}" class="${toggleBtnClass}">
                 <i data-lucide="${isHidden ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
                 <span class="hidden sm:inline">${isHidden ? '非表示' : '表示中'}</span>
@@ -3103,6 +3101,8 @@ function searchDictionary(dictData, rawQuery) {
                 <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
               </button>
             </div>
+            </div>
+            <span class="text-xs sm:text-sm font-semibold ${isHidden ? 'text-stone-500 line-through' : 'text-slate-900'} leading-snug truncate" title="${escapeHtml(meta.title)}">${escapeHtml(meta.title)}</span>
           </div>
         `;
       }).join('');
