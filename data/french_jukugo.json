@@ -1,0 +1,562 @@
+{
+ "id": "french_jukugo",
+ "title": "フランス基本熟語辞典",
+ "script": "latin",
+ "sortRule": "latin_std",
+ "mode": "exact",
+ "toc": [
+  {
+   "label": "表紙",
+   "pid": "12576630",
+   "frame": 1
+  }
+ ],
+ "volumes": [
+  {
+   "label": "全1巻",
+   "pid": "12576630",
+   "entries": [
+    [
+     5,
+     "à inf."
+    ],
+    [
+     6,
+     "à bon escient"
+    ],
+    [
+     7,
+     "à ce que je crois"
+    ],
+    [
+     8,
+     "à côté de qn [qc.]"
+    ],
+    [
+     9,
+     "adossé à [contre] qc."
+    ],
+    [
+     10,
+     "à grande allure"
+    ],
+    [
+     11,
+     "à l'abri"
+    ],
+    [
+     12,
+     "à la fureur"
+    ],
+    [
+     13,
+     "à la nuit close"
+    ],
+    [
+     14,
+     "à la tête de qc."
+    ],
+    [
+     15,
+     "à l'endroit"
+    ],
+    [
+     16,
+     "à l'honneur de qn"
+    ],
+    [
+     17,
+     "aller au fait"
+    ],
+    [
+     18,
+     "à l'ombre de qc. [qn]"
+    ],
+    [
+     19,
+     "à moins de qc."
+    ],
+    [
+     20,
+     "à perdre haleine"
+    ],
+    [
+     21,
+     "à qc. près"
+    ],
+    [
+     22,
+     "armé jusqu'aux dents"
+    ],
+    [
+     23,
+     "assez (de)... pour que subj."
+    ],
+    [
+     24,
+     "à toute allure"
+    ],
+    [
+     25,
+     "au bout du compte"
+    ],
+    [
+     26,
+     "au départ"
+    ],
+    [
+     27,
+     "au grand jamais"
+    ],
+    [
+     28,
+     "au moyen de qc."
+    ],
+    [
+     29,
+     "auprès de qn [qc.]"
+    ],
+    [
+     30,
+     "aussitôt après qc."
+    ],
+    [
+     31,
+     "aux dépens de qn"
+    ],
+    [
+     32,
+     "avec soin"
+    ],
+    [
+     33,
+     "avoir de la difficulté à inf."
+    ],
+    [
+     34,
+     "avoir horreur de qc. [inf.]"
+    ],
+    [
+     35,
+     "avoir l'embarras du choix"
+    ],
+    [
+     36,
+     "avoir ~(数詞) mètres de large"
+    ],
+    [
+     37,
+     "avoir tendance à inf."
+    ],
+    [
+     38,
+     "battre qn à plate couture"
+    ],
+    [
+     39,
+     "ça dépend"
+    ],
+    [
+     40,
+     "c'en est assez"
+    ],
+    [
+     41,
+     "c'est beaucoup dire"
+    ],
+    [
+     42,
+     "c'est sa faute"
+    ],
+    [
+     43,
+     "commander à qn qc."
+    ],
+    [
+     44,
+     "compter sur qn [qc.]"
+    ],
+    [
+     45,
+     "corps à corps"
+    ],
+    [
+     46,
+     "d'abord"
+    ],
+    [
+     47,
+     "dans l'ensemble"
+    ],
+    [
+     48,
+     "d'autant plus"
+    ],
+    [
+     49,
+     "de but en blanc"
+    ],
+    [
+     50,
+     "de crainte que subj."
+    ],
+    [
+     51,
+     "de frais"
+    ],
+    [
+     52,
+     "de (ma) connaissance"
+    ],
+    [
+     53,
+     "de nature"
+    ],
+    [
+     54,
+     "~(数詞) de plus"
+    ],
+    [
+     55,
+     "de renom"
+    ],
+    [
+     56,
+     "de toute façon"
+    ],
+    [
+     57,
+     "Dieu sait..."
+    ],
+    [
+     58,
+     "donner à croire que..."
+    ],
+    [
+     59,
+     "donner (son) congé à qn"
+    ],
+    [
+     60,
+     "d'un air adj."
+    ],
+    [
+     61,
+     "échanger qc. contre qc."
+    ],
+    [
+     62,
+     "en avoir assez de qc. [inf.]"
+    ],
+    [
+     63,
+     "en conclusion"
+    ],
+    [
+     64,
+     "en dernier"
+    ],
+    [
+     65,
+     "en fait de qc."
+    ],
+    [
+     66,
+     "en large"
+    ],
+    [
+     67,
+     "en petit"
+    ],
+    [
+     68,
+     "en rapport avec qc."
+    ],
+    [
+     69,
+     "en tant que qc."
+    ],
+    [
+     70,
+     "entre parenthèses"
+    ],
+    [
+     71,
+     "en vue de qc. [inf.]"
+    ],
+    [
+     72,
+     "être certain que..."
+    ],
+    [
+     73,
+     "être doué de qc."
+    ],
+    [
+     74,
+     "être en place"
+    ],
+    [
+     75,
+     "être heureux de qc. [inf.]"
+    ],
+    [
+     76,
+     "être pour qn [qc.]"
+    ],
+    [
+     77,
+     "excuser qn de inf."
+    ],
+    [
+     78,
+     "faire appel à la force"
+    ],
+    [
+     79,
+     "faire défaut"
+    ],
+    [
+     80,
+     "faire faute"
+    ],
+    [
+     81,
+     "faire la part de qc."
+    ],
+    [
+     82,
+     "faire nombre"
+    ],
+    [
+     83,
+     "faire (tout) son possible"
+    ],
+    [
+     84,
+     "fournir à qc."
+    ],
+    [
+     85,
+     "goutte à goutte"
+    ],
+    [
+     86,
+     "il apparaît que ind. [subj.]"
+    ],
+    [
+     87,
+     "il est décidé que..."
+    ],
+    [
+     88,
+     "il importe (à qn) de inf."
+    ],
+    [
+     89,
+     "il résulte qc. de qc."
+    ],
+    [
+     90,
+     "il y a lieu de craindre que subj."
+    ],
+    [
+     91,
+     "jouer le tout pour le tout"
+    ],
+    [
+     92,
+     "l'autre jour"
+    ],
+    [
+     93,
+     "lors même que cond."
+    ],
+    [
+     94,
+     "manquer (de) inf."
+    ],
+    [
+     95,
+     "mettre qc. au feu"
+    ],
+    [
+     96,
+     "mettre qc. en service"
+    ],
+    [
+     97,
+     "n'avoir garde de inf."
+    ],
+    [
+     98,
+     "ne pas dater d'hier"
+    ],
+    [
+     99,
+     "ne ~ plus jamais"
+    ],
+    [
+     100,
+     "non que subj."
+    ],
+    [
+     101,
+     "outre mesure"
+    ],
+    [
+     102,
+     "par comparaison à qc."
+    ],
+    [
+     103,
+     "par intervalles"
+    ],
+    [
+     104,
+     "par parenthèses"
+    ],
+    [
+     105,
+     "passe encore de inf."
+    ],
+    [
+     106,
+     "perdre du terrain"
+    ],
+    [
+     107,
+     "plus que de raison"
+    ],
+    [
+     108,
+     "pour ma part"
+    ],
+    [
+     109,
+     "prendre à tâche de inf."
+    ],
+    [
+     110,
+     "prendre qc. en main"
+    ],
+    [
+     111,
+     "prendre parti"
+    ],
+    [
+     112,
+     "profiter de qc."
+    ],
+    [
+     113,
+     "quelque adj. [adv., n.] que subj."
+    ],
+    [
+     114,
+     "raison de plus (pour inf.)"
+    ],
+    [
+     115,
+     "rendre service à qn"
+    ],
+    [
+     116,
+     "rire aux éclats"
+    ],
+    [
+     117,
+     "s'aider de qc."
+    ],
+    [
+     118,
+     "sans fruit"
+    ],
+    [
+     119,
+     "sans s'en apercevoir"
+    ],
+    [
+     120,
+     "sauf que..."
+    ],
+    [
+     121,
+     "se connaître en qc."
+    ],
+    [
+     122,
+     "se faire inf."
+    ],
+    [
+     123,
+     "se jouer de qn [qc.]"
+    ],
+    [
+     124,
+     "s'en aller en fumée"
+    ],
+    [
+     125,
+     "se plaire à qc. [inf.]"
+    ],
+    [
+     126,
+     "se remettre à qc. [inf.]"
+    ],
+    [
+     127,
+     "s'étonner de qc. [inf.]"
+    ],
+    [
+     128,
+     "s'informer de qc."
+    ],
+    [
+     129,
+     "sou par sou"
+    ],
+    [
+     130,
+     "sur-le-champ"
+    ],
+    [
+     131,
+     "tandis que..."
+    ],
+    [
+     132,
+     "tenir à inf."
+    ],
+    [
+     133,
+     "tirer qn d'embarras"
+    ],
+    [
+     134,
+     "tout au long"
+    ],
+    [
+     135,
+     "tout le temps"
+    ],
+    [
+     136,
+     "un amour de n."
+    ],
+    [
+     137,
+     "un jour ou l'autre"
+    ],
+    [
+     138,
+     "vivre en bonne [mauvaise] intelligence"
+    ],
+    [
+     139,
+     "y compris"
+    ]
+   ]
+  }
+ ]
+}
