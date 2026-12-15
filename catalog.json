@@ -464,6 +464,22 @@
       "dataFile": "data/gairaigo_gogen.json",
       "note": "",
       "lang": "ja"
+    },
+    {
+      "id": "ruigo_bunrei",
+      "title": "類語・文例辞典",
+      "author": "水守亀之助 編",
+      "publisher": "柏書房",
+      "year": 1980,
+      "category": "国語・ことば",
+      "script": "kana",
+      "sortRule": "kana_modern_seidaku",
+      "access": "個人送信サービス対象",
+      "volumesCount": 1,
+      "pid": "12448847",
+      "dataFile": "data/ruigo_bunrei.json",
+      "note": "",
+      "lang": "ja"
     }
   ]
 }
