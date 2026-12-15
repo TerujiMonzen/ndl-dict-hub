@@ -1233,6 +1233,22 @@ function searchDictionary(dictData, rawQuery) {
       }
     }
   }
+  // Local correction: some dictionaries (e.g. 電話帳式) file entries parent-major,
+  // so headword keys are only locally out of order. Within a window around the
+  // bisect result, prefer the entry with the greatest key that is still <= qKey.
+  // For fully monotonic indexes this never changes the bisect result.
+  {
+    const W = 48;
+    let best = ans;
+    const from = Math.max(0, ans - W);
+    const to = Math.min(flat.length - 1, ans + W);
+    for (let j = from; j <= to; j++) {
+      if (flat[j].key <= qKey && (flat[j].key > flat[best].key || (flat[j].key === flat[best].key && j > best))) {
+        best = j;
+      }
+    }
+    ans = best;
+  }
 
   const lower = flat[ans];
   const upper = flat[ans + 1] || null;
