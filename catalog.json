@@ -16,7 +16,8 @@
    "volumesCount": 1,
    "dataFile": "data/reikai_kokugo.json",
    "note": "",
-   "lang": "ja"
+   "lang": "ja",
+   "frames": 487
   },
   {
    "id": "iwanami_eiwa",
@@ -31,7 +32,8 @@
    "volumesCount": 1,
    "dataFile": "data/iwanami_eiwa.json",
    "note": "",
-   "lang": "en"
+   "lang": "en",
+   "frames": 585
   },
   {
    "id": "shinkokugo",
@@ -46,7 +48,8 @@
    "volumesCount": 1,
    "dataFile": "data/shinkokugo.json",
    "note": "",
-   "lang": "ja"
+   "lang": "ja",
+   "frames": 563
   },
   {
    "id": "readers2",
@@ -62,7 +65,8 @@
    "pid": "14068938",
    "dataFile": "data/readers2.json",
    "note": "",
-   "lang": "en"
+   "lang": "en",
+   "frames": 1469
   },
   {
    "id": "daikangorin",
@@ -79,7 +83,8 @@
    "dataFile": "data/daikangorin.json",
    "hasFullIndex": true,
    "note": "",
-   "lang": "kanji"
+   "lang": "kanji",
+   "frames": 958
   },
   {
    "id": "gensen",
@@ -95,7 +100,8 @@
    "note": "",
    "lang": "ja",
    "dataFile": "data/gensen.json",
-   "sortRule": "kana_modern_seidaku"
+   "sortRule": "kana_modern_seidaku",
+   "frames": 1345
   },
   {
    "id": "fukutake",
@@ -111,7 +117,8 @@
    "note": "",
    "lang": "ja",
    "dataFile": "data/fukutake.json",
-   "sortRule": "kana_modern_seidaku"
+   "sortRule": "kana_modern_seidaku",
+   "frames": 734
   },
   {
    "id": "kokugodaijiten",
@@ -127,7 +134,8 @@
    "note": "",
    "lang": "ja",
    "dataFile": "data/kokugodaijiten.json",
-   "sortRule": "kana_modern_seidaku"
+   "sortRule": "kana_modern_seidaku",
+   "frames": 1326
   },
   {
    "id": "reikai_kogo",
@@ -143,7 +151,8 @@
    "note": "",
    "lang": "ja",
    "dataFile": "data/reikai_kogo.json",
-   "sortRule": "kana_kogo"
+   "sortRule": "kana_kogo",
+   "frames": 568
   },
   {
    "id": "royal_fwa1",
@@ -159,7 +168,8 @@
    "note": "",
    "lang": "fr",
    "dataFile": "data/royal_fwa1.json",
-   "sortRule": "latin_std"
+   "sortRule": "latin_std",
+   "frames": 1078
   },
   {
    "id": "reibunsha_eigo",
@@ -175,7 +185,8 @@
    "note": "",
    "lang": "en",
    "dataFile": "data/reibunsha_eigo.json",
-   "sortRule": "latin_std"
+   "sortRule": "latin_std",
+   "frames": 721
   },
   {
    "id": "fukutake_kogo",
@@ -191,7 +202,8 @@
    "note": "",
    "lang": "ja",
    "dataFile": "data/fukutake_kogo.json",
-   "sortRule": "kana_kogo"
+   "sortRule": "kana_kogo",
+   "frames": 747
   },
   {
    "id": "benesse_kogo",
@@ -207,7 +219,8 @@
    "note": "",
    "lang": "ja",
    "dataFile": "data/benesse_kogo.json",
-   "sortRule": "kana_kogo"
+   "sortRule": "kana_kogo",
+   "frames": 941
   },
   {
    "id": "obunsha_shokai",
@@ -223,7 +236,8 @@
    "note": "",
    "lang": "ja",
    "dataFile": "data/obunsha_shokai.json",
-   "sortRule": "kana_modern_seidaku"
+   "sortRule": "kana_modern_seidaku",
+   "frames": 559
   },
   {
    "id": "progressive_eiwa",
@@ -239,7 +253,8 @@
    "pid": "12579971",
    "dataFile": "data/progressive_eiwa.json",
    "note": "",
-   "lang": "en"
+   "lang": "en",
+   "frames": 1063
   },
   {
    "id": "concise_eiei",
@@ -255,7 +270,8 @@
    "pid": "12579822",
    "dataFile": "data/concise_eiei.json",
    "note": "",
-   "lang": "en"
+   "lang": "en",
+   "frames": 606
   },
   {
    "id": "senior_eiei",
@@ -271,7 +287,8 @@
    "pid": "12579815",
    "dataFile": "data/senior_eiei.json",
    "note": "",
-   "lang": "en"
+   "lang": "en",
+   "frames": 679
   },
   {
    "id": "french_jukugo",
@@ -287,7 +304,8 @@
    "pid": "12576630",
    "dataFile": "data/french_jukugo.json",
    "note": "",
-   "lang": "fr"
+   "lang": "fr",
+   "frames": 179
   },
   {
    "id": "french_kotowaza",
@@ -303,7 +321,8 @@
    "pid": "12576633",
    "dataFile": "data/french_kotowaza.json",
    "note": "",
-   "lang": "fr"
+   "lang": "fr",
+   "frames": 178
   },
   {
    "id": "chugoku_koji",
@@ -319,7 +338,8 @@
    "pid": "12572864",
    "dataFile": "data/chugoku_koji.json",
    "note": "",
-   "lang": "ja"
+   "lang": "ja",
+   "frames": 327
   },
   {
    "id": "meiji_kotoba",
@@ -335,7 +355,8 @@
    "pid": "12446711",
    "dataFile": "data/meiji_kotoba.json",
    "note": "",
-   "lang": "ja"
+   "lang": "ja",
+   "frames": 327
   },
   {
    "id": "kenkyusha_shineiwa",
@@ -351,7 +372,8 @@
    "pid": "12579877",
    "dataFile": "data/kenkyusha_shineiwa.json",
    "note": "",
-   "lang": "en"
+   "lang": "en",
+   "frames": 1259
   },
   {
    "id": "eiwa_sokai",
@@ -367,7 +389,8 @@
    "pid": "2435948",
    "dataFile": "data/eiwa_sokai.json",
    "note": "",
-   "lang": "en"
+   "lang": "en",
+   "frames": 272
   },
   {
    "id": "kiso_eiei",
@@ -383,7 +406,8 @@
    "pid": "1680204",
    "dataFile": "data/kiso_eiei.json",
    "note": "",
-   "lang": "en"
+   "lang": "en",
+   "frames": 382
   },
   {
    "id": "shin_eiei",
@@ -399,7 +423,8 @@
    "pid": "12580089",
    "dataFile": "data/shin_eiei.json",
    "note": "",
-   "lang": "en"
+   "lang": "en",
+   "frames": 694
   },
   {
    "id": "eigo_image",
@@ -415,7 +440,8 @@
    "pid": "12579904",
    "dataFile": "data/eigo_image.json",
    "note": "",
-   "lang": "en"
+   "lang": "en",
+   "frames": 206
   },
   {
    "id": "french_meishi",
@@ -431,7 +457,8 @@
    "pid": "12576713",
    "dataFile": "data/french_meishi.json",
    "note": "",
-   "lang": "fr"
+   "lang": "fr",
+   "frames": 231
   },
   {
    "id": "chugoku_meigen",
@@ -447,7 +474,8 @@
    "pid": "12572870",
    "dataFile": "data/chugoku_meigen.json",
    "note": "",
-   "lang": "ja"
+   "lang": "ja",
+   "frames": 353
   },
   {
    "id": "gairaigo_gogen",
@@ -463,7 +491,8 @@
    "pid": "12446645",
    "dataFile": "data/gairaigo_gogen.json",
    "note": "",
-   "lang": "ja"
+   "lang": "ja",
+   "frames": 393
   },
   {
    "id": "ruigo_bunrei",
@@ -479,7 +508,8 @@
    "pid": "12448847",
    "dataFile": "data/ruigo_bunrei.json",
    "note": "",
-   "lang": "ja"
+   "lang": "ja",
+   "frames": 537
   },
   {
    "id": "denwacho",
@@ -495,7 +525,8 @@
    "pid": "12446504",
    "dataFile": "data/denwacho.json",
    "note": "",
-   "lang": "ja"
+   "lang": "ja",
+   "frames": 438
   },
   {
    "id": "eigo_ruigo",
@@ -512,7 +543,8 @@
    "dataFile": "data/eigo_ruigo.json",
    "hasFullIndex": true,
    "note": "巻末索引による全見出し検索対応",
-   "lang": "en"
+   "lang": "en",
+   "frames": 567
   },
   {
    "id": "longman_kihon",
@@ -529,7 +561,8 @@
    "dataFile": "data/longman_kihon.json",
    "hasFullIndex": true,
    "note": "和文・英文索引による全見出し検索対応",
-   "lang": "en"
+   "lang": "en",
+   "frames": 278
   }
  ]
 }
