@@ -1,0 +1,21 @@
+{
+ "id": "longman_kihon",
+ "title": "ロングマン英和・和英基本表現辞典",
+ "script": "kana",
+ "sortRule": "kana_modern_seidaku",
+ "mode": "exact",
+ "toc": [
+  {
+   "label": "表紙",
+   "pid": "12579782",
+   "frame": 1
+  }
+ ],
+ "volumes": [
+  {
+   "label": "全1巻",
+   "pid": "12579782",
+   "entries": []
+  }
+ ]
+}
