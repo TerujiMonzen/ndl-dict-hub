@@ -2395,7 +2395,8 @@ function searchDictionary(dictData, rawQuery) {
       const showBar = !!(state.singleBookId && singleMeta && (singleMeta.script === 'kanji' || singleMeta.sortRule === 'radical_stroke' || singleMeta.sortRule === 'kanji_exact'));
       bar.classList.toggle('hidden', !showBar);
       const submitBtn = document.getElementById('searchSubmitBtn');
-      if (submitBtn) submitBtn.classList.toggle('hidden', !showBar);
+      const showSubmit = showBar || !!(singleMeta && singleMeta.hasFullIndex);
+      if (submitBtn) submitBtn.classList.toggle('hidden', !showSubmit);
       if (!showBar) {
         panel.classList.add('hidden');
         return;
