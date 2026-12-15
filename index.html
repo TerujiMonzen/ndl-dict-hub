@@ -3082,54 +3082,66 @@ function searchDictionary(dictData, rawQuery) {
         showAllBtn.classList.toggle('hidden', hiddenCount === 0);
       }
 
-      listEl.innerHTML = targets.map((meta, idx) => {
-        const isHidden = state.hiddenDictIds.has(meta.id);
-        let badge = '';
-        if (meta.isExternal) {
-          badge = '<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200/70 text-[10px] font-semibold shrink-0">外部</span>';
-        } else {
-          const langInfo = getDictLangInfo(meta);
-          if (langInfo) {
-            badge = `<span class="px-1.5 py-0.5 rounded ${langInfo.badgeClass} text-[10px] font-semibold shrink-0">${escapeHtml(langInfo.shortLabel)}</span>`;
-          }
+      const CAT_COLORS = { '国語・ことば': '#6366f1', '古語': '#a855f7', '漢和・漢字': '#ec4899', '英語・外国語': '#10b981' };
+      const catColorOf = (meta) => meta.isExternal ? '#0ea5e9' : (CAT_COLORS[meta.category] || '#78716c');
+      const catLabelOf = (meta) => meta.isExternal ? '外部' : (meta.category || 'その他');
+      let orderHtml = '';
+      let prevCat = null;
+      targets.forEach((meta, idx) => {
+        const catLabel = catLabelOf(meta);
+        if (catLabel !== prevCat) {
+          let run = 0;
+          for (let i = idx; i < targets.length && catLabelOf(targets[i]) === catLabel; i++) run++;
+          orderHtml += `
+          <div class="flex items-center gap-2 px-1 ${prevCat === null ? 'pt-0.5' : 'pt-3'} pb-0.5 select-none">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:${catColorOf(meta)}"></span>
+            <span class="text-[11.5px] font-bold tracking-wide text-stone-500">${escapeHtml(catLabel)}</span>
+            <span class="text-[11px] text-stone-400 tabular-nums">${run}冊</span>
+            <span class="flex-1 h-px bg-stone-200"></span>
+          </div>`;
+          prevCat = catLabel;
         }
-        const wipTag = meta.fulltextOnly
-          ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-medium shrink-0">作業中</span>'
-          : '';
+        const isHidden = state.hiddenDictIds.has(meta.id);
+        const langInfo = meta.isExternal ? null : getDictLangInfo(meta);
+        const metaParts = [`#${idx + 1}`];
+        if (meta.isExternal) metaParts.push('外部');
+        else if (meta.frames) metaParts.push(`${Number(meta.frames).toLocaleString('ja-JP')}コマ`);
+        if (langInfo) metaParts.push(escapeHtml(langInfo.shortLabel));
+        const tags = [];
+        if (!meta.isExternal && meta.hasFullIndex) tags.push('<span class="text-emerald-600 font-semibold">全見出し語対応</span>');
+        if (meta.fulltextOnly) tags.push('<span class="text-amber-600 font-medium">作業中</span>');
+        const metaLine = metaParts.join(' · ') + (tags.length ? ' <span class="text-stone-300">·</span> ' + tags.join(' <span class="text-stone-300">·</span> ') : '');
         const isFirst = idx === 0;
         const isLast = idx === targets.length - 1;
         const rowClass = isHidden
-          ? 'order-row flex flex-col gap-1 px-3 py-2 rounded-xl bg-stone-100/70 border border-stone-200/60 opacity-65 sm:cursor-grab sm:active:cursor-grabbing'
-          : 'order-row flex flex-col gap-1 px-3 py-2 rounded-xl bg-stone-50 border border-stone-200/80 sm:cursor-grab sm:active:cursor-grabbing';
-        const toggleBtnClass = isHidden
-          ? 'inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-stone-300 bg-white text-stone-500 hover:bg-stone-100 text-[11px] font-semibold transition'
-          : 'inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-[11px] font-semibold transition';
-        return `
+          ? 'order-row relative flex items-center gap-1.5 sm:gap-2 min-w-0 pl-3 pr-1.5 py-1.5 rounded-[9px] bg-stone-100/70 border border-stone-200/60 opacity-60 overflow-hidden sm:cursor-grab sm:active:cursor-grabbing'
+          : 'order-row relative flex items-center gap-1.5 sm:gap-2 min-w-0 pl-3 pr-1.5 py-1.5 rounded-[9px] bg-stone-50 border border-stone-200/80 overflow-hidden sm:cursor-grab sm:active:cursor-grabbing';
+        const iconBtn = 'p-2 rounded-lg text-stone-500 hover:bg-stone-200/70 hover:text-slate-900 disabled:opacity-25 disabled:pointer-events-none transition';
+        orderHtml += `
           <div data-order-id="${escapeHtml(meta.id)}" class="${rowClass}">
-            <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
-              <span data-drag-handle="true" aria-label="ドラッグして並び替え" title="ドラッグして並び替え" class="drag-handle inline-flex items-center justify-center p-1.5 -ml-1.5 rounded-lg text-stone-400 hover:text-stone-600 active:text-slate-900 cursor-grab active:cursor-grabbing touch-none select-none shrink-0">
-                <i data-lucide="grip-vertical" class="w-4 h-4"></i>
-              </span>
-              <span class="order-index w-5 text-center text-xs font-mono font-bold text-stone-400 shrink-0">${idx + 1}</span>
-              ${badge}
-              ${wipTag}
-            <div class="flex items-center gap-1 shrink-0 ml-auto">
-              <button type="button" data-toggle-hide="${escapeHtml(meta.id)}" aria-label="${isHidden ? '表示する' : '非表示にする'}" title="${isHidden ? 'クリックして表示' : 'クリックして非表示'}" class="${toggleBtnClass}">
-                <i data-lucide="${isHidden ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
-                <span class="hidden sm:inline">${isHidden ? '非表示' : '表示中'}</span>
+            <span class="absolute left-0 top-0 bottom-0 w-[3px]" style="background:${catColorOf(meta)}"></span>
+            <span data-drag-handle="true" aria-label="ドラッグして並び替え" title="ドラッグして並び替え" class="drag-handle inline-flex items-center justify-center p-1.5 -ml-1 rounded-lg text-stone-400 hover:text-stone-600 active:text-slate-900 cursor-grab active:cursor-grabbing touch-none select-none shrink-0">
+              <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+            </span>
+            <div class="flex-1 min-w-0 flex flex-col">
+              <span class="text-[13px] sm:text-sm font-semibold ${isHidden ? 'text-stone-500 line-through' : 'text-slate-900'} leading-snug truncate" title="${escapeHtml(meta.title)}">${escapeHtml(meta.title)}</span>
+              <span class="text-[11px] sm:text-[11.5px] text-stone-500 tabular-nums leading-snug truncate">${metaLine}</span>
+            </div>
+            <div class="flex items-center shrink-0">
+              <button type="button" data-toggle-hide="${escapeHtml(meta.id)}" aria-label="${isHidden ? '表示する' : '非表示にする'}" title="${isHidden ? 'クリックして表示' : 'クリックして非表示'}" class="${iconBtn}${isHidden ? '' : ' text-emerald-600'}">
+                <i data-lucide="${isHidden ? 'eye-off' : 'eye'}" class="w-[18px] h-[18px]"></i>
               </button>
-              <button type="button" data-move-up="${escapeHtml(meta.id)}" ${isFirst ? 'disabled' : ''} aria-label="上へ" class="p-1.5 rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-30 disabled:pointer-events-none">
-                <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+              <button type="button" data-move-up="${escapeHtml(meta.id)}" ${isFirst ? 'disabled' : ''} aria-label="上へ" class="${iconBtn}">
+                <i data-lucide="chevron-up" class="w-[18px] h-[18px]"></i>
               </button>
-              <button type="button" data-move-down="${escapeHtml(meta.id)}" ${isLast ? 'disabled' : ''} aria-label="下へ" class="p-1.5 rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-30 disabled:pointer-events-none">
-                <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+              <button type="button" data-move-down="${escapeHtml(meta.id)}" ${isLast ? 'disabled' : ''} aria-label="下へ" class="${iconBtn}">
+                <i data-lucide="chevron-down" class="w-[18px] h-[18px]"></i>
               </button>
             </div>
-            </div>
-            <span class="text-xs sm:text-sm font-semibold ${isHidden ? 'text-stone-500 line-through' : 'text-slate-900'} leading-snug truncate" title="${escapeHtml(meta.title)}">${escapeHtml(meta.title)}</span>
           </div>
         `;
-      }).join('');
+      });
+      listEl.innerHTML = orderHtml;
     }
 
     function renderExternalCard(meta, raw) {
