@@ -2801,8 +2801,8 @@ function searchDictionary(dictData, rawQuery) {
 
       const isKanwa = isKanwaDict(meta);
       const isKogo = isKogoDict(meta);
-      const isJa = !isKanwa && !isKogo && meta.script === 'kana';
-      const isLat = !isKanwa && !isKogo && meta.script === 'latin';
+      const isJa = !isKanwa && !isKogo && meta.script === 'kana' && !isForeignLangDict(meta);
+      const isLat = !isKanwa && !isKogo && (meta.script === 'latin' || isForeignLangDict(meta));
       banner.className = 'text-white rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 shadow-md transition-colors select-none ' + (
         isKanwa
           ? 'bg-emerald-950 border-2 border-emerald-400/60'
@@ -3219,6 +3219,14 @@ function searchDictionary(dictData, rawQuery) {
           primaryBtn: 'kogo-primary-btn',
           fulltextBtn: 'kogo-soft-btn',
           subBtn: 'kogo-sub-btn'
+        };
+      }
+      if (meta && isForeignLangDict(meta)) {
+        return {
+          cardBorder: 'border-rose-200/90 border-l-4 border-l-rose-500',
+          primaryBtn: 'bg-rose-900 hover:bg-rose-800 text-white',
+          fulltextBtn: 'bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200',
+          subBtn: 'bg-rose-50/70 hover:bg-rose-100 text-rose-900'
         };
       }
       if (meta && meta.script === 'kana') {
