@@ -480,6 +480,22 @@
       "dataFile": "data/ruigo_bunrei.json",
       "note": "",
       "lang": "ja"
+    },
+    {
+      "id": "denwacho",
+      "title": "電話帳式に引ける国語・漢和辞典",
+      "author": "山田忠雄 編",
+      "publisher": "三省堂",
+      "year": 1987,
+      "category": "国語・ことば",
+      "script": "kana",
+      "sortRule": "kana_modern_seidaku",
+      "access": "個人送信サービス対象",
+      "volumesCount": 1,
+      "pid": "12446504",
+      "dataFile": "data/denwacho.json",
+      "note": "",
+      "lang": "ja"
     }
   ]
 }
