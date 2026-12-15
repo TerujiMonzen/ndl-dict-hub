@@ -3353,6 +3353,44 @@ function searchDictionary(dictData, rawQuery) {
       }
 
       if (!res) {
+        // D1-only dictionaries (no static entries): a completed full-index
+        // search with zero hits is a definitive "not listed" result, shown
+        // the same way as Daikangorin's no-hit card — never demoted to a
+        // plain fulltext card.
+        if (isApiQueried && isDictFullIndexed && apiHits.length === 0 && vols.length > 0) {
+          counters.headwordHits++;
+          const langInfoN = getDictLangInfo(meta);
+          const langBadgeN = (langInfoN && meta.script === 'latin')
+            ? `<span class="px-1.5 py-0.5 rounded ${langInfoN.badgeClass} text-[10px] font-bold shrink-0">${escapeHtml(langInfoN.label)}</span>`
+            : '';
+          const ftBtn = (pid, label) => `<a href="${escapeHtml(`https://dl.ndl.go.jp/pid/${pid}/1/1?keyword=${encodeURIComponent(raw)}`)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-semibold ${theme.fulltextBtn} rounded-lg transition"><i data-lucide="search" class="w-3.5 h-3.5"></i> ${escapeHtml(label)}</a>`;
+          const ftArea = vols.length === 1
+            ? `<div class="flex-1 flex">${ftBtn(vols[0].pid, 'この辞典内を全文検索').replace('inline-flex', 'flex-1 inline-flex')}</div>`
+            : `<div class="flex flex-wrap items-center gap-1.5 w-full">${vols.map((v, i) => ftBtn(v.pid, v.label || `${i + 1}巻`)).join('')}</div>`;
+          return `
+          <article class="bg-white rounded-xl border ${theme.cardBorder} shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                  ${langBadgeN}
+                  <h3 class="text-sm font-bold text-slate-900 leading-snug">${state.singleBookId
+                    ? escapeHtml(meta.title)
+                    : `<button type="button" class="single-book-btn text-left hover:underline decoration-2 underline-offset-2" data-single="${escapeHtml(meta.id)}" title="『${escapeHtml(meta.title)}』の単独辞典モードへ">${escapeHtml(meta.title)}</button>`
+                  }</h3>
+                </div>
+                <div class="flex items-center gap-1 mt-0.5 shrink-0">
+                  ${state.singleBookId ? '' : `<button type="button" class="single-book-btn inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition" data-single="${escapeHtml(meta.id)}" title="この辞典だけを引く"><i data-lucide="book-open" class="w-2.5 h-2.5"></i>単独</button>`}
+                  <span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-600 text-[10px] font-semibold shrink-0">立項なし</span>
+                </div>
+              </div>
+              <p class="text-xs text-stone-500">全見出し検索で確認しましたが、「${escapeHtml(raw)}」の立項はありませんでした。</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${ftArea}
+            </div>
+          </article>
+          `;
+        }
         const waitingForThisDict = !meta.fulltextOnly && state.isLoadingKuromoji && meta.script === 'kana';
         const canShowFullText = !waitingForThisDict && vols.length > 0 && (
           state.queryMode !== 'invalid' || Boolean(state.singleBookId)
