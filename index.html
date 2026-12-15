@@ -4483,6 +4483,17 @@ function searchDictionary(dictData, rawQuery) {
             ? `端末連動（現在：${prefersDark ? 'ダーク' : 'ライト'}）`
             : (THEME_LABELS[mode] || '');
         }
+        if (btn) {
+          const curIcon = btn.querySelector('[data-lucide]');
+          const wantIcon = isDark ? 'moon' : 'sun';
+          if (curIcon && curIcon.getAttribute('data-lucide') !== wantIcon) {
+            const ni = document.createElement('i');
+            ni.setAttribute('data-lucide', wantIcon);
+            ni.setAttribute('class', 'w-3.5 h-3.5 shrink-0');
+            curIcon.replaceWith(ni);
+            if (window.lucide) window.lucide.createIcons();
+          }
+        }
         if (menu) {
           menu.querySelectorAll('[data-theme-opt]').forEach(el => {
             el.setAttribute('data-active', el.dataset.themeOpt === mode ? 'true' : 'false');
