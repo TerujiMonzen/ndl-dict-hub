@@ -364,7 +364,7 @@
 
       <!-- Unified Search Box -->
       <section id="searchSection" class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 space-y-3.5 transition-all">
-        <div id="categoryChips" class="hidden flex-nowrap overflow-x-auto items-center gap-1.5 text-xs pt-0.5 pb-2.5"></div>
+        <div id="categoryChips" class="hidden flex-nowrap overflow-x-auto items-center gap-1.5 text-xs pt-0.5 pb-2.5 [touch-action:pan-y] select-none"></div>
 
         <form id="searchForm" class="w-full flex items-center gap-2">
           <div class="relative flex-1 min-w-0">
@@ -4028,6 +4028,56 @@ function searchDictionary(dictData, rawQuery) {
       });
 
       tabBarEl.addEventListener('click', (e) => {
+        if (Date.now() < suppressClickUntil) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      }, true);
+    })();
+
+    (function initCategorySwipe() {
+      // Same design as the tab-bar swipe, bound to the category chips row
+      // only: horizontal flick cycles the category filter in chip order.
+      const box = document.getElementById('categoryChips');
+      if (!box) return;
+      const MIN_DISTANCE = 40;
+      const RATIO = 1.5;
+      let activePointerId = null;
+      let startX = 0;
+      let startY = 0;
+      let suppressClickUntil = 0;
+
+      box.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (activePointerId !== null) return;
+        activePointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (e.pointerId !== activePointerId) return;
+        activePointerId = null;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.abs(dx) < MIN_DISTANCE) return;
+        if (Math.abs(dx) <= Math.abs(dy) * RATIO) return;
+        const cats = Array.from(box.querySelectorAll('button[data-cat]')).map(b => b.dataset.cat);
+        if (cats.length <= 1) return;
+        suppressClickUntil = Date.now() + 450;
+        const curIdx = cats.indexOf(state.categoryFilter || 'all');
+        if (curIdx < 0) return;
+        const nextIdx = (curIdx + (dx < 0 ? 1 : -1) + cats.length) % cats.length;
+        state.categoryFilter = cats[nextIdx];
+        refreshSampleWords();
+        renderAll();
+      });
+
+      window.addEventListener('pointercancel', (e) => {
+        if (e.pointerId === activePointerId) activePointerId = null;
+      });
+
+      box.addEventListener('click', (e) => {
         if (Date.now() < suppressClickUntil) {
           e.preventDefault();
           e.stopImmediatePropagation();
