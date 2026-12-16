@@ -3021,6 +3021,8 @@ function searchDictionary(dictData, rawQuery) {
       state.sampleWords = pools.flatMap((pool, i) => pickRandomDistinct(pool.words, counts[i] || 1, exclude).map(word => ({ word, code: pool.code })));
     }
 
+    let sampleParkOffset = 0;
+
     function renderSampleWords() {
       const box = document.getElementById('sampleWordsBar');
       if (!box) return;
@@ -3062,7 +3064,10 @@ function searchDictionary(dictData, rawQuery) {
       const row = document.getElementById('sampleChipsRow');
       if (row) {
         requestAnimationFrame(() => {
-          row.scrollLeft = row.scrollWidth / 3;
+          const w = row.scrollWidth / 3;
+          const off = Math.min(sampleParkOffset || 0, Math.max(0, w - row.clientWidth));
+          row.scrollLeft = w + off;
+          sampleParkOffset = 0;
           updateSampleChipsFade(row);
         });
       }
@@ -4123,28 +4128,42 @@ function searchDictionary(dictData, rawQuery) {
     });
 
     // Looping chips: when a MANUAL scroll wraps the loop (one full set
-    // scrolled past, so the re-centering jump fires), swap in the next word
-    // set once the scroll settles. No timer, no auto-play: nothing moves or
-    // changes unless the user scrolled it around themselves.
+    // scrolled past, so the re-centering jump fires), the next word set is
+    // swapped in — but only once scrolling has completely stopped AND the
+    // finger is up, and with the in-set scroll offset preserved so the row
+    // does not jump sideways. While the user is still scrolling, nothing
+    // changes. No auto-play.
     let sampleSwapTimer = null;
-    document.getElementById('sampleWordsBar').addEventListener('scroll', (e) => {
+    let sampleSwapPending = false;
+    let sampleTouching = false;
+    const sampleBarEl = document.getElementById('sampleWordsBar');
+    sampleBarEl.addEventListener('pointerdown', () => { sampleTouching = true; });
+    window.addEventListener('pointerup', () => { sampleTouching = false; });
+    window.addEventListener('pointercancel', () => { sampleTouching = false; });
+    function scheduleSampleSwap() {
+      if (sampleSwapTimer) clearTimeout(sampleSwapTimer);
+      sampleSwapTimer = setTimeout(() => {
+        if (!sampleSwapPending) return;
+        if (sampleTouching) { scheduleSampleSwap(); return; }
+        sampleSwapPending = false;
+        const row = document.getElementById('sampleChipsRow');
+        const w = row ? row.scrollWidth / 3 : 0;
+        sampleParkOffset = (row && w > 0) ? Math.max(0, row.scrollLeft - w) : 0;
+        refreshSampleWords();
+        renderSampleWords();
+        if (window.lucide) window.lucide.createIcons();
+      }, 600);
+    }
+    sampleBarEl.addEventListener('scroll', (e) => {
       const row = e.target;
       if (!row || row.id !== 'sampleChipsRow') return;
       const w = row.scrollWidth / 3;
-      let wrapped = false;
       if (w > 0) {
-        if (row.scrollLeft < w * 0.5) { row.scrollLeft += w; wrapped = true; }
-        else if (row.scrollLeft > w * 1.5) { row.scrollLeft -= w; wrapped = true; }
+        if (row.scrollLeft < w * 0.5) { row.scrollLeft += w; sampleSwapPending = true; }
+        else if (row.scrollLeft > w * 1.5) { row.scrollLeft -= w; sampleSwapPending = true; }
       }
       updateSampleChipsFade(row);
-      if (wrapped) {
-        if (sampleSwapTimer) clearTimeout(sampleSwapTimer);
-        sampleSwapTimer = setTimeout(() => {
-          refreshSampleWords();
-          renderSampleWords();
-          if (window.lucide) window.lucide.createIcons();
-        }, 300);
-      }
+      if (sampleSwapPending) scheduleSampleSwap();
     }, true);
 
     document.getElementById('sampleWordsBar').addEventListener('click', (e) => {
