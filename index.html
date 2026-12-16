@@ -35,14 +35,13 @@
 
     html.dark .bg-white { background-color: #171E28 !important; }
     html.dark .bg-white\/80 { background-color: rgba(255, 255, 255, 0.08) !important; }
-    #resultsBar { top: 10px; border: 1px solid transparent; background-color: rgba(247, 245, 240, 0.94); backdrop-filter: blur(6px); }
+    #resultsBar { background-color: rgba(247, 245, 240, 0.94); }
     html.dark #resultsBar { background-color: rgba(15, 20, 27, 0.94); }
-    #resultsBar.is-stuck { box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.45); border-color: rgba(120, 113, 108, 0.4); }
-    #resultsBar.is-stuck #toggleOrderBtn { display: none !important; }
     #resultsBar #toggleOrderBtn { flex: none; white-space: nowrap; }
-    #resultsBar.is-stuck #copyShareLabel { display: none; }
-    #resultsBar.is-stuck { flex-wrap: nowrap; }
-    #resultsBar.is-stuck #resultsCount { white-space: nowrap; }
+    #stickyBar { opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity .18s ease, transform .18s ease, visibility .18s ease; }
+    #stickyBar.on { opacity: 1; visibility: visible; transform: translateY(0); }
+    #stickyBarPill { background-color: rgba(247, 245, 240, 0.97); border: 1px solid rgba(120, 113, 108, 0.4); box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.45); backdrop-filter: blur(6px); }
+    html.dark #stickyBarPill { background-color: rgba(15, 20, 27, 0.97); }
     html.dark .hover\:bg-stone-100:hover { background-color: rgba(255, 255, 255, 0.14) !important; }
     html.dark .bg-stone-50,
     html.dark .bg-stone-50\/90,
@@ -425,8 +424,7 @@
 
       <!-- Search Results -->
       <section id="resultsSection" class="space-y-3">
-        <div id="resultsBarSentinel" class="h-0"></div>
-        <div id="resultsBar" class="sticky top-0 z-20 flex items-center justify-between gap-2 flex-wrap -mx-1 px-1 py-1 rounded-lg">
+        <div id="resultsBar" class="flex items-center justify-between gap-2 flex-wrap -mx-1 px-1 py-1 rounded-lg">
           <div class="flex items-center gap-2 flex-nowrap min-w-0">
             <h2 id="resultsHeading" title="タップで検索ボックスへ戻る" class="text-sm font-bold text-slate-900 shrink min-w-0 truncate cursor-pointer">検索結果</h2>
             <button id="toggleOrderBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg shrink-0 whitespace-nowrap transition">
@@ -437,6 +435,17 @@
             </button>
           </div>
           <span id="resultsCount" class="text-xs text-stone-500 shrink-0"></span>
+        </div>
+        <div id="stickyBar" class="fixed inset-x-0 top-2.5 z-30 pointer-events-none" aria-hidden="true">
+          <div class="max-w-5xl mx-auto px-4 sm:px-6">
+            <div id="stickyBarPill" class="pointer-events-auto -mx-1 px-2 py-1.5 rounded-lg flex items-center gap-2">
+              <span id="stickyQuery" title="タップで検索ボックスへ戻る" class="text-sm font-bold text-slate-900 truncate min-w-0 flex-1 cursor-pointer">検索結果</span>
+              <span id="stickyCount" class="text-xs text-stone-500 shrink-0 whitespace-nowrap"></span>
+              <button id="stickyCopyBtn" type="button" title="この検索結果のURLをコピー" class="inline-flex items-center justify-center w-7 h-7 bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg shrink-0 transition">
+                <i data-lucide="link" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
         </div>
         <div id="orderPanel" class="hidden bg-white rounded-2xl border border-stone-200 shadow-sm p-3.5 sm:p-4 space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -3555,6 +3564,15 @@ function searchDictionary(dictData, rawQuery) {
       `;
     }
 
+    function syncStickyBar() {
+      const h = document.getElementById('resultsHeading');
+      const c = document.getElementById('resultsCount');
+      const sq = document.getElementById('stickyQuery');
+      const sc = document.getElementById('stickyCount');
+      if (sq && h) sq.innerHTML = h.innerHTML;
+      if (sc && c) sc.textContent = c.textContent;
+    }
+
     function renderResults() {
       const grid = document.getElementById('resultsGrid');
       const countEl = document.getElementById('resultsCount');
@@ -3584,6 +3602,7 @@ function searchDictionary(dictData, rawQuery) {
         grid.innerHTML = kanwaSingle
           ? '<div class="bg-white border border-dashed border-stone-300 rounded-2xl p-6 text-center text-sm text-stone-500">検索語句を入力するか、「部首・残画数で引く」を選ぶと該当コマへの直リンクが表示されます。</div>'
           : '<div class="bg-white border border-dashed border-stone-300 rounded-2xl p-6 text-center text-sm text-stone-500">検索語句を入力すると該当コマへの直リンクが表示されます。</div>';
+        syncStickyBar();
         return;
       }
 
@@ -3641,6 +3660,7 @@ function searchDictionary(dictData, rawQuery) {
         clearTimeout(state.autoHistoryTimer);
         state.autoHistoryTimer = null;
       }
+      syncStickyBar();
     }
 
     function renderDirectory() {
@@ -4612,11 +4632,33 @@ function searchDictionary(dictData, rawQuery) {
       });
     }
     const resultsBarEl = document.getElementById('resultsBar');
-    const resultsBarSentinelEl = document.getElementById('resultsBarSentinel');
-    if (resultsBarEl && resultsBarSentinelEl && 'IntersectionObserver' in window) {
-      new IntersectionObserver(entries => {
-        entries.forEach(e => resultsBarEl.classList.toggle('is-stuck', !e.isIntersecting));
-      }, { threshold: 0 }).observe(resultsBarSentinelEl);
+    const stickyBarEl = document.getElementById('stickyBar');
+    if (resultsBarEl && stickyBarEl) {
+      let stickyTicking = false;
+      const updateStickyBar = () => {
+        stickyTicking = false;
+        const r = resultsBarEl.getBoundingClientRect();
+        const show = !!(state.query && state.query.trim()) && r.height > 0 && r.bottom < 10;
+        stickyBarEl.classList.toggle('on', show);
+        stickyBarEl.setAttribute('aria-hidden', show ? 'false' : 'true');
+      };
+      window.addEventListener('scroll', () => {
+        if (!stickyTicking) { stickyTicking = true; requestAnimationFrame(updateStickyBar); }
+      }, { passive: true });
+      window.addEventListener('resize', updateStickyBar);
+      updateStickyBar();
+    }
+    const stickyQueryEl = document.getElementById('stickyQuery');
+    if (stickyQueryEl) {
+      stickyQueryEl.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        const inp = document.getElementById('queryInput');
+        if (inp) setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }, 350);
+      });
+    }
+    const stickyCopyBtn = document.getElementById('stickyCopyBtn');
+    if (stickyCopyBtn) {
+      stickyCopyBtn.addEventListener('click', copyShareUrl);
     }
     const copyShareUrlBtn = document.getElementById('copyShareUrlBtn');
     if (copyShareUrlBtn) {
