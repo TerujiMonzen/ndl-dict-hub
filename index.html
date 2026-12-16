@@ -35,9 +35,9 @@
 
     html.dark .bg-white { background-color: #171E28 !important; }
     html.dark .bg-white\/80 { background-color: rgba(255, 255, 255, 0.08) !important; }
-    #resultsBar { background-color: rgba(247, 245, 240, 0.94); backdrop-filter: blur(6px); }
+    #resultsBar { top: 10px; border: 1px solid transparent; background-color: rgba(247, 245, 240, 0.94); backdrop-filter: blur(6px); }
     html.dark #resultsBar { background-color: rgba(15, 20, 27, 0.94); }
-    #resultsBar.is-stuck { box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.4); border-bottom: 1px solid rgba(120, 113, 108, 0.35); }
+    #resultsBar.is-stuck { box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.45); border-color: rgba(120, 113, 108, 0.4); }
     #resultsBar.is-stuck #toggleOrderBtn { display: none !important; }
     #resultsBar #toggleOrderBtn { flex: none; white-space: nowrap; }
     #resultsBar.is-stuck #copyShareLabel { display: none; }
@@ -349,7 +349,7 @@
           <i data-lucide="book-marked" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
           <span>辞典一覧</span>
           <span id="dictsTabCount" class="hidden px-1 sm:px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-500 text-[9px] sm:text-[10px] font-bold tabular-nums leading-none shrink-0"></span>
-          <span id="dictsNewBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-extrabold tracking-tight leading-none shrink-0">NEW</span>
+          <span id="dictsNewBadge" class="hidden px-1 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-extrabold tracking-tight leading-none shrink-0">NEW</span>
         </button>
       </div>
     </nav>
@@ -2734,6 +2734,10 @@ function searchDictionary(dictData, rawQuery) {
       const newBadgeEl = document.getElementById('dictsNewBadge');
       if (newBadgeEl) {
         newBadgeEl.classList.toggle('hidden', !state.hasUnseenDictUpdates);
+        if (state.hasUnseenDictUpdates) {
+          const countEl2 = document.getElementById('dictsTabCount');
+          if (countEl2) countEl2.classList.add('hidden');
+        }
       }
     }
 
