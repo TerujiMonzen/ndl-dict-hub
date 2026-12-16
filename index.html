@@ -328,7 +328,7 @@
     </div>
     <!-- Monokakido-style 4-Tab Top Navigation -->
     <nav id="mainTabBar" aria-label="メインメニュー" class="border-t border-stone-100 bg-white [touch-action:pan-y] select-none cursor-grab active:cursor-grabbing">
-      <div class="max-w-5xl mx-auto px-1 sm:px-6 grid grid-cols-4">
+      <div class="max-w-5xl mx-auto px-1 sm:px-6 grid grid-cols-[0.85fr_0.95fr_0.85fr_1.35fr]">
         <button type="button" data-main-tab="search"
           class="main-tab-btn inline-flex items-center justify-center gap-0.5 sm:gap-1 py-2.5 px-0.5 sm:px-1 whitespace-nowrap text-[11px] sm:text-sm font-bold border-b-2 border-slate-900 text-slate-900 transition">
           <i data-lucide="search" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
@@ -2733,10 +2733,13 @@ function searchDictionary(dictData, rawQuery) {
       setBadge('dictsTabCount', dictCount, tab === 'dicts');
       const newBadgeEl = document.getElementById('dictsNewBadge');
       if (newBadgeEl) {
-        newBadgeEl.classList.toggle('hidden', !state.hasUnseenDictUpdates);
-        if (state.hasUnseenDictUpdates) {
-          const countEl2 = document.getElementById('dictsTabCount');
-          if (countEl2) countEl2.classList.add('hidden');
+        newBadgeEl.classList.add('hidden');
+      }
+      if (state.hasUnseenDictUpdates && dictCount > 0) {
+        const countEl2 = document.getElementById('dictsTabCount');
+        if (countEl2) {
+          countEl2.textContent = dictCount + ' NEW';
+          countEl2.className = 'px-1 sm:px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] sm:text-[10px] font-extrabold tabular-nums leading-none shrink-0';
         }
       }
     }
