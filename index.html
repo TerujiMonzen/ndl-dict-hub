@@ -4122,6 +4122,28 @@ function searchDictionary(dictData, rawQuery) {
       renderAll();
     });
 
+    // Sample auto-advance: every 5s, slide one chip (or swap the whole set
+    // when everything fits). Any touch on the bar stops it for good; ticks
+    // are skipped while the input has text or the page is in the background.
+    state.sampleAuto = true;
+    document.getElementById('sampleWordsBar').addEventListener('pointerdown', () => { state.sampleAuto = false; });
+    function tickSampleAuto() {
+      if (!state.sampleAuto || document.hidden) return;
+      if ((state.query || '').trim()) return;
+      const row = document.getElementById('sampleChipsRow');
+      if (!row || !state.sampleWords.length) return;
+      if (row.scrollWidth > row.clientWidth + 2) {
+        const chip = row.querySelector('button[data-sample]');
+        const step = chip ? chip.offsetWidth + 6 : 80;
+        row.scrollBy({ left: step, behavior: 'smooth' });
+      } else {
+        refreshSampleWords();
+        renderSampleWords();
+        if (window.lucide) window.lucide.createIcons();
+      }
+    }
+    setInterval(tickSampleAuto, 5000);
+
     document.getElementById('sampleWordsBar').addEventListener('scroll', (e) => {
       const row = e.target;
       if (!row || row.id !== 'sampleChipsRow') return;
