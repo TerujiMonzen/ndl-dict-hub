@@ -4127,42 +4127,28 @@ function searchDictionary(dictData, rawQuery) {
       renderAll();
     });
 
-    // Looping chips: when a MANUAL scroll wraps the loop (one full set
-    // scrolled past, so the re-centering jump fires), the next word set is
-    // swapped in — but only once scrolling has completely stopped AND the
-    // finger is up, and the scroll position is left exactly where it is
-    // (no automatic repositioning, even if the row sits mid-set). While the
-    // user is still scrolling, nothing changes. No auto-play.
-    let sampleSwapTimer = null;
-    let sampleSwapPending = false;
-    let sampleTouching = false;
+    // Looping chips (conveyor-belt sushi): the word set is swapped at the
+    // very moment a manual scroll wraps the loop, inside the same scroll
+    // handling, while the row is still moving under the user's own finger.
+    // Nothing is scheduled: once scrolling stops, nothing happens any more.
+    // The scroll position is never adjusted by the swap.
     const sampleBarEl = document.getElementById('sampleWordsBar');
-    sampleBarEl.addEventListener('pointerdown', () => { sampleTouching = true; });
-    window.addEventListener('pointerup', () => { sampleTouching = false; });
-    window.addEventListener('pointercancel', () => { sampleTouching = false; });
-    function scheduleSampleSwap() {
-      if (sampleSwapTimer) clearTimeout(sampleSwapTimer);
-      sampleSwapTimer = setTimeout(() => {
-        if (!sampleSwapPending) return;
-        if (sampleTouching) { scheduleSampleSwap(); return; }
-        sampleSwapPending = false;
-        sampleSkipPark = true;
-        refreshSampleWords();
-        renderSampleWords();
-        if (window.lucide) window.lucide.createIcons();
-      }, 600);
-    }
     sampleBarEl.addEventListener('scroll', (e) => {
       const row = e.target;
       if (!row || row.id !== 'sampleChipsRow') return;
       const w = row.scrollWidth / 3;
       if (w > 0) {
-        if (row.scrollLeft < w * 0.5) { row.scrollLeft += w; sampleSwapPending = true; }
-        else if (row.scrollLeft > w * 1.5) { row.scrollLeft -= w; sampleSwapPending = true; }
+        if (row.scrollLeft < w * 0.5) { row.scrollLeft += w; swapSampleSetInPlace(); }
+        else if (row.scrollLeft > w * 1.5) { row.scrollLeft -= w; swapSampleSetInPlace(); }
       }
       updateSampleChipsFade(row);
-      if (sampleSwapPending) scheduleSampleSwap();
     }, true);
+    function swapSampleSetInPlace() {
+      sampleSkipPark = true;
+      refreshSampleWords();
+      renderSampleWords();
+      if (window.lucide) window.lucide.createIcons();
+    }
 
     document.getElementById('sampleWordsBar').addEventListener('click', (e) => {
       const refreshBtn = e.target.closest('button[data-refresh-samples]');
