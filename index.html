@@ -3021,7 +3021,14 @@ function searchDictionary(dictData, rawQuery) {
       // the looping row carries plenty of fresh words, so scrolling never
       // needs an update. New sets come only from the refresh button.
       const counts = pools.map(() => 25);
-      state.sampleWords = pools.flatMap((pool, i) => pickRandomDistinct(pool.words, counts[i] || 1, exclude).map(word => ({ word, code: pool.code })));
+      const picked = pools.flatMap((pool, i) => pickRandomDistinct(pool.words, counts[i] || 1, exclude).map(word => ({ word, code: pool.code })));
+      // Shuffle the combined list so genres are mixed along the row
+      // (sushi-belt style), not clumped pool by pool.
+      for (let i = picked.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = picked[i]; picked[i] = picked[j]; picked[j] = t;
+      }
+      state.sampleWords = picked;
     }
 
     function renderSampleWords() {
