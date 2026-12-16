@@ -337,6 +337,7 @@
    "volumesCount": 1,
    "pid": "12572864",
    "dataFile": "data/chugoku_koji.json",
+   "hasFullIndex": true,
    "note": "",
    "lang": "ja",
    "frames": 327
