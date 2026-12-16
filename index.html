@@ -3638,15 +3638,8 @@ function searchDictionary(dictData, rawQuery) {
       }).filter(Boolean);
 
       const ndlHits = counters.headwordHits + counters.fulltextHits;
-      let countLabel = '';
-      if (counters.headwordHits > 0 && counters.fulltextHits > 0) {
-        countLabel = `コマ索引${counters.headwordHits}・全文${counters.fulltextHits}`;
-      } else if (counters.fulltextHits > 0) {
-        countLabel = `全文検索${counters.fulltextHits}冊`;
-      } else {
-        countLabel = `コマ索引${counters.headwordHits}冊`;
-      }
-      countEl.textContent = counters.extHits > 0 ? `${countLabel}＋外部${counters.extHits}` : countLabel;
+      const totalHits = ndlHits + counters.extHits;
+      countEl.textContent = totalHits > 0 ? `${totalHits}件` : '';
 
       const emptyText = state.hiddenDictIds.size > 0
         ? '該当する辞典がありません（「表示・並び替え」で非表示になっている辞典がないか確認してください）。'
