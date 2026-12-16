@@ -595,6 +595,7 @@
    "volumesCount": 1,
    "pid": "13512350",
    "dataFile": "data/chugoku_koji_daijiten.json",
+   "hasFullIndex": true,
    "note": "",
    "lang": "ja",
    "frames": 698
