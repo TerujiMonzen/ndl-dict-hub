@@ -426,11 +426,10 @@
       <section id="resultsSection" class="space-y-3">
         <div id="resultsBar" class="flex items-center justify-between gap-2 flex-wrap -mx-1 px-1 py-1 rounded-lg">
           <div class="flex items-center gap-2 flex-nowrap min-w-0">
-            <h2 id="resultsHeading" title="タップで検索ボックスへ戻る" class="text-sm font-bold text-slate-900 shrink min-w-0 truncate cursor-pointer">検索結果</h2>
-            <button id="toggleOrderBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg shrink-0 whitespace-nowrap transition">
+            <button id="toggleOrderBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg shrink-0 whitespace-nowrap transition">
               <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 表示・並び替え
             </button>
-            <button id="copyShareUrlBtn" type="button" title="この検索結果のURLをコピー" class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg shrink-0 whitespace-nowrap transition">
+            <button id="copyShareUrlBtn" type="button" title="この検索結果のURLをコピー" class="hidden inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg shrink-0 whitespace-nowrap transition">
               <i data-lucide="link" class="w-3.5 h-3.5"></i> <span id="copyShareLabel">URLコピー</span>
             </button>
           </div>
@@ -3091,8 +3090,8 @@ function searchDictionary(dictData, rawQuery) {
       const hiddenCount = targets.filter(m => state.hiddenDictIds.has(m.id)).length;
       btn.classList.remove('hidden');
       btn.className = state.isOrderOpen
-        ? 'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-slate-900 border border-slate-900 text-white rounded-lg shrink-0 whitespace-nowrap transition'
-        : 'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg shrink-0 whitespace-nowrap transition';
+        ? 'inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-semibold bg-slate-900 border border-slate-900 text-white rounded-lg shrink-0 whitespace-nowrap transition'
+        : 'inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg shrink-0 whitespace-nowrap transition';
       btn.innerHTML = hiddenCount > 0
         ? `<i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 表示・並び替え <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold ${state.isOrderOpen ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'}">${hiddenCount}件非表示</span>`
         : `<i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 表示・並び替え`;
@@ -3565,11 +3564,17 @@ function searchDictionary(dictData, rawQuery) {
     }
 
     function syncStickyBar() {
-      const h = document.getElementById('resultsHeading');
       const c = document.getElementById('resultsCount');
       const sq = document.getElementById('stickyQuery');
       const sc = document.getElementById('stickyCount');
-      if (sq && h) sq.innerHTML = h.innerHTML;
+      if (sq) {
+        const raw = state.query.trim();
+        const rk = (state.resolvedKana || '').trim();
+        const showReading = raw && rk && rk !== raw && /[\u3400-\u9fff]/.test(raw);
+        sq.innerHTML = raw
+          ? escapeHtml(raw) + (showReading ? ` <span class="text-xs font-semibold text-stone-500">(${escapeHtml(rk)})</span>` : '')
+          : '検索結果';
+      }
       if (sc && c) sc.textContent = c.textContent;
     }
 
