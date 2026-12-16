@@ -3329,7 +3329,13 @@ function searchDictionary(dictData, rawQuery) {
 
       const isApiQueried = Boolean(state.apiEndpoint && state.apiLastQuery && state.apiLastQuery === raw && !state.apiError);
       const isDictFullIndexed = Boolean(meta.hasFullIndex || state.apiIndexedDicts.has(meta.id));
-      const apiHits = isApiQueried ? (state.apiMatchesByDict[meta.id] || []) : [];
+      const rawApiHits = isApiQueried ? (state.apiMatchesByDict[meta.id] || []) : [];
+      // Main entries first: hits typed 'mention' (the headword is only
+      // referred to on that page, e.g. in a related-phrase list) always
+      // sort after real entries, whatever order the API returned.
+      const apiHits = rawApiHits.length > 1
+        ? [...rawApiHits.filter(h => h.entry_type !== 'mention'), ...rawApiHits.filter(h => h.entry_type === 'mention')]
+        : rawApiHits;
 
       if (isApiQueried && isDictFullIndexed && apiHits.length > 0) {
         counters.headwordHits++;
