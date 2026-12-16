@@ -4122,37 +4122,29 @@ function searchDictionary(dictData, rawQuery) {
       renderAll();
     });
 
-    // Sample auto-advance: every 5s, slide one chip (or swap the whole set
-    // when everything fits). Any touch on the bar stops it for good; ticks
-    // are skipped while the input has text or the page is in the background.
-    state.sampleAuto = true;
-    document.getElementById('sampleWordsBar').addEventListener('pointerdown', () => { state.sampleAuto = false; });
-    function tickSampleAuto() {
-      if (!state.sampleAuto || document.hidden) return;
-      if ((state.query || '').trim()) return;
-      const row = document.getElementById('sampleChipsRow');
-      if (!row || !state.sampleWords.length) return;
-      if (row.scrollWidth > row.clientWidth + 2) {
-        const chip = row.querySelector('button[data-sample]');
-        const step = chip ? chip.offsetWidth + 6 : 80;
-        row.scrollBy({ left: step, behavior: 'smooth' });
-      } else {
-        refreshSampleWords();
-        renderSampleWords();
-        if (window.lucide) window.lucide.createIcons();
-      }
-    }
-    setInterval(tickSampleAuto, 5000);
-
+    // Looping chips: when a MANUAL scroll wraps the loop (one full set
+    // scrolled past, so the re-centering jump fires), swap in the next word
+    // set once the scroll settles. No timer, no auto-play: nothing moves or
+    // changes unless the user scrolled it around themselves.
+    let sampleSwapTimer = null;
     document.getElementById('sampleWordsBar').addEventListener('scroll', (e) => {
       const row = e.target;
       if (!row || row.id !== 'sampleChipsRow') return;
       const w = row.scrollWidth / 3;
+      let wrapped = false;
       if (w > 0) {
-        if (row.scrollLeft < w * 0.5) row.scrollLeft += w;
-        else if (row.scrollLeft > w * 1.5) row.scrollLeft -= w;
+        if (row.scrollLeft < w * 0.5) { row.scrollLeft += w; wrapped = true; }
+        else if (row.scrollLeft > w * 1.5) { row.scrollLeft -= w; wrapped = true; }
       }
       updateSampleChipsFade(row);
+      if (wrapped) {
+        if (sampleSwapTimer) clearTimeout(sampleSwapTimer);
+        sampleSwapTimer = setTimeout(() => {
+          refreshSampleWords();
+          renderSampleWords();
+          if (window.lucide) window.lucide.createIcons();
+        }, 300);
+      }
     }, true);
 
     document.getElementById('sampleWordsBar').addEventListener('click', (e) => {
