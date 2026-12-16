@@ -3187,7 +3187,7 @@ function searchDictionary(dictData, rawQuery) {
         if (meta.isExternal) metaParts.push('外部');
         else if (meta.frames) metaParts.push(`${Number(meta.frames).toLocaleString('ja-JP')}コマ`);
         const tags = [];
-        if (!meta.isExternal && meta.hasFullIndex) tags.push('<span class="text-emerald-600 font-semibold">全見出し語対応</span>');
+        if (!meta.isExternal && meta.hasFullIndex) tags.push('<span class="text-emerald-600 font-semibold">全</span>');
         if (meta.fulltextOnly) tags.push('<span class="text-amber-600 font-medium">作業中</span>');
         const metaLine = metaParts.join(' · ') + (tags.length ? ' <span class="text-stone-300">·</span> ' + tags.join(' <span class="text-stone-300">·</span> ') : '');
         const isFirst = idx === 0;
@@ -3754,7 +3754,7 @@ function searchDictionary(dictData, rawQuery) {
         }
         const badge = d.fulltextOnly
           ? '<span class="text-[10.5px] font-semibold text-amber-600 shrink-0 whitespace-nowrap">作業中・全文検索のみ</span>'
-          : (d.hasFullIndex ? '<span class="text-[10.5px] font-semibold text-emerald-600 shrink-0 whitespace-nowrap">全見出し語対応</span>' : '');
+          : (d.hasFullIndex ? '<span class="text-[10.5px] font-semibold text-emerald-600 shrink-0 whitespace-nowrap">全</span>' : '');
         const newBadge = state.newDictIds.has(d.id) ? '<span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[10px] font-extrabold leading-none shrink-0">NEW</span>' : '';
         html += `
           <button type="button" data-single="${escapeHtml(d.id)}" class="single-book-btn relative w-full text-left flex items-center gap-2.5 pl-3 pr-2 py-2 rounded-[9px] bg-white border border-stone-200 overflow-hidden hover:bg-stone-50 transition" title="${escapeHtml(d.title)}">
