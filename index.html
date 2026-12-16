@@ -3021,7 +3021,7 @@ function searchDictionary(dictData, rawQuery) {
       state.sampleWords = pools.flatMap((pool, i) => pickRandomDistinct(pool.words, counts[i] || 1, exclude).map(word => ({ word, code: pool.code })));
     }
 
-    let sampleParkOffset = 0;
+    let sampleSkipPark = false;
 
     function renderSampleWords() {
       const box = document.getElementById('sampleWordsBar');
@@ -3064,10 +3064,10 @@ function searchDictionary(dictData, rawQuery) {
       const row = document.getElementById('sampleChipsRow');
       if (row) {
         requestAnimationFrame(() => {
-          const w = row.scrollWidth / 3;
-          const off = Math.min(sampleParkOffset || 0, Math.max(0, w - row.clientWidth));
-          row.scrollLeft = w + off;
-          sampleParkOffset = 0;
+          // On a loop-wrap swap, do not move the scroll position at all:
+          // the words change in place, wherever the row happens to sit.
+          if (!sampleSkipPark) row.scrollLeft = row.scrollWidth / 3;
+          sampleSkipPark = false;
           updateSampleChipsFade(row);
         });
       }
@@ -4130,9 +4130,9 @@ function searchDictionary(dictData, rawQuery) {
     // Looping chips: when a MANUAL scroll wraps the loop (one full set
     // scrolled past, so the re-centering jump fires), the next word set is
     // swapped in — but only once scrolling has completely stopped AND the
-    // finger is up, and with the in-set scroll offset preserved so the row
-    // does not jump sideways. While the user is still scrolling, nothing
-    // changes. No auto-play.
+    // finger is up, and the scroll position is left exactly where it is
+    // (no automatic repositioning, even if the row sits mid-set). While the
+    // user is still scrolling, nothing changes. No auto-play.
     let sampleSwapTimer = null;
     let sampleSwapPending = false;
     let sampleTouching = false;
@@ -4146,9 +4146,7 @@ function searchDictionary(dictData, rawQuery) {
         if (!sampleSwapPending) return;
         if (sampleTouching) { scheduleSampleSwap(); return; }
         sampleSwapPending = false;
-        const row = document.getElementById('sampleChipsRow');
-        const w = row ? row.scrollWidth / 3 : 0;
-        sampleParkOffset = (row && w > 0) ? Math.max(0, row.scrollLeft - w) : 0;
+        sampleSkipPark = true;
         refreshSampleWords();
         renderSampleWords();
         if (window.lucide) window.lucide.createIcons();
