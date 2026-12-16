@@ -3017,11 +3017,13 @@ function searchDictionary(dictData, rawQuery) {
         if (pool.length) pools.push({ code, words: pool });
       });
       if (!pools.length) { state.sampleWords = []; return; }
-      const counts = pools.length === 1 ? [3] : pools.length === 2 ? [2,2] : pools.length === 3 ? [2,1,1] : pools.map(() => 1);
+      // Stock a LONG set (about 20 words in cross-search): the looping row
+      // carries plenty of fresh words, so scrolling never needs an update.
+      // New sets come only from the refresh button, pressed by the user.
+      const baseCounts = pools.length === 1 ? [3] : pools.length === 2 ? [2,2] : pools.length === 3 ? [2,1,1] : pools.map(() => 1);
+      const counts = baseCounts.map(c => c * 5);
       state.sampleWords = pools.flatMap((pool, i) => pickRandomDistinct(pool.words, counts[i] || 1, exclude).map(word => ({ word, code: pool.code })));
     }
-
-    let sampleSkipPark = false;
 
     function renderSampleWords() {
       const box = document.getElementById('sampleWordsBar');
@@ -3064,10 +3066,7 @@ function searchDictionary(dictData, rawQuery) {
       const row = document.getElementById('sampleChipsRow');
       if (row) {
         requestAnimationFrame(() => {
-          // On a loop-wrap swap, do not move the scroll position at all:
-          // the words change in place, wherever the row happens to sit.
-          if (!sampleSkipPark) row.scrollLeft = row.scrollWidth / 3;
-          sampleSkipPark = false;
+          row.scrollLeft = row.scrollWidth / 3;
           updateSampleChipsFade(row);
         });
       }
@@ -4127,28 +4126,21 @@ function searchDictionary(dictData, rawQuery) {
       renderAll();
     });
 
-    // Looping chips (conveyor-belt sushi): the word set is swapped at the
-    // very moment a manual scroll wraps the loop, inside the same scroll
-    // handling, while the row is still moving under the user's own finger.
-    // Nothing is scheduled: once scrolling stops, nothing happens any more.
-    // The scroll position is never adjusted by the swap.
+    // Looping chips: the row is stocked with a long word set and loops by
+    // invisibly re-centering identical copies. Scrolling NEVER triggers a
+    // content update (that is what made scrolling feel jerky); a fresh set
+    // is loaded only when the user presses the refresh button.
     const sampleBarEl = document.getElementById('sampleWordsBar');
     sampleBarEl.addEventListener('scroll', (e) => {
       const row = e.target;
       if (!row || row.id !== 'sampleChipsRow') return;
       const w = row.scrollWidth / 3;
       if (w > 0) {
-        if (row.scrollLeft < w * 0.5) { row.scrollLeft += w; swapSampleSetInPlace(); }
-        else if (row.scrollLeft > w * 1.5) { row.scrollLeft -= w; swapSampleSetInPlace(); }
+        if (row.scrollLeft < w * 0.5) row.scrollLeft += w;
+        else if (row.scrollLeft > w * 1.5) row.scrollLeft -= w;
       }
       updateSampleChipsFade(row);
     }, true);
-    function swapSampleSetInPlace() {
-      sampleSkipPark = true;
-      refreshSampleWords();
-      renderSampleWords();
-      if (window.lucide) window.lucide.createIcons();
-    }
 
     document.getElementById('sampleWordsBar').addEventListener('click', (e) => {
       const refreshBtn = e.target.closest('button[data-refresh-samples]');
