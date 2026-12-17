@@ -3337,17 +3337,7 @@ function searchDictionary(dictData, rawQuery) {
         ? [...rawApiHits.filter(h => h.entry_type !== 'mention'), ...rawApiHits.filter(h => h.entry_type === 'mention')]
         : rawApiHits;
 
-      if (isApiQueried && isDictFullIndexed && apiHits.length > 0) {
-        counters.headwordHits++;
-        const primary = apiHits[0];
-        const primaryPid = primary.pid || (vols[0] && vols[0].pid) || meta.pid || '';
-        const primaryUrl = `https://dl.ndl.go.jp/pid/${primaryPid}/1/${primary.frame}`;
-        const fullTextUrl = `${primaryUrl}?keyword=${encodeURIComponent(raw)}`;
-        const sideLabel = primary.side === 'L' ? '・左' : (primary.side === 'R' ? '・右' : '');
-        const isColumnOnly = apiHits.every(h => h.entry_type === 'column');
-        const verifiedBadge = isColumnOnly
-          ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">関連コラム</span>'
-          : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>';
+      const fallbackPid = (vols[0] && vols[0].pid) || meta.pid || '';
         const containsInfo = isApiQueried ? (state.apiContainsByDict[meta.id] || null) : null;
         let containsHtml = '';
         if (containsInfo) {
@@ -3363,7 +3353,7 @@ function searchDictionary(dictData, rawQuery) {
             const containsCounts = containsInfo.counts || {};
             const containsSwitchHtml = containsModes.length > 1
               ? `<span class="inline-flex items-center gap-0.5">${containsModes.map(([m, label]) => {
-                  const cnt = containsCounts[m] != null ? containsCounts[m] : (containsInfo[m] || []).length;
+                  const cnt = (containsInfo[m] || []).length;
                   const cls = m === activeContainsMode ? 'bg-slate-800 text-white' : theme.subBtn;
                   return `<button type="button" class="contains-mode-btn px-1.5 py-0.5 rounded font-semibold transition ${cls}" data-contains-dict="${escapeHtml(meta.id)}" data-contains-mode="${m}">${label} ${cnt}</button>`;
                 }).join('')}</span>`
@@ -3376,7 +3366,7 @@ function searchDictionary(dictData, rawQuery) {
               </div>
               <div class="contains-list text-[11px] text-slate-700">
                 ${activeContainsHits.map((h, idx) => {
-                  const hPid = h.pid || primaryPid;
+                  const hPid = h.pid || fallbackPid;
                   const hUrl = `https://dl.ndl.go.jp/pid/${hPid}/1/${h.frame}`;
                   const hSide = h.side === 'L' ? '左' : (h.side === 'R' ? '右' : '');
                   const extraCls = idx >= 10 ? ' contains-extra hidden' : '';
@@ -3388,6 +3378,20 @@ function searchDictionary(dictData, rawQuery) {
             </div>`;
           }
         }
+      const apiErrorNotice = (state.apiError && state.apiLastQuery === raw && isDictFullIndexed)
+        ? '<p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1.5 leading-relaxed">全見出し照合を確認できませんでした（通信エラー等）。表示している位置は索引からの推定です。</p>'
+        : '';
+      if (isApiQueried && isDictFullIndexed && apiHits.length > 0) {
+        counters.headwordHits++;
+        const primary = apiHits[0];
+        const primaryPid = primary.pid || (vols[0] && vols[0].pid) || meta.pid || '';
+        const primaryUrl = `https://dl.ndl.go.jp/pid/${primaryPid}/1/${primary.frame}`;
+        const fullTextUrl = `${primaryUrl}?keyword=${encodeURIComponent(raw)}`;
+        const sideLabel = primary.side === 'L' ? '・左' : (primary.side === 'R' ? '・右' : '');
+        const isColumnOnly = apiHits.every(h => h.entry_type === 'column');
+        const verifiedBadge = isColumnOnly
+          ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">関連コラム</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>';
         const extraHitsHtml = apiHits.length > 1
           ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
               <span>他の該当：</span>
@@ -3466,10 +3470,11 @@ function searchDictionary(dictData, rawQuery) {
                 </div>
                 <div class="flex items-center gap-1 mt-0.5 shrink-0">
                   ${state.singleBookId ? '' : `<button type="button" class="single-book-btn inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition" data-single="${escapeHtml(meta.id)}" title="この辞典だけを引く"><i data-lucide="book-open" class="w-2.5 h-2.5"></i>単独</button>`}
-                  <span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-600 text-[10px] font-semibold shrink-0">立項なし（推定）</span>
+                  ${containsHtml ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">部分一致あり</span>' : '<span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-600 text-[10px] font-semibold shrink-0">立項なし（推定）</span>'}
                 </div>
               </div>
             </div>
+            ${containsHtml}
             <div class="flex items-center gap-1.5">
               ${ftArea}
             </div>
@@ -3527,14 +3532,17 @@ function searchDictionary(dictData, rawQuery) {
       }
 
       counters.headwordHits++;
-      const isConfirmedNotListed = Boolean(isApiQueried && isDictFullIndexed && apiHits.length === 0);
-      const modeBadge = isConfirmedNotListed
+      const hasContainsOnly = Boolean(isApiQueried && isDictFullIndexed && apiHits.length === 0 && containsHtml);
+      const isConfirmedNotListed = Boolean(isApiQueried && isDictFullIndexed && apiHits.length === 0 && !containsHtml);
+      const modeBadge = hasContainsOnly
+        ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">部分一致あり</span>'
+        : (isConfirmedNotListed
         ? '<span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-600 text-[10px] font-semibold shrink-0">立項なし（推定）</span>'
         : (res.isRadicalSearch
             ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[10px] font-semibold shrink-0">${escapeHtml(res.rsSourceLabel || '部首索引')}</span>`
             : (res.isInterpolated
                 ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-medium shrink-0">補間</span>'
-                : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold shrink-0">コマ索引</span>'));
+                : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold shrink-0">コマ索引</span>')));
       const kwForFulltext = raw || res.analyzedChar || '';
       const fullTextUrl = `${res.url}${kwForFulltext ? '?keyword=' + encodeURIComponent(kwForFulltext) : ''}`;
       const rightAction = kwForFulltext
@@ -3602,6 +3610,8 @@ function searchDictionary(dictData, rawQuery) {
               </a>
               ${rightAction}
             </div>
+            ${apiErrorNotice}
+            ${containsHtml}
             ${kanwaExtraHtml}
             ${extraVolsBar}
           </div>
