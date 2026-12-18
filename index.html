@@ -466,7 +466,6 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
           </div>
           <div id="orderList" class="space-y-1.5"></div>
         </div>
-        <div id="dictJumpBar" class="hidden flex-wrap items-center gap-1.5"></div>
         <div id="resultsGrid" class="space-y-5"></div>
       </section>
 
@@ -3970,10 +3969,8 @@ function searchDictionary(dictData, rawQuery) {
       const extTargetCount = allItems.filter(d => d.isExternal).length;
       renderOrderPanel();
 
-      const jumpBarEl = document.getElementById('dictJumpBar');
       const hasRadicalQuery = Boolean(state.radicalQuery && state.radicalQuery.radical);
       if (!raw && !hasRadicalQuery) {
-        if (jumpBarEl) { jumpBarEl.innerHTML = ''; jumpBarEl.classList.add('hidden'); jumpBarEl.classList.remove('flex'); }
         countEl.textContent = extTargetCount > 0
           ? `対象辞典：${ndlTargetCount}冊＋外部${extTargetCount}`
           : `対象辞典：${ndlTargetCount}冊`;
@@ -4034,20 +4031,6 @@ function searchDictionary(dictData, rawQuery) {
       grid.innerHTML = sectionsHtml.length
         ? hsKanaNoteHtml + sectionsHtml.join('')
         : `<div class="bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">${emptyText}</div>`;
-      // 辞典への頭出し（横断表示で4冊以上のときだけ。ジャンプはタップ時のみ）
-      if (jumpBarEl) {
-        if (!state.singleBookId && renderedDicts.length >= 4) {
-          jumpBarEl.innerHTML = '<span class="text-[11px] text-stone-500 font-semibold mr-0.5">辞典へ移動:</span>' + renderedDicts.map(d =>
-            `<button type="button" class="dict-jump-btn px-2 py-0.5 rounded-full bg-white border border-stone-300 text-[11px] font-medium text-slate-700 hover:bg-stone-100 transition" data-jump-dict="${escapeHtml(d.id)}">${escapeHtml(d.title)}</button>`
-          ).join('');
-          jumpBarEl.classList.remove('hidden');
-          jumpBarEl.classList.add('flex');
-        } else {
-          jumpBarEl.innerHTML = '';
-          jumpBarEl.classList.add('hidden');
-          jumpBarEl.classList.remove('flex');
-        }
-      }
       if (ndlHits > 0 && raw) {
         scheduleAutoHistory(state.query);
       } else if (state.autoHistoryTimer) {
@@ -4364,12 +4347,6 @@ function searchDictionary(dictData, rawQuery) {
     });
 
     document.addEventListener('click', (e) => {
-      const jumpBtn = e.target.closest('.dict-jump-btn');
-      if (jumpBtn) {
-        const target = document.getElementById('dictcard-' + jumpBtn.dataset.jumpDict);
-        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return;
-      }
       const openLink = e.target.closest('.open-ndl-link, .open-external-link');
       if (openLink && state.query.trim()) {
         saveHistory(state.query);
