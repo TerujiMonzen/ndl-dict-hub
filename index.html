@@ -4400,7 +4400,7 @@ function searchDictionary(dictData, rawQuery) {
           area.querySelectorAll('.contains-extra').forEach(el => el.classList.toggle('hidden', !expanded));
           if (expanded) {
             if (!expandBtn.dataset.label) expandBtn.dataset.label = expandBtn.textContent;
-            expandBtn.textContent = '畳む';
+            expandBtn.textContent = 'たたむ';
           } else if (expandBtn.dataset.label) {
             expandBtn.textContent = expandBtn.dataset.label;
           }
