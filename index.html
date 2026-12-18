@@ -4060,8 +4060,11 @@ function searchDictionary(dictData, rawQuery) {
           const active = catFilter === key;
           return `<button type="button" data-dir-cat="${escapeHtml(key)}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs whitespace-nowrap shrink-0 transition ${active ? 'bg-sky-50 border-sky-400 text-slate-900 font-semibold' : 'bg-stone-50 border-stone-200 text-stone-500 hover:text-slate-900 font-medium'}">${color ? `<span class="w-[7px] h-[7px] rounded-full shrink-0" style="background:${color}"></span>` : ''}<span>${escapeHtml(label)}</span><span class="text-[11px] ${active ? 'text-sky-600' : 'text-stone-400'} tabular-nums">${count}</span></button>`;
         };
-        bar.innerHTML = chip('all', 'すべて', allDicts.length, null)
+        const oneSet = chip('all', 'すべて', allDicts.length, null)
           + CATEGORY_ORDER.filter(c => counts[c]).map(c => chip(c, c, counts[c], catColor(c))).join('');
+        // ループ仕様（他のチップ列と同じ）：同じ並びを3組仕込み、真ん中の組から始める
+        bar.innerHTML = oneSet + oneSet + oneSet;
+        requestAnimationFrame(() => { bar.scrollLeft = bar.scrollWidth / 3; });
       }
 
       document.querySelectorAll('[data-dir-sort]').forEach(b => {
@@ -4469,6 +4472,17 @@ function searchDictionary(dictData, rawQuery) {
         if (w > 0) {
           if (categoryChipsEl.scrollLeft < w * 0.5) categoryChipsEl.scrollLeft += w;
           else if (categoryChipsEl.scrollLeft > w * 1.5) categoryChipsEl.scrollLeft -= w;
+        }
+      });
+    }
+
+    const directoryFilterBarEl = document.getElementById('directoryFilterBar');
+    if (directoryFilterBarEl) {
+      directoryFilterBarEl.addEventListener('scroll', () => {
+        const w = directoryFilterBarEl.scrollWidth / 3;
+        if (w > 0) {
+          if (directoryFilterBarEl.scrollLeft < w * 0.5) directoryFilterBarEl.scrollLeft += w;
+          else if (directoryFilterBarEl.scrollLeft > w * 1.5) directoryFilterBarEl.scrollLeft -= w;
         }
       });
     }
