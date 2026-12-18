@@ -370,7 +370,7 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
 
       <!-- Unified Search Box -->
       <section id="searchSection" class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 space-y-3.5 transition-all">
-        <div id="categoryChips" class="hidden flex-nowrap overflow-x-auto items-center gap-1.5 text-xs pt-0.5 pb-2.5 [touch-action:pan-y] select-none"></div>
+        <div id="categoryChips" class="hidden flex-nowrap overflow-x-auto items-center gap-1.5 text-xs pt-0.5 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden select-none"></div>
 
         <form id="searchForm" class="w-full flex items-center gap-2">
           <div class="relative flex-1 min-w-0">
@@ -3243,11 +3243,14 @@ function searchDictionary(dictData, rawQuery) {
       box.classList.remove('hidden');
       box.classList.add('flex');
       const CAT_SHORT_LABELS = { '国語・ことば': '国語', '古語・古文': '古語', '漢和・漢字': '漢和', '英語・外国語': '外国語' };
-      box.innerHTML = ['all', ...cats].map(c => {
+      const oneSet = ['all', ...cats].map(c => {
         const active = state.categoryFilter === c;
         const label = c === 'all' ? 'すべて' : (CAT_SHORT_LABELS[c] || c);
         return `<button type="button" data-cat="${escapeHtml(c)}" class="px-3 py-1 rounded-full border whitespace-nowrap shrink-0 ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'} font-medium transition">${escapeHtml(label)}</button>`;
       }).join('');
+      // ループ仕様（試しに引くと同じ）：同じ並びを3組仕込み、真ん中の組から始める
+      box.innerHTML = oneSet + oneSet + oneSet;
+      requestAnimationFrame(() => { box.scrollLeft = box.scrollWidth / 3; });
     }
 
     function renderOrderPanel() {
@@ -4448,55 +4451,6 @@ function searchDictionary(dictData, rawQuery) {
       }, true);
     })();
 
-    (function initCategorySwipe() {
-      // Same design as the tab-bar swipe, bound to the category chips row
-      // only: horizontal flick cycles the category filter in chip order.
-      const box = document.getElementById('categoryChips');
-      if (!box) return;
-      const MIN_DISTANCE = 40;
-      const RATIO = 1.5;
-      let activePointerId = null;
-      let startX = 0;
-      let startY = 0;
-      let suppressClickUntil = 0;
-
-      box.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        if (activePointerId !== null) return;
-        activePointerId = e.pointerId;
-        startX = e.clientX;
-        startY = e.clientY;
-      });
-
-      window.addEventListener('pointerup', (e) => {
-        if (e.pointerId !== activePointerId) return;
-        activePointerId = null;
-        const dx = e.clientX - startX;
-        const dy = e.clientY - startY;
-        if (Math.abs(dx) < MIN_DISTANCE) return;
-        if (Math.abs(dx) <= Math.abs(dy) * RATIO) return;
-        const cats = Array.from(box.querySelectorAll('button[data-cat]')).map(b => b.dataset.cat);
-        if (cats.length <= 1) return;
-        suppressClickUntil = Date.now() + 450;
-        const curIdx = cats.indexOf(state.categoryFilter || 'all');
-        if (curIdx < 0) return;
-        const nextIdx = (curIdx + (dx < 0 ? 1 : -1) + cats.length) % cats.length;
-        state.categoryFilter = cats[nextIdx];
-        refreshSampleWords();
-        renderAll();
-      });
-
-      window.addEventListener('pointercancel', (e) => {
-        if (e.pointerId === activePointerId) activePointerId = null;
-      });
-
-      box.addEventListener('click', (e) => {
-        if (Date.now() < suppressClickUntil) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-        }
-      }, true);
-    })();
 
     document.getElementById('categoryChips').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-cat]');
@@ -4505,6 +4459,19 @@ function searchDictionary(dictData, rawQuery) {
       refreshSampleWords();
       renderAll();
     });
+
+    // Category chips loop the same way as the sample chips: identical
+    // copies, invisibly re-centered while scrolling. Nothing moves on its own.
+    const categoryChipsEl = document.getElementById('categoryChips');
+    if (categoryChipsEl) {
+      categoryChipsEl.addEventListener('scroll', () => {
+        const w = categoryChipsEl.scrollWidth / 3;
+        if (w > 0) {
+          if (categoryChipsEl.scrollLeft < w * 0.5) categoryChipsEl.scrollLeft += w;
+          else if (categoryChipsEl.scrollLeft > w * 1.5) categoryChipsEl.scrollLeft -= w;
+        }
+      });
+    }
 
     // Looping chips: the row is stocked with a long word set and loops by
     // invisibly re-centering identical copies. Scrolling NEVER triggers a
