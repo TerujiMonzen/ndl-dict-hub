@@ -2862,6 +2862,10 @@ function searchDictionary(dictData, rawQuery) {
       if (bookmarksPane) bookmarksPane.classList.toggle('hidden', tab !== 'bookmarks');
       if (historyPane) historyPane.classList.toggle('hidden', tab !== 'history');
       if (dictsPane) dictsPane.classList.toggle('hidden', tab !== 'dicts');
+      // 隠れたペインではチップ列の位置合わせが効かない（寸法が取れない）ため、
+      // 表示されたタブ側は開くたびに描き直して位置を合わせる
+      if (tab === 'dicts') renderDirectory();
+      else if (tab === 'search') renderCategories();
 
       document.querySelectorAll('.main-tab-btn').forEach(btn => {
         const active = btn.dataset.mainTab === tab;
