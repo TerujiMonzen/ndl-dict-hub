@@ -174,6 +174,7 @@
     /* Contains-matches: dense dictionary-index style list */
 .contains-list { column-width: 185px; column-gap: 22px; }
 .contains-item { break-inside: avoid; display: block; padding: 2px 1px; border-bottom: 1px solid rgba(120,113,108,.14); line-height: 1.45; }
+article[id^="dictcard-"] { scroll-margin-top: 84px; }
 .contains-item:hover { text-decoration: underline; text-underline-offset: 2px; }
 /* Kogo (古語辞典) warm light-brown theme */
     .kogo-card { border-color: rgba(214, 188, 160, 0.92); border-left-color: #9C6F49; }
@@ -465,6 +466,7 @@
           </div>
           <div id="orderList" class="space-y-1.5"></div>
         </div>
+        <div id="dictJumpBar" class="hidden flex-wrap items-center gap-1.5"></div>
         <div id="resultsGrid" class="space-y-5"></div>
       </section>
 
@@ -749,6 +751,27 @@ function detectScript(raw) {
   return 'invalid';
 }
 
+// 空白なし混在トークン（ペンpen / penペン）を英字⇔非英字の境界で割る。
+// 漢字⇔かなの境界では絶対に割らない。割れない（記号混じり等）場合は null。
+function splitMixedToken(tok) {
+  if (!tok || typeof tok !== 'string') return null;
+  const chars = [...tok];
+  const cls = (ch) => (/[A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff]/.test(ch) ? 'L'
+    : (/[\u3005\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/.test(ch) ? 'J' : null));
+  const classes = chars.map(cls);
+  if (classes.some((c) => c === null)) return null;
+  if (!classes.includes('L') || !classes.includes('J')) return null;
+  const parts = [];
+  let cur = chars[0];
+  let curCls = classes[0];
+  for (let i = 1; i < chars.length; i++) {
+    if (classes[i] !== curCls) { parts.push(cur); cur = ''; curCls = classes[i]; }
+    cur += chars[i];
+  }
+  parts.push(cur);
+  return parts.filter((p) => p);
+}
+
 function parseSearchQuery(raw) {
   const clean = String(raw || '').trim();
   if (!clean) return { mode: 'empty', kanaSource: '', latinSource: '' };
@@ -765,8 +788,17 @@ function parseSearchQuery(raw) {
     const hasJa = hasJaRe.test(tk);
     const hasLat = hasLatRe.test(tkNorm);
     if (hasJa && hasLat) {
-      hasMixedToken = true;
-      break;
+      // 空白なし混在は境界で割って、空白区切りと同じ扱いにする
+      const parts = splitMixedToken(tk);
+      if (parts && parts.length > 1) {
+        for (const p of parts) {
+          if (/[A-Za-z]/.test(p)) latTokens.push(p);
+          else jaTokens.push(p);
+        }
+      } else {
+        hasMixedToken = true;
+        break;
+      }
     } else if (hasJa) {
       jaTokens.push(tk);
     } else if (hasLat) {
@@ -1583,7 +1615,10 @@ function searchDictionary(dictData, rawQuery) {
 
       try {
         const u = new URL(endpoint.includes('/api/') ? endpoint : (endpoint + '/api/search'));
-        u.searchParams.set('q', raw);
+        // 複数語では読み配列と語の対応を保つため、分割済みの語を空白区切りで送る
+        // （Worker 側の正規化は空白を畳むのでフレーズ完全一致のキーは変わらない）
+        const qParam = readingsParam ? state.termInfos.map(t => t.raw).join(' ') : raw;
+        u.searchParams.set('q', qParam);
         u.searchParams.set('mode', mode);
         if (readingsParam) u.searchParams.set('readings', readingsParam);
         else if (reading && reading !== raw && !/\p{Script=Han}/u.test(raw)) u.searchParams.set('reading', reading);
@@ -2208,14 +2243,19 @@ function searchDictionary(dictData, rawQuery) {
       // 複数語: 語ごとに読み解決する。解決できない語があっても全体は止めない
       // （その語は静的コマ索引に未適用、全見出し検索では原文で引く）。
       const rawTokens = raw.split(/[\s\u3000]+/).filter(Boolean);
-      if (rawTokens.length > 1 && parsed.mode !== 'invalid' && parsed.mode !== 'mixed_inline') {
-        const hasKanjiTerm = rawTokens.some(t => /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF々]/.test(t));
+      // 空白なし混在トークンは境界分割した断片を「語」として扱う
+      const effTokens = rawTokens.flatMap(t => {
+        const parts = splitMixedToken(t);
+        return parts && parts.length > 1 ? parts : [t];
+      });
+      if (effTokens.length > 1 && parsed.mode !== 'invalid' && parsed.mode !== 'mixed_inline') {
+        const hasKanjiTerm = effTokens.some(t => /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF々]/.test(t));
         if (hasKanjiTerm) {
           await ensureKanjiRsLoaded();
           if (seq !== state.resolveSeq) return;
         }
         const infos = [];
-        for (const tok of rawTokens) {
+        for (const tok of effTokens) {
           const isLatin = /^[a-zA-Z][a-zA-Z0-9'’.\-]*$/.test(tok);
           if (isLatin) {
             infos.push({ raw: tok, lang: 'latin', readings: [], unresolved: false });
@@ -3494,10 +3534,12 @@ function searchDictionary(dictData, rawQuery) {
           return true;
         });
         const phraseHits = dedupeSection(apiHits.filter(h => h.match_kind === 'phrase'));
+        const biExactHits = dedupeSection(mtItems.filter(it => it.match_kind === 'bilingual_exact'));
+        const pageCandHits = dedupeSection(mtItems.filter(it => it.match_kind === 'page_candidate'));
         const andHits = dedupeSection(mtItems.filter(it => it.match_kind === 'and'));
-        const containsHits = dedupeSection(mtItems.filter(it => it.match_kind !== 'and'));
+        const containsHits = dedupeSection(mtItems.filter(it => it.match_kind !== 'and' && it.match_kind !== 'bilingual_exact' && it.match_kind !== 'page_candidate'));
         const exactHits = dedupeSection(apiHits.filter(h => h.match_kind !== 'phrase'));
-        const allHits = [...phraseHits, ...andHits, ...containsHits, ...exactHits];
+        const allHits = [...phraseHits, ...biExactHits, ...pageCandHits, ...andHits, ...containsHits, ...exactHits];
 
         const itemLink = (h, idx) => {
           const hPid = h.pid || fallbackPid;
@@ -3506,8 +3548,10 @@ function searchDictionary(dictData, rawQuery) {
           const extraCls = idx >= 10 ? ' contains-extra hidden' : '';
           const termsLabel = (h.matched_terms && h.matched_terms.length)
             ? ` <span class="text-stone-400">［${escapeHtml(h.matched_terms.join('・'))}］</span>` : '';
+          const mergedLabel = (h.merged_displays && h.merged_displays.length)
+            ? ` <span class="text-stone-400">（同一項目：${escapeHtml(h.merged_displays.join(' / '))}）</span>` : '';
           const mentionLabel = h.entry_type === 'mention' ? ' <span class="text-stone-400">（言及）</span>' : '';
-          return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link contains-item${extraCls}" data-search="${escapeHtml(h.display)}" title="${h.frame}コマ${hSide}">${escapeHtml(h.display)}${termsLabel}${mentionLabel} <span class="text-stone-400">${h.frame}コマ${hSide}</span></a>`;
+          return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link contains-item${extraCls}" data-search="${escapeHtml(h.display)}" title="${h.frame}コマ${hSide}">${escapeHtml(h.display)}${termsLabel}${mergedLabel}${mentionLabel} <span class="text-stone-400">${h.frame}コマ${hSide}</span></a>`;
         };
         const sectionHtml = (label, hits) => {
           if (!hits.length) return '';
@@ -3519,6 +3563,54 @@ function searchDictionary(dictData, rawQuery) {
             ${hits.length > 10 ? `<button type="button" class="contains-expand-btn mt-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white/80 text-slate-700 hover:bg-stone-100 transition">すべて表示</button>` : ''}
           </div>`;
         };
+
+        // はさみうち: 辞典のデータ構造に応じた2段階（確定一致／同ページ候補）
+        const hsInfo = (mt.hasamiuchi && mt.hasamiuchi[meta.id]) || null;
+        const expandBtnHtml = (n) => n > 10
+          ? `<button type="button" class="contains-expand-btn mt-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white/80 text-slate-700 hover:bg-stone-100 transition">すべて表示</button>` : '';
+        const biSectionHtml = biExactHits.length ? `<div class="contains-area space-y-1">
+            <div class="text-[11px] text-stone-500 font-semibold">${hsInfo ? `日英一致 ${hsInfo.count}件（英語 ${hsInfo.enCount} / 日本語 ${hsInfo.jaCount}）` : `日英一致（${biExactHits.length}件）`}</div>
+            <div class="contains-list text-[11px] text-slate-700">
+              ${biExactHits.map(itemLink).join('')}
+            </div>
+            ${expandBtnHtml(biExactHits.length)}
+          </div>` : '';
+        const candItemLink = (h, idx) => {
+          const forms = (h.wa_forms && h.wa_forms.length)
+            ? `<span class="block text-stone-500 pl-1">同ページに和文『${h.wa_forms.map(escapeHtml).join('』『')}』</span>` : '';
+          return itemLink(h, idx).replace(/<\/a>$/, `${forms}</a>`);
+        };
+        // 同ページ候補の英語側は3層: A=見出し語として一致、B=語頭・語尾で一致、
+        // C=語の途中でのみ一致。C層は既定で畳み（語形は畳んだまま一覧で見せる）、
+        // A・B が両方とも 0 件のときだけ開いて出す。
+        const candLayerOf = (h) => h.latin_match === 'exact' ? 'A' : h.latin_match === 'midword' ? 'C' : 'B';
+        const candMainHits = pageCandHits.filter(h => candLayerOf(h) !== 'C');
+        const candMidHits = pageCandHits.filter(h => candLayerOf(h) === 'C');
+        const candSectionHtml = pageCandHits.length ? `<div class="contains-area space-y-1">
+            <div class="text-[11px] text-stone-500 font-semibold">${hsInfo ? `同ページ候補（英語の部分一致を含む） ${hsInfo.count}件（英語 ${hsInfo.enCount} / 日本語 ${hsInfo.jaCount}）` : `同ページ候補（英語の部分一致を含む）（${pageCandHits.length}件）`}</div>
+            ${candMainHits.length ? `<div class="contains-list text-[11px] text-slate-700">
+              ${candMainHits.map(candItemLink).join('')}
+            </div>
+            ${expandBtnHtml(candMainHits.length)}` : ''}
+            <p class="text-[11px] text-stone-500">和文索引はページ単位のため、同ページの別立項が混ざることがあります</p>
+          </div>` : '';
+        const candMidHtml = !candMidHits.length ? '' : (candMainHits.length
+          ? `<div class="contains-area space-y-1">
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <button type="button" class="contains-expand-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white/80 text-slate-700 hover:bg-stone-100 transition">語中一致の候補${candMidHits.length}件を表示</button>
+              <span class="text-[11px] text-stone-400">${candMidHits.map(h => escapeHtml(h.display)).join('、')}</span>
+            </div>
+            <div class="contains-list text-[11px] text-slate-700">
+              ${candMidHits.map((h) => candItemLink(h, 99)).join('')}
+            </div>
+          </div>`
+          : `<div class="contains-area space-y-1">
+            <div class="text-[11px] text-stone-500 font-semibold">語中一致の候補（${candMidHits.length}件）</div>
+            <div class="contains-list text-[11px] text-slate-700">
+              ${candMidHits.map(candItemLink).join('')}
+            </div>
+            ${expandBtnHtml(candMidHits.length)}
+          </div>`);
 
         const jaUsed = (state.termInfos || []).slice(0, 3).filter(t => t.lang === 'ja').length;
         const latinUsed = (state.termInfos || []).slice(0, 3).filter(t => t.lang === 'latin').length;
@@ -3543,6 +3635,10 @@ function searchDictionary(dictData, rawQuery) {
         const exactAllMention = exactHits.length > 0 && exactHits.every(h => h.entry_type === 'mention');
         const mtBadge = phraseHits.length
           ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">フレーズ一致あり</span>'
+          : biExactHits.length
+            ? '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold shrink-0">日英一致</span>'
+            : pageCandHits.length
+              ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-dashed border-amber-400 text-[10px] font-semibold shrink-0">同ページ候補</span>'
           : andHits.length
             ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">両方を含む</span>'
             : exactHits.length
@@ -3589,6 +3685,9 @@ function searchDictionary(dictData, rawQuery) {
                 <a href="${escapeHtml(fullTextUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
               </div>
               ${sectionHtml('フレーズ完全一致', phraseHits)}
+              ${biSectionHtml}
+              ${candSectionHtml}
+              ${candMidHtml}
               ${sectionHtml('両方を含む見出し', andHits)}
               ${sectionHtml('部分一致', containsHits)}
               ${sectionHtml('各語の完全一致', exactHits)}
@@ -3871,8 +3970,10 @@ function searchDictionary(dictData, rawQuery) {
       const extTargetCount = allItems.filter(d => d.isExternal).length;
       renderOrderPanel();
 
+      const jumpBarEl = document.getElementById('dictJumpBar');
       const hasRadicalQuery = Boolean(state.radicalQuery && state.radicalQuery.radical);
       if (!raw && !hasRadicalQuery) {
+        if (jumpBarEl) { jumpBarEl.innerHTML = ''; jumpBarEl.classList.add('hidden'); jumpBarEl.classList.remove('flex'); }
         countEl.textContent = extTargetCount > 0
           ? `対象辞典：${ndlTargetCount}冊＋外部${extTargetCount}`
           : `対象辞典：${ndlTargetCount}冊`;
@@ -3885,6 +3986,7 @@ function searchDictionary(dictData, rawQuery) {
       }
 
       const counters = { headwordHits: 0, fulltextHits: 0, extHits: 0 };
+      const renderedDicts = [];
       const sectionsHtml = groups.map(group => {
         const cards = group.items.map(meta => {
           if (!raw && hasRadicalQuery && !isKanwaDict(meta)) return '';
@@ -3893,7 +3995,12 @@ function searchDictionary(dictData, rawQuery) {
             if (card) counters.extHits++;
             return card;
           }
-          return renderNdlCard(meta, raw, counters);
+          let card = renderNdlCard(meta, raw, counters);
+          if (card) {
+            card = card.replace('<article', `<article id="dictcard-${escapeHtml(meta.id)}"`);
+            renderedDicts.push({ id: meta.id, title: meta.title });
+          }
+          return card;
         }).filter(Boolean);
 
         if (!cards.length) return '';
@@ -3922,9 +4029,25 @@ function searchDictionary(dictData, rawQuery) {
       const emptyText = state.hiddenDictIds.size > 0
         ? '該当する辞典がありません（「表示・並び替え」で非表示になっている辞典がないか確認してください）。'
         : '該当する辞典がありません（入力文字種やカテゴリ設定を確認してください）。';
+      // はさみうちに使う日本語語がかなのみのときだけ、結果の先頭に1行注記を出す
+      const hsKanaNoteHtml = '';
       grid.innerHTML = sectionsHtml.length
-        ? sectionsHtml.join('')
+        ? hsKanaNoteHtml + sectionsHtml.join('')
         : `<div class="bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">${emptyText}</div>`;
+      // 辞典への頭出し（横断表示で4冊以上のときだけ。ジャンプはタップ時のみ）
+      if (jumpBarEl) {
+        if (!state.singleBookId && renderedDicts.length >= 4) {
+          jumpBarEl.innerHTML = '<span class="text-[11px] text-stone-500 font-semibold mr-0.5">辞典へ移動:</span>' + renderedDicts.map(d =>
+            `<button type="button" class="dict-jump-btn px-2 py-0.5 rounded-full bg-white border border-stone-300 text-[11px] font-medium text-slate-700 hover:bg-stone-100 transition" data-jump-dict="${escapeHtml(d.id)}">${escapeHtml(d.title)}</button>`
+          ).join('');
+          jumpBarEl.classList.remove('hidden');
+          jumpBarEl.classList.add('flex');
+        } else {
+          jumpBarEl.innerHTML = '';
+          jumpBarEl.classList.add('hidden');
+          jumpBarEl.classList.remove('flex');
+        }
+      }
       if (ndlHits > 0 && raw) {
         scheduleAutoHistory(state.query);
       } else if (state.autoHistoryTimer) {
@@ -4223,6 +4346,12 @@ function searchDictionary(dictData, rawQuery) {
         area.querySelectorAll('.contains-extra').forEach(el => el.classList.remove('hidden'));
         const expBtn = area.querySelector('.contains-expand-btn');
         if (expBtn) expBtn.classList.add('hidden');
+      } else {
+        const expBtn = area.querySelector('.contains-expand-btn');
+        if (expBtn) expBtn.classList.remove('hidden');
+        if (!area.classList.contains('contains-expanded')) {
+          area.querySelectorAll('.contains-extra').forEach(el => el.classList.add('hidden'));
+        }
       }
       let visibleCount = 0;
       area.querySelectorAll('.contains-item').forEach(item => {
@@ -4235,6 +4364,12 @@ function searchDictionary(dictData, rawQuery) {
     });
 
     document.addEventListener('click', (e) => {
+      const jumpBtn = e.target.closest('.dict-jump-btn');
+      if (jumpBtn) {
+        const target = document.getElementById('dictcard-' + jumpBtn.dataset.jumpDict);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
       const openLink = e.target.closest('.open-ndl-link, .open-external-link');
       if (openLink && state.query.trim()) {
         saveHistory(state.query);
@@ -4260,8 +4395,16 @@ function searchDictionary(dictData, rawQuery) {
       const expandBtn = e.target.closest('.contains-expand-btn');
       if (expandBtn) {
         const area = expandBtn.closest('.contains-area');
-        if (area) area.querySelectorAll('.contains-extra').forEach(el => el.classList.remove('hidden'));
-        expandBtn.classList.add('hidden');
+        if (area) {
+          const expanded = area.classList.toggle('contains-expanded');
+          area.querySelectorAll('.contains-extra').forEach(el => el.classList.toggle('hidden', !expanded));
+          if (expanded) {
+            if (!expandBtn.dataset.label) expandBtn.dataset.label = expandBtn.textContent;
+            expandBtn.textContent = '畳む';
+          } else if (expandBtn.dataset.label) {
+            expandBtn.textContent = expandBtn.dataset.label;
+          }
+        }
         return;
       }
       const containsModeBtn = e.target.closest('.contains-mode-btn');
