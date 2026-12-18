@@ -3229,6 +3229,14 @@ function searchDictionary(dictData, rawQuery) {
       box.querySelectorAll('.sample-fade').forEach(el => { el.style.opacity = over; });
     }
 
+    // 1組分の正確な幅（scrollWidth/3 は末尾の gap ぶんずれるので、実チップの位置差で測る）
+    function chipStride(box, selector) {
+      const btns = box.querySelectorAll(selector);
+      const perSet = Math.floor(btns.length / 3);
+      if (perSet < 1 || !btns[perSet] || !btns[0]) return box.scrollWidth / 3;
+      return btns[perSet].offsetLeft - btns[0].offsetLeft;
+    }
+
     // チップ列の表示位置：選択中のチップが左端に来るように合わせる（3組の中の組を使う）
     function anchorChipsLeft(box, buttons, activeIdx) {
       requestAnimationFrame(() => {
@@ -4484,7 +4492,7 @@ function searchDictionary(dictData, rawQuery) {
     const categoryChipsEl = document.getElementById('categoryChips');
     if (categoryChipsEl) {
       categoryChipsEl.addEventListener('scroll', () => {
-        const w = categoryChipsEl.scrollWidth / 3;
+        const w = chipStride(categoryChipsEl, 'button[data-cat]');
         if (w > 0) {
           if (categoryChipsEl.scrollLeft < w * 0.5) categoryChipsEl.scrollLeft += w;
           else if (categoryChipsEl.scrollLeft > w * 1.5) categoryChipsEl.scrollLeft -= w;
@@ -4495,7 +4503,7 @@ function searchDictionary(dictData, rawQuery) {
     const directoryFilterBarEl = document.getElementById('directoryFilterBar');
     if (directoryFilterBarEl) {
       directoryFilterBarEl.addEventListener('scroll', () => {
-        const w = directoryFilterBarEl.scrollWidth / 3;
+        const w = chipStride(directoryFilterBarEl, 'button[data-dir-cat]');
         if (w > 0) {
           if (directoryFilterBarEl.scrollLeft < w * 0.5) directoryFilterBarEl.scrollLeft += w;
           else if (directoryFilterBarEl.scrollLeft > w * 1.5) directoryFilterBarEl.scrollLeft -= w;
