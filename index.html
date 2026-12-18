@@ -3225,6 +3225,17 @@ function searchDictionary(dictData, rawQuery) {
       box.querySelectorAll('.sample-fade').forEach(el => { el.style.opacity = over; });
     }
 
+    // チップ列の表示位置：選択中のチップが左端に来るように合わせる（3組の中の組を使う）
+    function anchorChipsLeft(box, buttons, activeIdx) {
+      requestAnimationFrame(() => {
+        const perSet = Math.floor(buttons.length / 3) || buttons.length;
+        const target = buttons[perSet + Math.min(Math.max(activeIdx, 0), perSet - 1)] || buttons[activeIdx];
+        if (!target) { box.scrollLeft = box.scrollWidth / 3; return; }
+        const delta = target.getBoundingClientRect().left - box.getBoundingClientRect().left;
+        box.scrollLeft += delta;
+      });
+    }
+
     function renderCategories() {
       const box = document.getElementById('categoryChips');
       if (state.singleBookId || !state.catalog) {
@@ -3250,7 +3261,7 @@ function searchDictionary(dictData, rawQuery) {
       }).join('');
       // ループ仕様（試しに引くと同じ）：同じ並びを3組仕込み、真ん中の組から始める
       box.innerHTML = oneSet + oneSet + oneSet;
-      requestAnimationFrame(() => { box.scrollLeft = box.scrollWidth / 3; });
+      anchorChipsLeft(box, box.querySelectorAll('button[data-cat]'), ['all', ...cats].indexOf(state.categoryFilter));
     }
 
     function renderOrderPanel() {
@@ -4060,11 +4071,12 @@ function searchDictionary(dictData, rawQuery) {
           const active = catFilter === key;
           return `<button type="button" data-dir-cat="${escapeHtml(key)}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs whitespace-nowrap shrink-0 transition ${active ? 'bg-sky-50 border-sky-400 text-slate-900 font-semibold' : 'bg-stone-50 border-stone-200 text-stone-500 hover:text-slate-900 font-medium'}">${color ? `<span class="w-[7px] h-[7px] rounded-full shrink-0" style="background:${color}"></span>` : ''}<span>${escapeHtml(label)}</span><span class="text-[11px] ${active ? 'text-sky-600' : 'text-stone-400'} tabular-nums">${count}</span></button>`;
         };
+        const dirKeys = ['all', ...CATEGORY_ORDER.filter(c => counts[c])];
         const oneSet = chip('all', 'すべて', allDicts.length, null)
           + CATEGORY_ORDER.filter(c => counts[c]).map(c => chip(c, c, counts[c], catColor(c))).join('');
         // ループ仕様（他のチップ列と同じ）：同じ並びを3組仕込み、真ん中の組から始める
         bar.innerHTML = oneSet + oneSet + oneSet;
-        requestAnimationFrame(() => { bar.scrollLeft = bar.scrollWidth / 3; });
+        anchorChipsLeft(bar, bar.querySelectorAll('button[data-dir-cat]'), dirKeys.indexOf(catFilter));
       }
 
       document.querySelectorAll('[data-dir-sort]').forEach(b => {
