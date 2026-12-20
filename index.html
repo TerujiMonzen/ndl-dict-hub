@@ -197,6 +197,26 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     .encyc-banner-btn:hover { background-color: #1E40AF; }
     .encyc-banner-sub { color: #BFDBFE; }
     .encyc-search-ring { border-color: #3B82F6 !important; --tw-ring-color: rgba(59, 130, 246, 0.25) !important; }
+    .fr-banner { background-color: #2264A0; border: 2px solid rgba(147, 197, 253, 0.55); }
+    .fr-banner-btn { background-color: rgba(18, 42, 72, 0.92); border-color: rgba(147, 197, 253, 0.42); }
+    .fr-banner-btn:hover { background-color: #2B7CC4; }
+    .fr-banner-sub { color: #BFDBFE; }
+    .fr-search-ring { border-color: #2B7CC4 !important; --tw-ring-color: rgba(43, 124, 196, 0.25) !important; }
+    .kokugo-banner { background-color: #3B1D5E; border: 2px solid rgba(184, 140, 224, 0.55); }
+    .kokugo-banner-btn { background-color: rgba(43, 18, 71, 0.92); border-color: rgba(184, 140, 224, 0.42); }
+    .kokugo-banner-btn:hover { background-color: #5B2C83; }
+    .kokugo-banner-sub { color: #E9D5FF; }
+    .kokugo-search-ring { border-color: #7E46A8 !important; --tw-ring-color: rgba(126, 70, 168, 0.25) !important; }
+    .kanwa-banner { background-color: #0B4630; border: 2px solid rgba(71, 194, 148, 0.55); }
+    .kanwa-banner-btn { background-color: rgba(6, 40, 28, 0.92); border-color: rgba(71, 194, 148, 0.42); }
+    .kanwa-banner-btn:hover { background-color: #14532D; }
+    .kanwa-banner-sub { color: #A7F3D0; }
+    .kanwa-search-ring { border-color: #18825B !important; --tw-ring-color: rgba(24, 130, 91, 0.25) !important; }
+    .en-banner { background-color: #4C1220; border: 2px solid rgba(235, 107, 130, 0.55); }
+    .en-banner-btn { background-color: rgba(56, 12, 24, 0.92); border-color: rgba(235, 107, 130, 0.42); }
+    .en-banner-btn:hover { background-color: #7F1D2F; }
+    .en-banner-sub { color: #FECDD3; }
+    .en-search-ring { border-color: #D13B57 !important; --tw-ring-color: rgba(209, 59, 87, 0.25) !important; }
 
     html.dark .kogo-card { border-color: #5C402B !important; border-left-color: #C4956A !important; }
     html.dark .kogo-primary-btn { background-color: #8C5E3A !important; color: #FFFFFF !important; }
@@ -210,8 +230,22 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     html.dark .kogo-row { border-color: #5C402B !important; border-left-color: #C4956A !important; background-color: rgba(184, 139, 99, 0.1) !important; }
     html.dark .kogo-banner { background-color: #362417 !important; border-color: rgba(196, 149, 106, 0.5) !important; }
     html.dark .kogo-search-ring { border-color: #B88B63 !important; --tw-ring-color: rgba(196, 149, 106, 0.3) !important; }
-    html.dark .encyc-banner { background-color: #172554 !important; border-color: rgba(147, 197, 253, 0.5) !important; }
+    html.dark .encyc-banner { background-color: #1E3A8A !important; border-color: rgba(105, 128, 204, 0.45) !important; }
     html.dark .encyc-search-ring { border-color: #3B82F6 !important; --tw-ring-color: rgba(59, 130, 246, 0.3) !important; }
+    html.dark .fr-banner { background-color: #2264A0 !important; border-color: rgba(94, 176, 242, 0.45) !important; }
+    html.dark .fr-search-ring { border-color: #5EB0F2 !important; --tw-ring-color: rgba(94, 176, 242, 0.3) !important; }
+    html.dark .kokugo-banner { background-color: #2A1245 !important; border-color: rgba(184, 140, 224, 0.5) !important; }
+    html.dark .kokugo-search-ring { border-color: #B88CE0 !important; --tw-ring-color: rgba(184, 140, 224, 0.3) !important; }
+    html.dark .kanwa-banner { background-color: #06231A !important; border-color: rgba(71, 194, 148, 0.5) !important; }
+    html.dark .kanwa-search-ring { border-color: #47C294 !important; --tw-ring-color: rgba(71, 194, 148, 0.3) !important; }
+    html.dark .en-banner { background-color: #33081A !important; border-color: rgba(235, 107, 130, 0.5) !important; }
+    html.dark .en-search-ring { border-color: #EB6B82 !important; --tw-ring-color: rgba(235, 107, 130, 0.3) !important; }
+    html.dark [data-dot="ja"] { background-color: #B88CE0 !important; }
+    html.dark [data-dot="kogo"] { background-color: #C79A73 !important; }
+    html.dark [data-dot="kanji"] { background-color: #47C294 !important; }
+    html.dark [data-dot="en"] { background-color: #EB6B82 !important; }
+    html.dark [data-dot="fr"] { background-color: #5EB0F2 !important; }
+    html.dark [data-dot="encyc"] { background-color: #6980CC !important; }
 
 
 
@@ -2990,7 +3024,7 @@ function searchDictionary(dictData, rawQuery) {
         banner.classList.add('hidden');
         backBtn.classList.add('hidden');
         if (searchSec) {
-          searchSec.classList.remove('border-indigo-400', 'ring-2', 'ring-indigo-100', 'border-emerald-400', 'ring-emerald-100', 'border-rose-400', 'ring-rose-100', 'border-slate-400', 'ring-slate-100', 'kogo-search-ring');
+          searchSec.classList.remove('border-indigo-400', 'ring-2', 'ring-indigo-100', 'border-emerald-400', 'ring-emerald-100', 'border-rose-400', 'ring-rose-100', 'border-slate-400', 'ring-slate-100', 'kogo-search-ring', 'encyc-search-ring', 'fr-search-ring', 'kokugo-search-ring', 'kanwa-search-ring', 'en-search-ring');
           searchSec.classList.add('border-stone-200');
         }
         if (qInput) qInput.placeholder = '検索語句を入力';
@@ -3011,29 +3045,33 @@ function searchDictionary(dictData, rawQuery) {
       const isKanwa = isKanwaDict(meta);
       const isKogo = isKogoDict(meta);
       const isEncyc = meta.category === '百科事典';
+      const isFr = meta.category === 'フランス語';
       const isJa = !isKanwa && !isKogo && meta.script === 'kana' && !isForeignLangDict(meta);
-      const isLat = !isKanwa && !isKogo && (meta.script === 'latin' || isForeignLangDict(meta));
+      const isLat = !isKanwa && !isKogo && !isFr && (meta.script === 'latin' || isForeignLangDict(meta));
       banner.className = 'text-white rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 shadow-md transition-colors select-none ' + (
         isEncyc
           ? 'encyc-banner'
+          : isFr
+            ? 'fr-banner'
           : isKanwa
-          ? 'bg-emerald-950 border-2 border-emerald-400/60'
+          ? 'kanwa-banner'
           : isKogo
             ? 'kogo-banner'
           : isJa
-            ? 'bg-indigo-950 border-2 border-indigo-400/60'
+            ? 'kokugo-banner'
             : isLat
-              ? 'bg-rose-950 border-2 border-rose-400/60'
+              ? 'en-banner'
               : 'bg-slate-900 border-2 border-slate-500/60'
       );
 
       if (searchSec) {
-        searchSec.classList.remove('border-stone-200', 'border-indigo-400', 'ring-2', 'ring-indigo-100', 'border-emerald-400', 'ring-emerald-100', 'border-rose-400', 'ring-rose-100', 'border-slate-400', 'ring-slate-100', 'kogo-search-ring', 'encyc-search-ring');
+        searchSec.classList.remove('border-stone-200', 'border-indigo-400', 'ring-2', 'ring-indigo-100', 'border-emerald-400', 'ring-emerald-100', 'border-rose-400', 'ring-rose-100', 'border-slate-400', 'ring-slate-100', 'kogo-search-ring', 'encyc-search-ring', 'fr-search-ring', 'kokugo-search-ring', 'kanwa-search-ring', 'en-search-ring');
         if (isEncyc) searchSec.classList.add('encyc-search-ring', 'ring-2');
-        else if (isKanwa) searchSec.classList.add('border-emerald-400', 'ring-2', 'ring-emerald-100');
+        else if (isFr) searchSec.classList.add('fr-search-ring', 'ring-2');
+        else if (isKanwa) searchSec.classList.add('kanwa-search-ring', 'ring-2');
         else if (isKogo) searchSec.classList.add('kogo-search-ring', 'ring-2');
-        else if (isJa) searchSec.classList.add('border-indigo-400', 'ring-2', 'ring-indigo-100');
-        else if (isLat) searchSec.classList.add('border-rose-400', 'ring-2', 'ring-rose-100');
+        else if (isJa) searchSec.classList.add('kokugo-search-ring', 'ring-2');
+        else if (isLat) searchSec.classList.add('en-search-ring', 'ring-2');
         else searchSec.classList.add('border-slate-400', 'ring-2', 'ring-slate-100');
       }
       if (qInput) qInput.placeholder = `『${meta.title}』内を検索`;
@@ -3060,17 +3098,19 @@ function searchDictionary(dictData, rawQuery) {
         otherOpts.length ? `<optgroup label="その他">${otherOpts.map(renderOpt).join('')}</optgroup>` : ''
       ].join('');
 
-      const subTextClass = isEncyc ? 'encyc-banner-sub' : isKanwa ? 'text-emerald-200/90' : isKogo ? 'kogo-banner-sub' : isJa ? 'text-indigo-200/90' : isLat ? 'text-rose-200/90' : 'text-slate-300';
+      const subTextClass = isEncyc ? 'encyc-banner-sub' : isFr ? 'fr-banner-sub' : isKanwa ? 'kanwa-banner-sub' : isKogo ? 'kogo-banner-sub' : isJa ? 'kokugo-banner-sub' : isLat ? 'en-banner-sub' : 'text-slate-300';
       const ctrlBtnClass = isEncyc
         ? 'encyc-banner-btn'
+        : isFr
+          ? 'fr-banner-btn'
         : isKanwa
-        ? 'bg-emerald-900/90 hover:bg-emerald-800 border-emerald-400/40'
+        ? 'kanwa-banner-btn'
         : isKogo
           ? 'kogo-banner-btn'
         : isJa
-          ? 'bg-indigo-900/90 hover:bg-indigo-800 border-indigo-400/40'
+          ? 'kokugo-banner-btn'
           : isLat
-            ? 'bg-rose-900/90 hover:bg-rose-800 border-rose-400/40'
+            ? 'en-banner-btn'
             : 'bg-slate-800 hover:bg-slate-700 border-slate-500/40';
 
       banner.innerHTML = `
@@ -3237,7 +3277,7 @@ function searchDictionary(dictData, rawQuery) {
         const cls = active
           ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 border border-slate-900 text-white font-medium whitespace-nowrap shrink-0 transition'
           : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-50 hover:bg-stone-100 border border-stone-200 text-slate-700 hover:text-slate-900 font-medium whitespace-nowrap shrink-0 transition';
-        const dot = DOT_COLORS[code] ? `<span class="inline-block w-1.5 h-1.5 rounded-full shrink-0" style="background:${DOT_COLORS[code]}"></span>` : '';
+        const dot = DOT_COLORS[code] ? `<span data-dot="${code}" class="inline-block w-1.5 h-1.5 rounded-full shrink-0" style="background:${DOT_COLORS[code]}"></span>` : '';
         return `<button type="button" data-sample="${escapeHtml(w)}" class="${cls}">${dot}${escapeHtml(w)}</button>`;
       }).join('');
       box.innerHTML = `
@@ -3480,8 +3520,8 @@ function searchDictionary(dictData, rawQuery) {
     function getCardTheme(meta) {
       if (isKanwaDict(meta)) {
         return {
-          cardBorder: 'border-emerald-200/90 border-l-4 border-l-emerald-600',
-          primaryBtn: 'bg-emerald-900 hover:bg-emerald-800 text-white',
+          cardBorder: 'border-emerald-200/90 border-l-4 border-l-[#18825B]',
+          primaryBtn: 'bg-[#0B4F36] hover:bg-[#18825B] text-white',
           fulltextBtn: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200',
           subBtn: 'bg-emerald-50/70 hover:bg-emerald-100 text-emerald-900'
         };
@@ -3494,10 +3534,18 @@ function searchDictionary(dictData, rawQuery) {
           subBtn: 'kogo-sub-btn'
         };
       }
+      if (meta && meta.category === 'フランス語') {
+        return {
+          cardBorder: 'border-[#bfdbfe]/90 border-l-4 border-l-[#2B7CC4]',
+          primaryBtn: 'bg-[#2264A0] hover:bg-[#2B7CC4] text-white',
+          fulltextBtn: 'bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200',
+          subBtn: 'bg-sky-50/70 hover:bg-sky-100 text-sky-900'
+        };
+      }
       if (meta && isForeignLangDict(meta)) {
         return {
-          cardBorder: 'border-rose-200/90 border-l-4 border-l-rose-500',
-          primaryBtn: 'bg-rose-900 hover:bg-rose-800 text-white',
+          cardBorder: 'border-rose-200/90 border-l-4 border-l-[#D13B57]',
+          primaryBtn: 'bg-[#8E2438] hover:bg-[#D13B57] text-white',
           fulltextBtn: 'bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200',
           subBtn: 'bg-rose-50/70 hover:bg-rose-100 text-rose-900'
         };
@@ -3512,10 +3560,10 @@ function searchDictionary(dictData, rawQuery) {
       }
       if (meta && meta.script === 'kana') {
         return {
-          cardBorder: 'border-indigo-200/90 border-l-4 border-l-indigo-500',
-          primaryBtn: 'bg-indigo-900 hover:bg-indigo-800 text-white',
-          fulltextBtn: 'bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200',
-          subBtn: 'bg-indigo-50/70 hover:bg-indigo-100 text-indigo-900'
+          cardBorder: 'border-[#e9d5ff]/90 border-l-4 border-l-[#7E46A8]',
+          primaryBtn: 'bg-[#5B2C83] hover:bg-[#7E46A8] text-white',
+          fulltextBtn: 'bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200',
+          subBtn: 'bg-purple-50/70 hover:bg-purple-100 text-purple-900'
         };
       }
       if (meta && meta.script === 'latin') {
