@@ -3794,6 +3794,7 @@ function saitoItemHtml(it, theme) {
       const middleItems = (conc && conc.middle_items) || [];
       if (searched && (exactItems.length || headItems.length || tailItems.length || middleItems.length)) {
         counters.headwordHits++;
+        if (counts) counters.entryHits += (counts.exact || 0) + (counts.head || 0) + (counts.tail || 0) + (counts.middle_distinct || 0);
         const badge = exactItems.length
           ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>'
           : '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">部分一致あり</span>';
@@ -3858,6 +3859,7 @@ function saitoItemHtml(it, theme) {
           </div>
           ${firstLoc ? `<div class="flex items-center gap-1.5">
             <a href="${escapeHtml(firstLoc)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
+            <a href="${escapeHtml(firstLoc)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
           </div>` : ''}
         </article>`;
       }
@@ -3929,6 +3931,7 @@ function renderSaitoCard(meta, raw, counters) {
       const middleItems = (conc && conc.middle_items) || [];
       if (searched && (exactItems.length || headItems.length || tailItems.length || middleItems.length)) {
         counters.headwordHits++;
+        if (counts) counters.entryHits += (counts.exact || 0) + (counts.head || 0) + (counts.tail || 0) + (counts.middle_distinct || 0);
         const badge = exactItems.length
           ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>'
           : '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">部分一致あり</span>';
@@ -3993,6 +3996,7 @@ function renderSaitoCard(meta, raw, counters) {
           </div>
           ${firstLoc ? `<div class="flex items-center gap-1.5">
             <a href="${escapeHtml(firstLoc)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
+            <a href="${escapeHtml(firstLoc)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
           </div>` : ''}
         </article>`;
       }
@@ -4062,6 +4066,7 @@ function renderSaitoCard(meta, raw, counters) {
       const middleItems = (brit && brit.middle_items) || [];
       if (searched && (exactItems.length || headItems.length || tailItems.length || middleItems.length)) {
         counters.headwordHits++;
+        if (counts) counters.entryHits += (counts.exact || 0) + (counts.head || 0) + (counts.tail || 0) + (counts.middle_distinct || 0);
         const badge = exactItems.length
           ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>'
           : '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">部分一致あり</span>';
@@ -4135,6 +4140,7 @@ function renderSaitoCard(meta, raw, counters) {
           </div>
           ${firstLoc ? `<div class="flex items-center gap-1.5">
             <a href="${escapeHtml(firstLoc)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
+            <a href="${escapeHtml(firstLoc)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
           </div>` : ''}
         </article>`;
       }
@@ -4400,6 +4406,7 @@ function renderSaitoCard(meta, raw, counters) {
 
       if (isApiQueried && isDictFullIndexed && apiHits.length > 0) {
         counters.headwordHits++;
+        counters.entryHits += apiHits.length;
         const primary = apiHits[0];
         const primaryPid = primary.pid || (vols[0] && vols[0].pid) || meta.pid || '';
         const primaryUrl = `https://dl.ndl.go.jp/pid/${primaryPid}/1/${primary.frame}`;
@@ -4549,6 +4556,7 @@ function renderSaitoCard(meta, raw, counters) {
       }
 
       counters.headwordHits++;
+      if (isDictFullIndexed) counters.entryHits += apiHits.length;
       const hasContainsOnly = Boolean(isApiQueried && isDictFullIndexed && apiHits.length === 0 && containsHtml);
       const isConfirmedNotListed = Boolean(isApiQueried && isDictFullIndexed && apiHits.length === 0 && !containsHtml);
       const modeBadge = hasContainsOnly
@@ -4684,7 +4692,7 @@ function renderSaitoCard(meta, raw, counters) {
         return;
       }
 
-      const counters = { headwordHits: 0, fulltextHits: 0, extHits: 0 };
+      const counters = { headwordHits: 0, fulltextHits: 0, extHits: 0, entryHits: 0 };
       const renderedDicts = [];
       const sectionsHtml = groups.map(group => {
         const cards = group.items.map(meta => {
@@ -4711,7 +4719,7 @@ function renderSaitoCard(meta, raw, counters) {
           <div class="space-y-2">
             <div class="flex items-center gap-2">
               <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${group.badgeClass || 'bg-stone-200 text-stone-700'}">${escapeHtml(group.label)}</span>
-              <span class="text-[11px] text-stone-400">${cards.length}件</span>
+              <span class="text-[11px] text-stone-400">${cards.length}冊</span>
               <div class="flex-1 h-px ${group.lineClass || 'bg-stone-200/80'}"></div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -4723,7 +4731,7 @@ function renderSaitoCard(meta, raw, counters) {
 
       const ndlHits = counters.headwordHits + counters.fulltextHits;
       const totalHits = ndlHits + counters.extHits;
-      countEl.textContent = totalHits > 0 ? `${totalHits}件` : '';
+      countEl.textContent = state.singleBookId ? (counters.entryHits > 0 ? `${counters.entryHits}件` : '') : (totalHits > 0 ? `${totalHits}冊` : '');
 
       const emptyText = state.hiddenDictIds.size > 0
         ? '該当する辞典がありません（「表示・並び替え」で非表示になっている辞典がないか確認してください）。'
