@@ -634,6 +634,23 @@
       "note": "",
       "lang": "ja",
       "frames": 993
+    },
+    {
+      "id": "britannica",
+      "title": "ブリタニカ国際大百科事典 改訂版",
+      "author": "フランク・B.ギブニー 編",
+      "publisher": "ティビーエス・ブリタニカ",
+      "year": "1988",
+      "category": "百科事典",
+      "script": "kana",
+      "sortRule": "kana_modern_seidaku",
+      "access": "個人送信サービス対象",
+      "volumesCount": 28,
+      "pid": "13602367",
+      "dataFile": "data/britannica.json",
+      "hasFullIndex": true,
+      "note": "総索引による全見出し検索対応",
+      "lang": "ja"
     }
   ]
 }

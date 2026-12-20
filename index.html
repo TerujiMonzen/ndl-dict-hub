@@ -1406,6 +1406,7 @@ function searchDictionary(dictData, rawQuery) {
       apiMatchesByDict: {},
       apiContainsByDict: {},
       apiMultiterm: null,
+      apiBritannica: null,
       termInfos: [],
       containsModeByDict: {},
       apiError: '',
@@ -1565,6 +1566,7 @@ function searchDictionary(dictData, rawQuery) {
       state.apiMatchesByDict = {};
       state.apiContainsByDict = {};
       state.apiMultiterm = null;
+      state.apiBritannica = null;
       state.apiError = '';
     }
 
@@ -1600,6 +1602,7 @@ function searchDictionary(dictData, rawQuery) {
         state.apiMatchesByDict = cached.byDict || {};
         state.apiContainsByDict = cached.containsByDict || {};
         state.apiMultiterm = cached.multiterm || null;
+        state.apiBritannica = cached.britannica || null;
         state.apiError = '';
         renderResults();
         if (window.lucide) window.lucide.createIcons();
@@ -1650,8 +1653,9 @@ function searchDictionary(dictData, rawQuery) {
 
         const indexedDicts = Array.isArray(data.indexedDicts) ? data.indexedDicts : [];
         const multiterm = data.multiterm || null;
+        const britannica = data.britannica || null;
         if (state.apiCache.size > 300) state.apiCache.clear();
-        state.apiCache.set(cacheKey, { indexedDicts, byDict, containsByDict, multiterm });
+        state.apiCache.set(cacheKey, { indexedDicts, byDict, containsByDict, multiterm, britannica });
 
         state.apiLoading = false;
         state.apiLastQuery = raw;
@@ -1659,6 +1663,7 @@ function searchDictionary(dictData, rawQuery) {
         state.apiMatchesByDict = byDict;
         state.apiContainsByDict = containsByDict;
         state.apiMultiterm = multiterm;
+        state.apiBritannica = britannica;
         state.apiError = '';
       } catch (err) {
         if (seq !== state.apiSeq) return;
@@ -1859,7 +1864,7 @@ function searchDictionary(dictData, rawQuery) {
       }, 3000);
     }
 
-    const CATEGORY_ORDER = ['国語・ことば', '古語', '漢和・漢字', '英語・外国語'];
+    const CATEGORY_ORDER = ['国語・ことば', '古語', '漢和・漢字', '英語・外国語', '百科事典'];
     function defaultSortedDictIds(dicts) {
       const rank = c => { const i = CATEGORY_ORDER.indexOf(c); return i < 0 ? CATEGORY_ORDER.length : i; };
       return [...(dicts || [])]
@@ -2077,6 +2082,14 @@ function searchDictionary(dictData, rawQuery) {
 
     function getDictLangInfo(meta) {
       if (!meta || meta.isExternal) return null;
+      if (meta.category === '百科事典') {
+        return {
+          code: 'encyc',
+          label: '百科事典',
+          shortLabel: '百科',
+          badgeClass: 'bg-[#e3e4f2] text-[#26264d] border border-[#c7c9e8]'
+        };
+      }
       if (isKanwaDict(meta)) {
         return {
           code: 'kanji',
@@ -2788,8 +2801,9 @@ function searchDictionary(dictData, rawQuery) {
 
       const kanwaItems = sortWithinCategory(baseItems.filter(d => isKanwaDict(d)), raw);
       const kogoItems = sortWithinCategory(baseItems.filter(d => isKogoDict(d)), raw);
-      const kanaItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !isKanwaDict(d) && !isKogoDict(d) && d.script === 'kana' && !isForeignLangDict(d)), raw);
+      const kanaItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !isKanwaDict(d) && !isKogoDict(d) && d.script === 'kana' && !isForeignLangDict(d) && d.category !== '百科事典'), raw);
       const latinItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !isKanwaDict(d) && !isKogoDict(d) && (d.script === 'latin' || isForeignLangDict(d))), raw);
+      const encycItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && d.category === '百科事典'), raw);
       const otherNdlItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !isKanwaDict(d) && !isKogoDict(d) && d.script !== 'kana' && d.script !== 'latin' && !isForeignLangDict(d)), raw);
       const extItems = baseItems.filter(d => d.isExternal);
 
@@ -2804,6 +2818,7 @@ function searchDictionary(dictData, rawQuery) {
       const kanwaGroup = kanwaItems.length ? { key: 'kanwa', label: '漢和辞典', badgeClass: 'bg-emerald-100 text-emerald-800', lineClass: 'bg-emerald-200/80', items: kanwaItems } : null;
       const latinGroup = latinItems.length ? { key: 'latin', label: '外国語辞典', badgeClass: 'bg-rose-100 text-rose-800', lineClass: 'bg-rose-200/80', items: latinItems } : null;
       const kogoGroup = kogoItems.length ? { key: 'kogo', label: '古語辞典', badgeClass: 'kogo-badge', lineClass: 'kogo-line', items: kogoItems } : null;
+      const encycGroup = encycItems.length ? { key: 'encyc', label: '百科事典', badgeClass: 'bg-[#e3e4f2] text-[#26264d]', lineClass: 'bg-[#c7c9e8]/80', items: encycItems } : null;
 
       const groups = [];
       if (foreignFirst) {
@@ -2811,22 +2826,25 @@ function searchDictionary(dictData, rawQuery) {
         if (kanaGroup) groups.push(kanaGroup);
         if (kogoGroup) groups.push(kogoGroup);
         if (kanwaGroup) groups.push(kanwaGroup);
+        if (encycGroup) groups.push(encycGroup);
       } else if (singleKanjiFirst) {
         if (kanwaGroup) groups.push(kanwaGroup);
         if (kanaGroup) groups.push(kanaGroup);
         if (kogoGroup) groups.push(kogoGroup);
         if (latinGroup) groups.push(latinGroup);
+        if (encycGroup) groups.push(encycGroup);
       } else if (state.hasCustomOrder) {
         // With a user-defined order, category blocks follow the position of
         // their earliest member in that order (so a dictionary moved to the
         // top pulls its whole category block up with it).
         const rank = g => Math.min(...g.items.map(d => { const i = state.dictOrder.indexOf(d.id); return i < 0 ? Number.MAX_SAFE_INTEGER : i; }));
-        [kanaGroup, kogoGroup, kanwaGroup, latinGroup].filter(Boolean).sort((a, b) => rank(a) - rank(b)).forEach(g => groups.push(g));
+        [kanaGroup, kogoGroup, kanwaGroup, latinGroup, encycGroup].filter(Boolean).sort((a, b) => rank(a) - rank(b)).forEach(g => groups.push(g));
       } else {
         if (kanaGroup) groups.push(kanaGroup);
         if (kogoGroup) groups.push(kogoGroup);
         if (kanwaGroup) groups.push(kanwaGroup);
         if (latinGroup) groups.push(latinGroup);
+        if (encycGroup) groups.push(encycGroup);
       }
       if (otherNdlItems.length) groups.push({ key: 'other', label: 'その他の辞典', badgeClass: 'bg-stone-200 text-stone-700', lineClass: 'bg-stone-200/80', items: otherNdlItems });
       if (extItems.length) groups.push({ key: 'external', label: '外部辞典', badgeClass: 'bg-sky-100 text-sky-800', lineClass: 'bg-sky-200/80', items: extItems });
@@ -3151,6 +3169,7 @@ function searchDictionary(dictData, rawQuery) {
         let pool = [];
         if (code === 'kogo' && Array.isArray(sdata.kogo) && sdata.kogo.length) pool = sdata.kogo.map(String);
         else if (code === 'kogo' && Array.isArray(sdata.kana)) pool = sdata.kana.map(item => Array.isArray(item) ? String(item[0]) : String(item));
+        else if (code === 'encyc' && Array.isArray(sdata.encyc) && sdata.encyc.length) pool = sdata.encyc.map(String);
         else if (code === 'ja' && Array.isArray(sdata.kana)) pool = sdata.kana.map(item => Array.isArray(item) ? String(item[0]) : String(item));
         else if (code === 'en' && Array.isArray(sdata.latin)) pool = sdata.latin.map(String);
         else if (code === 'fr' && Array.isArray(sdata.fr) && sdata.fr.length) pool = sdata.fr.map(String);
@@ -3187,7 +3206,7 @@ function searchDictionary(dictData, rawQuery) {
       const cur = state.query.trim();
       box.classList.remove('hidden');
       box.classList.add('flex');
-      const DOT_COLORS = { ja: '#2563eb', kogo: '#9C6F49', kanji: '#10b981', en: '#f43f5e', fr: '#f43f5e' };
+      const DOT_COLORS = { ja: '#2563eb', kogo: '#9C6F49', kanji: '#10b981', en: '#f43f5e', fr: '#f43f5e', encyc: '#26264d' };
       const oneSet = state.sampleWords.map(item => {
         const w = typeof item === 'string' ? item : item.word;
         const code = typeof item === 'string' ? '' : item.code;
@@ -3328,7 +3347,7 @@ function searchDictionary(dictData, rawQuery) {
         showAllBtn.classList.toggle('hidden', hiddenCount === 0);
       }
 
-      const CAT_COLORS = { '国語・ことば': '#6366f1', '古語': '#9C6F49', '漢和・漢字': '#10b981', '英語・外国語': '#f43f5e' };
+      const CAT_COLORS = { '国語・ことば': '#6366f1', '古語': '#9C6F49', '漢和・漢字': '#10b981', '英語・外国語': '#f43f5e', '百科事典': '#26264d' };
       const catColorOf = (meta) => meta.isExternal ? '#0ea5e9' : (CAT_COLORS[meta.category] || '#78716c');
       const catLabelOf = (meta) => meta.isExternal ? '外部' : (meta.category || 'その他');
       let orderHtml = '';
@@ -3460,6 +3479,14 @@ function searchDictionary(dictData, rawQuery) {
           subBtn: 'bg-rose-50/70 hover:bg-rose-100 text-rose-900'
         };
       }
+      if (meta && meta.category === '百科事典') {
+        return {
+          cardBorder: 'border-[#c7c9e8]/90 border-l-4 border-l-[#26264d]',
+          primaryBtn: 'bg-[#26264d] hover:bg-[#34345e] text-white',
+          fulltextBtn: 'bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200',
+          subBtn: 'bg-indigo-50/70 hover:bg-indigo-100 text-indigo-900'
+        };
+      }
       if (meta && meta.script === 'kana') {
         return {
           cardBorder: 'border-indigo-200/90 border-l-4 border-l-indigo-500',
@@ -3484,7 +3511,202 @@ function searchDictionary(dictData, rawQuery) {
       };
     }
 
+
+    function britLocUrl(loc, conv) {
+      if (!loc || !conv) return '';
+      const page = parseInt(loc.page, 10);
+      if (!page) return '';
+      if (loc.series === 'hon') {
+        const t = conv.hon && conv.hon[String(loc.vol)];
+        if (!t) return '';
+        let s = 0;
+        (t.steps || []).forEach(([q, c]) => { if (q < page) s += c; });
+        return `https://dl.ndl.go.jp/pid/${t.pid}/1/${Math.floor((page + t.C + s) / 2)}`;
+      }
+      if (loc.series === 'sho') {
+        const t = conv.sho && conv.sho[String(loc.vol)];
+        if (!t) return '';
+        return `https://dl.ndl.go.jp/pid/${t.pid}/1/${t.base + Math.floor(page / 2)}`;
+      }
+      if (loc.series === 'bib') {
+        const t = conv.bib;
+        if (!t) return '';
+        return `https://dl.ndl.go.jp/pid/${t.pid}/1/${t.base + Math.floor((page - t.offset) / 2)}`;
+      }
+      return '';
+    }
+
+    function britLocLabel(loc) {
+      const col = loc.col ? String(loc.col) : '';
+      if (loc.series === 'hon') return `大項目${loc.vol}巻 p.${loc.page}${col}`;
+      if (loc.series === 'sho') return `小項目${loc.vol}巻 p.${loc.page}${col}`;
+      if (loc.series === 'bib') return `参考文献 p.${loc.page}${col}`;
+      return '';
+    }
+
+    function britItemHtml(it, conv, theme) {
+      const locs = Array.isArray(it.locations) ? it.locations : [];
+      const mains = locs.filter(l => l.kind !== 'sub');
+      const subs = locs.filter(l => l.kind === 'sub');
+      const seriesOrder = { hon: 0, sho: 1, bib: 2 };
+      mains.sort((a, b) => ((seriesOrder[a.series] ?? 3) - (seriesOrder[b.series] ?? 3)) || (Number(a.vol) || 0) - (Number(b.vol) || 0));
+      const chipFor = (l, label, extraCls) => {
+        const url = britLocUrl(l, conv);
+        return url
+          ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link${extraCls || ''} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(label)}</a>`
+          : `<span class="${(extraCls || '').trim()} px-1.5 py-0.5 rounded bg-stone-100 text-stone-500 font-medium">${escapeHtml(label)}</span>`;
+      };
+      const mainHtml = mains.length
+        ? `<div class="flex flex-wrap items-center gap-1">${mains.map(l => chipFor(l, britLocLabel(l) + (l.note ? `（${l.note}）` : ''))).join('')}</div>`
+        : '';
+      const subHtml = subs.length
+        ? `<div class="contains-area space-y-1">
+            <div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
+              <span>細目：</span>
+              ${subs.map((l, i) => {
+                const lbl = `${l.sub || ''}（${britLocLabel(l)}${l.group ? '・' + l.group : ''}${l.note ? '・' + l.note : ''}）`;
+                return chipFor(l, lbl, i >= 10 ? ' contains-extra hidden' : '');
+              }).join('')}
+            </div>
+            ${subs.length > 10 ? `<button type="button" class="contains-expand-btn mt-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white/80 text-slate-700 hover:bg-stone-100 transition">すべて表示</button>` : ''}
+          </div>`
+        : '';
+      const relHtml = (it.related && it.related.length)
+        ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
+            <span>参照：</span>
+            ${it.related.map(r => `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(r.target || '')}">${escapeHtml(r.target || '')}</button>`).join('')}
+          </div>`
+        : '';
+      const readingHtml = (it.reading && it.reading !== it.headword)
+        ? `<span class="text-[11px] font-medium text-stone-400">${escapeHtml(it.reading)}</span>`
+        : '';
+      return `<div class="space-y-1">
+        <div class="flex items-baseline gap-1.5 flex-wrap">
+          <span class="text-[13px] font-bold text-slate-900">${escapeHtml(it.headword || '')}</span>
+          ${readingHtml}
+        </div>
+        ${mainHtml}
+        ${subHtml}
+        ${relHtml}
+      </div>`;
+    }
+
+    function renderBritannicaCard(meta, raw, counters) {
+      const data = state.loadedData[meta.id];
+      const conv = data && data.conv;
+      const theme = getCardTheme(meta);
+      const qForDict = getDictQueryForHeadword(meta);
+      const res = (data && qForDict) ? searchDictionary(data, qForDict) : null;
+      const isApiQueried = Boolean(state.apiEndpoint && state.apiLastQuery && state.apiLastQuery === raw && !state.apiError);
+      const items = isApiQueried ? (state.apiMatchesByDict[meta.id] || []) : [];
+      const brit = isApiQueried ? state.apiBritannica : null;
+      const isMulti = raw.split(/[\s　]+/).filter(Boolean).length > 1;
+      const searched = Boolean(brit) && !isMulti;
+      const counts = (brit && brit.counts) || null;
+      const exactItems = items.filter(it => (it.match_kind || it.match) === 'exact');
+      const headItems = items.filter(it => (it.match_kind || it.match) !== 'exact');
+      const apiErrorNotice = (state.apiError && state.apiLastQuery === raw && meta.hasFullIndex)
+        ? '<p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1.5 leading-relaxed">見出しとの一致を確認できませんでした（通信エラー等。表示の位置は目安です）。</p>'
+        : '';
+      const titleHtml = state.singleBookId
+        ? escapeHtml(meta.title)
+        : `<button type="button" class="single-book-btn block max-w-full truncate text-left hover:underline decoration-2 underline-offset-2" data-single="${escapeHtml(meta.id)}" title="『${escapeHtml(meta.title)}』の単独辞典モードへ">${escapeHtml(meta.title)}</button>`;
+      const singleBtn = state.singleBookId ? '' : `<button type="button" class="single-book-btn inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition" data-single="${escapeHtml(meta.id)}" title="この辞典だけを引く"><i data-lucide="book-open" class="w-2.5 h-2.5"></i>単独</button>`;
+      const cardOpen = (badge) => `
+        <article class="bg-white rounded-xl border ${theme.cardBorder} shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
+          <div class="space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-slate-900 leading-snug flex-1 min-w-0 truncate">${titleHtml}</h3>
+              </div>
+              <div class="flex items-center gap-1 mt-0.5 shrink-0">
+                ${singleBtn}
+                ${badge}
+              </div>
+            </div>`;
+      const indexLandingHtml = res
+        ? `<div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 text-xs text-stone-500">
+            <span class="text-slate-900 font-semibold"><span class="font-mono font-bold text-sm">${res.frame}</span>コマ目（総索引）</span>
+            <span class="truncate">見出し：<strong class="text-slate-700">${escapeHtml(res.matchedHeadword || '')}</strong>${res.nextHeadword ? ' 〜 ' + escapeHtml(res.nextHeadword) : ' 〜'}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <a href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
+          </div>`
+        : '';
+
+      if (searched && (exactItems.length || headItems.length)) {
+        counters.headwordHits++;
+        const badge = exactItems.length
+          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">部分一致あり</span>';
+        const firstLoc = (() => {
+          for (const it of [...exactItems, ...headItems]) {
+            const locs = (it.locations || []).filter(l => l.kind !== 'sub');
+            const subs = (it.locations || []).filter(l => l.kind === 'sub');
+            const pick = locs.find(l => l.series === 'hon') || locs[0] || subs[0];
+            if (pick) { const u = britLocUrl(pick, conv); if (u) return u; }
+          }
+          return res ? res.url : '';
+        })();
+        const headHtml = headItems.length
+          ? `<div class="contains-area space-y-1">
+              <div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
+                <span>「${escapeHtml(raw)}」で始まる見出し：</span>
+                ${headItems.map((it, i) => {
+                  const locs = it.locations || [];
+                  const pick = locs.find(l => l.series === 'hon') || locs[0];
+                  const url = pick ? britLocUrl(pick, conv) : '';
+                  const extra = i >= 10 ? ' contains-extra hidden' : '';
+                  return url
+                    ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link${extra} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(it.headword || '')}</a>`
+                    : `<span class="${extra.trim()} px-1.5 py-0.5 rounded bg-stone-100 text-stone-500 font-medium">${escapeHtml(it.headword || '')}</span>`;
+                }).join('')}
+              </div>
+              ${headItems.length > 10 ? `<button type="button" class="contains-expand-btn mt-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white/80 text-slate-700 hover:bg-stone-100 transition">すべて表示</button>` : ''}
+            </div>`
+          : '';
+        const countParts = [];
+        if (counts) {
+          if (!headItems.length && counts.head > 0) countParts.push(`始まる ${counts.head}件`);
+          if (brit.suffix_status !== 'not_applicable_kana1' && counts.tail > 0) countParts.push(`終わる ${counts.tail}件`);
+          if (counts.middle_distinct > 0) countParts.push(`途中に含む 約${counts.middle_occurrences}件`);
+        }
+        const countsHtml = countParts.length
+          ? `<p class="text-[11px] text-stone-500">${countParts.join('・')}</p>`
+          : '';
+        return `${cardOpen(badge)}
+            <div class="space-y-2 divide-y divide-stone-100">
+              ${exactItems.map(it => britItemHtml(it, conv, theme)).join('')}
+            </div>
+            ${headHtml}
+            ${countsHtml}
+          </div>
+          ${firstLoc ? `<div class="flex items-center gap-1.5">
+            <a href="${escapeHtml(firstLoc)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
+          </div>` : ''}
+        </article>`;
+      }
+
+      if (searched && counts && counts.exact === 0 && counts.head === 0 && counts.tail === 0 && counts.middle_distinct === 0) {
+        counters.headwordHits++;
+        const badge = '<span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-600 text-[10px] font-semibold shrink-0">立項なし（推定）</span>';
+        return `${cardOpen(badge)}
+            ${indexLandingHtml}
+          </div>
+        </article>`;
+      }
+
+      if (!res) return '';
+      const badge = '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold shrink-0">コマ索引</span>';
+      return `${cardOpen(badge)}
+          ${indexLandingHtml}
+          ${apiErrorNotice}
+        </div>
+      </article>`;
+    }
+
     function renderNdlCard(meta, raw, counters) {
+      if (meta.id === 'britannica') return renderBritannicaCard(meta, raw, counters);
       const data = state.loadedData[meta.id];
       const vols = getDictVolumes(meta);
       if (!data && vols.length === 0) return '';
@@ -4071,7 +4293,7 @@ function searchDictionary(dictData, rawQuery) {
       document.getElementById('dictTotalBadge').textContent = `全${allDicts.length}冊`;
       const catFilter = state.directoryCategory || 'all';
       const sortMode = state.directorySort || 'category';
-      const CAT_COLORS = { '国語・ことば': '#6366f1', '古語': '#9C6F49', '漢和・漢字': '#10b981', '英語・外国語': '#f43f5e' };
+      const CAT_COLORS = { '国語・ことば': '#6366f1', '古語': '#9C6F49', '漢和・漢字': '#10b981', '英語・外国語': '#f43f5e', '百科事典': '#26264d' };
       const catColor = c => CAT_COLORS[c] || '#78716c';
       const catRank = c => { const i = CATEGORY_ORDER.indexOf(c); return i < 0 ? CATEGORY_ORDER.length : i; };
 
