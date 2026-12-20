@@ -192,6 +192,11 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     .kogo-banner-btn:hover { background-color: #7D5434; }
     .kogo-banner-sub { color: #EEDAC5; }
     .kogo-search-ring { border-color: #B88B63 !important; --tw-ring-color: rgba(184, 139, 99, 0.25) !important; }
+    .encyc-banner { background-color: #1E40AF; border: 2px solid rgba(147, 197, 253, 0.55); }
+    .encyc-banner-btn { background-color: rgba(30, 58, 138, 0.92); border-color: rgba(147, 197, 253, 0.42); }
+    .encyc-banner-btn:hover { background-color: #1D4ED8; }
+    .encyc-banner-sub { color: #BFDBFE; }
+    .encyc-search-ring { border-color: #3B82F6 !important; --tw-ring-color: rgba(59, 130, 246, 0.25) !important; }
 
     html.dark .kogo-card { border-color: #5C402B !important; border-left-color: #C4956A !important; }
     html.dark .kogo-primary-btn { background-color: #8C5E3A !important; color: #FFFFFF !important; }
@@ -205,6 +210,8 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     html.dark .kogo-row { border-color: #5C402B !important; border-left-color: #C4956A !important; background-color: rgba(184, 139, 99, 0.1) !important; }
     html.dark .kogo-banner { background-color: #362417 !important; border-color: rgba(196, 149, 106, 0.5) !important; }
     html.dark .kogo-search-ring { border-color: #B88B63 !important; --tw-ring-color: rgba(196, 149, 106, 0.3) !important; }
+    html.dark .encyc-banner { background-color: #1E3A8A !important; border-color: rgba(147, 197, 253, 0.5) !important; }
+    html.dark .encyc-search-ring { border-color: #3B82F6 !important; --tw-ring-color: rgba(59, 130, 246, 0.3) !important; }
 
 
 
@@ -2087,7 +2094,7 @@ function searchDictionary(dictData, rawQuery) {
           code: 'encyc',
           label: '百科事典',
           shortLabel: '百科',
-          badgeClass: 'bg-[#e3e4f2] text-[#26264d] border border-[#c7c9e8]'
+          badgeClass: 'bg-[#dbeafe] text-[#1e40af] border border-[#bfdbfe]'
         };
       }
       if (isKanwaDict(meta)) {
@@ -2818,7 +2825,7 @@ function searchDictionary(dictData, rawQuery) {
       const kanwaGroup = kanwaItems.length ? { key: 'kanwa', label: '漢和辞典', badgeClass: 'bg-emerald-100 text-emerald-800', lineClass: 'bg-emerald-200/80', items: kanwaItems } : null;
       const latinGroup = latinItems.length ? { key: 'latin', label: '外国語辞典', badgeClass: 'bg-rose-100 text-rose-800', lineClass: 'bg-rose-200/80', items: latinItems } : null;
       const kogoGroup = kogoItems.length ? { key: 'kogo', label: '古語辞典', badgeClass: 'kogo-badge', lineClass: 'kogo-line', items: kogoItems } : null;
-      const encycGroup = encycItems.length ? { key: 'encyc', label: '百科事典', badgeClass: 'bg-[#e3e4f2] text-[#26264d]', lineClass: 'bg-[#c7c9e8]/80', items: encycItems } : null;
+      const encycGroup = encycItems.length ? { key: 'encyc', label: '百科事典', badgeClass: 'bg-[#dbeafe] text-[#1e40af]', lineClass: 'bg-[#bfdbfe]/80', items: encycItems } : null;
 
       const groups = [];
       if (foreignFirst) {
@@ -2993,10 +3000,13 @@ function searchDictionary(dictData, rawQuery) {
 
       const isKanwa = isKanwaDict(meta);
       const isKogo = isKogoDict(meta);
+      const isEncyc = meta.category === '百科事典';
       const isJa = !isKanwa && !isKogo && meta.script === 'kana' && !isForeignLangDict(meta);
       const isLat = !isKanwa && !isKogo && (meta.script === 'latin' || isForeignLangDict(meta));
       banner.className = 'text-white rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 shadow-md transition-colors select-none ' + (
-        isKanwa
+        isEncyc
+          ? 'encyc-banner'
+          : isKanwa
           ? 'bg-emerald-950 border-2 border-emerald-400/60'
           : isKogo
             ? 'kogo-banner'
@@ -3008,8 +3018,9 @@ function searchDictionary(dictData, rawQuery) {
       );
 
       if (searchSec) {
-        searchSec.classList.remove('border-stone-200', 'border-indigo-400', 'ring-2', 'ring-indigo-100', 'border-emerald-400', 'ring-emerald-100', 'border-rose-400', 'ring-rose-100', 'border-slate-400', 'ring-slate-100', 'kogo-search-ring');
-        if (isKanwa) searchSec.classList.add('border-emerald-400', 'ring-2', 'ring-emerald-100');
+        searchSec.classList.remove('border-stone-200', 'border-indigo-400', 'ring-2', 'ring-indigo-100', 'border-emerald-400', 'ring-emerald-100', 'border-rose-400', 'ring-rose-100', 'border-slate-400', 'ring-slate-100', 'kogo-search-ring', 'encyc-search-ring');
+        if (isEncyc) searchSec.classList.add('encyc-search-ring', 'ring-2');
+        else if (isKanwa) searchSec.classList.add('border-emerald-400', 'ring-2', 'ring-emerald-100');
         else if (isKogo) searchSec.classList.add('kogo-search-ring', 'ring-2');
         else if (isJa) searchSec.classList.add('border-indigo-400', 'ring-2', 'ring-indigo-100');
         else if (isLat) searchSec.classList.add('border-rose-400', 'ring-2', 'ring-rose-100');
@@ -3039,8 +3050,10 @@ function searchDictionary(dictData, rawQuery) {
         otherOpts.length ? `<optgroup label="その他">${otherOpts.map(renderOpt).join('')}</optgroup>` : ''
       ].join('');
 
-      const subTextClass = isKanwa ? 'text-emerald-200/90' : isKogo ? 'kogo-banner-sub' : isJa ? 'text-indigo-200/90' : isLat ? 'text-rose-200/90' : 'text-slate-300';
-      const ctrlBtnClass = isKanwa
+      const subTextClass = isEncyc ? 'encyc-banner-sub' : isKanwa ? 'text-emerald-200/90' : isKogo ? 'kogo-banner-sub' : isJa ? 'text-indigo-200/90' : isLat ? 'text-rose-200/90' : 'text-slate-300';
+      const ctrlBtnClass = isEncyc
+        ? 'encyc-banner-btn'
+        : isKanwa
         ? 'bg-emerald-900/90 hover:bg-emerald-800 border-emerald-400/40'
         : isKogo
           ? 'kogo-banner-btn'
@@ -3206,7 +3219,7 @@ function searchDictionary(dictData, rawQuery) {
       const cur = state.query.trim();
       box.classList.remove('hidden');
       box.classList.add('flex');
-      const DOT_COLORS = { ja: '#2563eb', kogo: '#9C6F49', kanji: '#10b981', en: '#f43f5e', fr: '#f43f5e', encyc: '#26264d' };
+      const DOT_COLORS = { ja: '#2563eb', kogo: '#9C6F49', kanji: '#10b981', en: '#f43f5e', fr: '#f43f5e', encyc: '#1e40af' };
       const oneSet = state.sampleWords.map(item => {
         const w = typeof item === 'string' ? item : item.word;
         const code = typeof item === 'string' ? '' : item.code;
@@ -3347,7 +3360,7 @@ function searchDictionary(dictData, rawQuery) {
         showAllBtn.classList.toggle('hidden', hiddenCount === 0);
       }
 
-      const CAT_COLORS = { '国語・ことば': '#6366f1', '古語': '#9C6F49', '漢和・漢字': '#10b981', '英語・外国語': '#f43f5e', '百科事典': '#26264d' };
+      const CAT_COLORS = { '国語・ことば': '#6366f1', '古語': '#9C6F49', '漢和・漢字': '#10b981', '英語・外国語': '#f43f5e', '百科事典': '#1e40af' };
       const catColorOf = (meta) => meta.isExternal ? '#0ea5e9' : (CAT_COLORS[meta.category] || '#78716c');
       const catLabelOf = (meta) => meta.isExternal ? '外部' : (meta.category || 'その他');
       let orderHtml = '';
@@ -3481,8 +3494,8 @@ function searchDictionary(dictData, rawQuery) {
       }
       if (meta && meta.category === '百科事典') {
         return {
-          cardBorder: 'border-[#c7c9e8]/90 border-l-4 border-l-[#26264d]',
-          primaryBtn: 'bg-[#26264d] hover:bg-[#34345e] text-white',
+          cardBorder: 'border-[#bfdbfe]/90 border-l-4 border-l-[#1e40af]',
+          primaryBtn: 'bg-[#1e40af] hover:bg-[#1d4ed8] text-white',
           fulltextBtn: 'bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200',
           subBtn: 'bg-indigo-50/70 hover:bg-indigo-100 text-indigo-900'
         };
@@ -4324,7 +4337,7 @@ function searchDictionary(dictData, rawQuery) {
       document.getElementById('dictTotalBadge').textContent = `全${allDicts.length}冊`;
       const catFilter = state.directoryCategory || 'all';
       const sortMode = state.directorySort || 'category';
-      const CAT_COLORS = { '国語・ことば': '#6366f1', '古語': '#9C6F49', '漢和・漢字': '#10b981', '英語・外国語': '#f43f5e', '百科事典': '#26264d' };
+      const CAT_COLORS = { '国語・ことば': '#6366f1', '古語': '#9C6F49', '漢和・漢字': '#10b981', '英語・外国語': '#f43f5e', '百科事典': '#1e40af' };
       const catColor = c => CAT_COLORS[c] || '#78716c';
       const catRank = c => { const i = CATEGORY_ORDER.indexOf(c); return i < 0 ? CATEGORY_ORDER.length : i; };
 
