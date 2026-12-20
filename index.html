@@ -3544,10 +3544,13 @@ function searchDictionary(dictData, rawQuery) {
       return '';
     }
 
-    function britItemHtml(it, conv, theme) {
+    function britItemHtml(it, conv, theme, promoteSub) {
       const locs = Array.isArray(it.locations) ? it.locations : [];
       const mains = locs.filter(l => l.kind !== 'sub');
       const subs = locs.filter(l => l.kind === 'sub');
+      if (promoteSub) {
+        subs.sort((a, b) => (b.sub === promoteSub ? 1 : 0) - (a.sub === promoteSub ? 1 : 0));
+      }
       const seriesOrder = { hon: 0, sho: 1, bib: 2 };
       mains.sort((a, b) => ((seriesOrder[a.series] ?? 3) - (seriesOrder[b.series] ?? 3)) || (Number(a.vol) || 0) - (Number(b.vol) || 0));
       const chipFor = (l, label, extraCls) => {
@@ -3634,13 +3637,17 @@ function searchDictionary(dictData, rawQuery) {
           </div>`
         : '';
 
-      if (searched && (exactItems.length || headItems.length)) {
+      const tailItems = (brit && brit.tail_items) || [];
+      const middleItems = (brit && brit.middle_items) || [];
+      if (searched && (exactItems.length || headItems.length || tailItems.length || middleItems.length)) {
         counters.headwordHits++;
         const badge = exactItems.length
           ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>'
           : '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">部分一致あり</span>';
+        const ownExact = exactItems.filter(it => !it.stub);
+        const stubExact = exactItems.filter(it => it.stub);
         const firstLoc = (() => {
-          for (const it of [...exactItems, ...headItems]) {
+          for (const it of [...ownExact, ...stubExact, ...headItems]) {
             const locs = (it.locations || []).filter(l => l.kind !== 'sub');
             const subs = (it.locations || []).filter(l => l.kind === 'sub');
             const pick = locs.find(l => l.series === 'hon') || locs[0] || subs[0];
@@ -3674,12 +3681,36 @@ function searchDictionary(dictData, rawQuery) {
         const countsHtml = countParts.length
           ? `<p class="text-[11px] text-stone-500">${countParts.join('・')}</p>`
           : '';
+        const containsGroup = (label, list) => {
+          if (!list || !list.length) return '';
+          return `<div class="contains-area space-y-1">
+              <div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
+                <span>${label}：</span>
+                ${list.map((it, i) => {
+                  const locs = it.locations || [];
+                  const pick = locs.find(l => l.series === 'hon' && l.kind !== 'sub') || locs.find(l => l.kind !== 'sub') || locs[0];
+                  const url = pick ? britLocUrl(pick, conv) : '';
+                  const extra = i >= 10 ? ' contains-extra hidden' : '';
+                  return url
+                    ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link${extra} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(it.headword || '')}</a>`
+                    : `<span class="${extra.trim()} px-1.5 py-0.5 rounded bg-stone-100 text-stone-500 font-medium">${escapeHtml(it.headword || '')}</span>`;
+                }).join('')}
+              </div>
+              ${list.length > 10 ? `<button type="button" class="contains-expand-btn mt-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white/80 text-slate-700 hover:bg-stone-100 transition">すべて表示</button>` : ''}
+            </div>`;
+        };
+        const containsHtml = containsGroup(`「${escapeHtml(raw)}」で終わる見出し`, tailItems)
+          + containsGroup(`「${escapeHtml(raw)}」を途中に含む見出し`, middleItems);
         return `${cardOpen(badge)}
-            <div class="space-y-2 divide-y divide-stone-100">
-              ${exactItems.map(it => britItemHtml(it, conv, theme)).join('')}
-            </div>
+            ${ownExact.length ? `<div class="space-y-2 divide-y divide-stone-100">
+              ${ownExact.map(it => britItemHtml(it, conv, theme)).join('')}
+            </div>` : ''}
             ${headHtml}
+            ${containsHtml}
             ${countsHtml}
+            ${stubExact.length ? `<div class="space-y-2 divide-y divide-stone-100">
+              ${stubExact.map(it => britItemHtml(it, conv, theme, it.matched_sub || null)).join('')}
+            </div>` : ''}
           </div>
           ${firstLoc ? `<div class="flex items-center gap-1.5">
             <a href="${escapeHtml(firstLoc)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
