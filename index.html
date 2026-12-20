@@ -3615,6 +3615,17 @@ function searchDictionary(dictData, rawQuery) {
       return '';
     }
 
+    function refDisplay(t) {
+      return String(t || '').replace(/^\s*→\s*/, '');
+    }
+    function refQuery(t) {
+      return String(t || '')
+        .replace(/^\s*→\s*/, '')
+        .replace(/[『』]/g, '')
+        .replace(/〔[^〕]*〕/g, '')
+        .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, '')
+        .trim();
+    }
     function britItemHtml(it, conv, theme, promoteSub) {
       const locs = Array.isArray(it.locations) ? it.locations : [];
       const mains = locs.filter(l => l.kind !== 'sub');
@@ -3648,7 +3659,7 @@ function searchDictionary(dictData, rawQuery) {
       const relHtml = (it.related && it.related.length)
         ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
             <span>参照：</span>
-            ${it.related.map(r => `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(r.target || '')}">${escapeHtml(r.target || '')}</button>`).join('')}
+            ${it.related.map(r => `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(r.target))}">${escapeHtml(refDisplay(r.target))}</button>`).join('')}
           </div>`
         : '';
       const readingHtml = (it.reading && it.reading !== it.headword)
@@ -3689,7 +3700,7 @@ function searchDictionary(dictData, rawQuery) {
       const relHtml = (it.related && it.related.length)
         ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
             <span>参照：</span>
-            ${it.related.map(t => `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(t || '')}">${escapeHtml(t || '')}</button>`).join('')}
+            ${it.related.map(t => `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(t))}">${escapeHtml(refDisplay(t))}</button>`).join('')}
           </div>`
         : '';
       const readingHtml = (it.reading && it.reading !== it.headword)
@@ -3729,7 +3740,7 @@ function saitoItemHtml(it, theme) {
       const relHtml = (it.related && it.related.length)
         ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
             <span>参照：</span>
-            ${it.related.map(t => `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(t || '')}">${escapeHtml(t || '')}</button>`).join('')}
+            ${it.related.map(t => `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(t))}">${escapeHtml(refDisplay(t))}</button>`).join('')}
           </div>`
         : '';
       const readingHtml = (it.reading && it.reading !== it.headword)
