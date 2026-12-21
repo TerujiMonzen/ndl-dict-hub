@@ -3722,12 +3722,25 @@ ${it.related.map(t => {
             }).join('')}
           </div>`
         : '';
+      const backHtml = (it.backrefs && it.backrefs.length)
+        ? `<div class="contains-area flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
+            <span>参照：</span>
+${it.backrefs.map((t, i) => {
+              const txt = (t && typeof t === 'object') ? t.t : t;
+              const url = (t && typeof t === 'object') ? t.u : null;
+              const extra = i >= 5 ? ' contains-extra hidden' : '';
+              return `<a href="${escapeHtml(url || '')}" target="_blank" rel="noopener noreferrer" class="open-ndl-link${extra} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(refDisplay(txt))}</a>`;
+            }).join('')}
+            ${it.backrefs.length > 5 ? `<button type="button" class="contains-expand-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">他${it.backrefs.length - 5}件</button>` : ''}
+          </div>`
+        : '';
       return `<div class="space-y-1">
         <div class="flex items-baseline gap-x-2 gap-y-1 flex-wrap">
           ${headHtml}
           ${locsHtml}
         </div>
         ${relHtml}
+        ${backHtml}
       </div>`;
     }
 
@@ -3772,12 +3785,25 @@ ${it.related.map(t => {
             }).join('')}
           </div>`
         : '';
+      const backHtml = (it.backrefs && it.backrefs.length)
+        ? `<div class="contains-area flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
+            <span>参照：</span>
+${it.backrefs.map((t, i) => {
+              const txt = (t && typeof t === 'object') ? t.t : t;
+              const url = (t && typeof t === 'object') ? t.u : null;
+              const extra = i >= 5 ? ' contains-extra hidden' : '';
+              return `<a href="${escapeHtml(url || '')}" target="_blank" rel="noopener noreferrer" class="open-ndl-link${extra} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(refDisplay(txt))}</a>`;
+            }).join('')}
+            ${it.backrefs.length > 5 ? `<button type="button" class="contains-expand-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">他${it.backrefs.length - 5}件</button>` : ''}
+          </div>`
+        : '';
       return `<div class="space-y-1">
         <div class="flex items-baseline gap-x-2 gap-y-1 flex-wrap">
           ${headHtml}
           ${locsHtml}
         </div>
         ${relHtml}
+        ${backHtml}
       </div>`;
     }
 
