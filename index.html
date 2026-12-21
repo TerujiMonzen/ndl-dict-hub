@@ -3641,9 +3641,6 @@ function searchDictionary(dictData, rawQuery) {
           ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link${extraCls || ''} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(label)}</a>`
           : `<span class="${(extraCls || '').trim()} px-1.5 py-0.5 rounded bg-stone-100 text-stone-500 font-medium">${escapeHtml(label)}</span>`;
       };
-      const mainHtml = mains.length
-        ? `<div class="flex flex-wrap items-center gap-1">${mains.map(l => chipFor(l, britLocLabel(l) + (l.note ? `（${l.note}）` : ''))).join('')}</div>`
-        : '';
       const subHtml = subs.length
         ? `<div class="contains-area space-y-1">
             <div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
@@ -3665,12 +3662,20 @@ function searchDictionary(dictData, rawQuery) {
       const readingHtml = (it.reading && it.reading !== it.headword)
         ? `<span class="text-[11px] font-medium text-stone-400">${escapeHtml(it.reading)}</span>`
         : '';
+      const firstLoc = mains[0] || subs[0];
+      const firstUrl = firstLoc ? britLocUrl(firstLoc, conv) : '';
+      const headInner = `<span class="text-[13px] font-bold text-slate-900">${escapeHtml(it.headword || '')}</span>${readingHtml}`;
+      const headHtml = firstUrl
+        ? `<a href="${escapeHtml(firstUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-baseline gap-1.5 hover:underline decoration-2 underline-offset-2">${headInner}</a>`
+        : `<span class="inline-flex items-baseline gap-1.5">${headInner}</span>`;
+      const locsHtml = mains.length
+        ? `<span class="ml-auto flex flex-wrap items-center justify-end gap-1">${mains.map(l => chipFor(l, britLocLabel(l) + (l.note ? `（${l.note}）` : ''))).join('')}</span>`
+        : '';
       return `<div class="space-y-1">
-        <div class="flex items-baseline gap-1.5 flex-wrap">
-          <span class="text-[13px] font-bold text-slate-900">${escapeHtml(it.headword || '')}</span>
-          ${readingHtml}
+        <div class="flex items-baseline gap-x-2 gap-y-1 flex-wrap">
+          ${headHtml}
+          ${locsHtml}
         </div>
-        ${mainHtml}
         ${subHtml}
         ${relHtml}
       </div>`;
@@ -3694,8 +3699,16 @@ function searchDictionary(dictData, rawQuery) {
           ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(concLocLabel(l))}</a>`
           : `<span class="px-1.5 py-0.5 rounded bg-stone-100 text-stone-500 font-medium">${escapeHtml(concLocLabel(l))}</span>`;
       };
-      const mainHtml = locs.length
-        ? `<div class="flex flex-wrap items-center gap-1">${locs.map(chipFor).join('')}</div>`
+      const firstUrl = locs.length ? concLocUrl(locs[0]) : '';
+      const readingHtml = (it.reading && it.reading !== it.headword)
+        ? `<span class="text-[11px] font-medium text-stone-400">${escapeHtml(it.reading)}</span>`
+        : '';
+      const headInner = `<span class="text-[13px] font-bold text-slate-900">${escapeHtml(it.headword || '')}</span>${readingHtml}`;
+      const headHtml = firstUrl
+        ? `<a href="${escapeHtml(firstUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-baseline gap-1.5 hover:underline decoration-2 underline-offset-2">${headInner}</a>`
+        : `<span class="inline-flex items-baseline gap-1.5">${headInner}</span>`;
+      const locsHtml = locs.length
+        ? `<span class="ml-auto flex flex-wrap items-center justify-end gap-1">${locs.map(chipFor).join('')}</span>`
         : '';
       const relHtml = (it.related && it.related.length)
         ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
@@ -3703,15 +3716,11 @@ function searchDictionary(dictData, rawQuery) {
             ${it.related.map(t => `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(t))}">${escapeHtml(refDisplay(t))}</button>`).join('')}
           </div>`
         : '';
-      const readingHtml = (it.reading && it.reading !== it.headword)
-        ? `<span class="text-[11px] font-medium text-stone-400">${escapeHtml(it.reading)}</span>`
-        : '';
       return `<div class="space-y-1">
-        <div class="flex items-baseline gap-1.5 flex-wrap">
-          <span class="text-[13px] font-bold text-slate-900">${escapeHtml(it.headword || '')}</span>
-          ${readingHtml}
+        <div class="flex items-baseline gap-x-2 gap-y-1 flex-wrap">
+          ${headHtml}
+          ${locsHtml}
         </div>
-        ${mainHtml}
         ${relHtml}
       </div>`;
     }
@@ -3734,8 +3743,16 @@ function saitoItemHtml(it, theme) {
           ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(saitoLocLabel(l))}</a>`
           : `<span class="px-1.5 py-0.5 rounded bg-stone-100 text-stone-500 font-medium">${escapeHtml(saitoLocLabel(l))}</span>`;
       };
-      const mainHtml = locs.length
-        ? `<div class="flex flex-wrap items-center gap-1">${locs.map(chipFor).join('')}</div>`
+      const firstUrl = locs.length ? saitoLocUrl(locs[0]) : '';
+      const readingHtml = (it.reading && it.reading !== it.headword)
+        ? `<span class="text-[11px] font-medium text-stone-400">${escapeHtml(it.reading)}</span>`
+        : '';
+      const headInner = `<span class="text-[13px] font-bold text-slate-900">${escapeHtml(it.headword || '')}</span>${readingHtml}`;
+      const headHtml = firstUrl
+        ? `<a href="${escapeHtml(firstUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-baseline gap-1.5 hover:underline decoration-2 underline-offset-2">${headInner}</a>`
+        : `<span class="inline-flex items-baseline gap-1.5">${headInner}</span>`;
+      const locsHtml = locs.length
+        ? `<span class="ml-auto flex flex-wrap items-center justify-end gap-1">${locs.map(chipFor).join('')}</span>`
         : '';
       const relHtml = (it.related && it.related.length)
         ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
@@ -3743,15 +3760,11 @@ function saitoItemHtml(it, theme) {
             ${it.related.map(t => `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(t))}">${escapeHtml(refDisplay(t))}</button>`).join('')}
           </div>`
         : '';
-      const readingHtml = (it.reading && it.reading !== it.headword)
-        ? `<span class="text-[11px] font-medium text-stone-400">${escapeHtml(it.reading)}</span>`
-        : '';
       return `<div class="space-y-1">
-        <div class="flex items-baseline gap-1.5 flex-wrap">
-          <span class="text-[13px] font-bold text-slate-900">${escapeHtml(it.headword || '')}</span>
-          ${readingHtml}
+        <div class="flex items-baseline gap-x-2 gap-y-1 flex-wrap">
+          ${headHtml}
+          ${locsHtml}
         </div>
-        ${mainHtml}
         ${relHtml}
       </div>`;
     }
