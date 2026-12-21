@@ -3638,8 +3638,8 @@ function searchDictionary(dictData, rawQuery) {
       const chipFor = (l, label, extraCls) => {
         const url = britLocUrl(l, conv);
         return url
-          ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link${extraCls || ''} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(label)}</a>`
-          : `<span class="${(extraCls || '').trim()} px-1.5 py-0.5 rounded bg-stone-100 text-stone-500 font-medium">${escapeHtml(label)}</span>`;
+          ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link${extraCls || ''} px-1.5 py-px text-[11px] leading-tight rounded ${theme.subBtn} font-medium">${escapeHtml(label)}</a>`
+          : `<span class="${(extraCls || '').trim()} px-1.5 py-px text-[11px] leading-tight rounded bg-stone-100 text-stone-500 font-medium">${escapeHtml(label)}</span>`;
       };
       const subHtml = subs.length
         ? `<div class="contains-area space-y-1">
@@ -3696,8 +3696,8 @@ function searchDictionary(dictData, rawQuery) {
       const chipFor = (l) => {
         const url = concLocUrl(l);
         return url
-          ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(concLocLabel(l))}</a>`
-          : `<span class="px-1.5 py-0.5 rounded bg-stone-100 text-stone-500 font-medium">${escapeHtml(concLocLabel(l))}</span>`;
+          ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-px text-[11px] leading-tight rounded ${theme.subBtn} font-medium">${escapeHtml(concLocLabel(l))}</a>`
+          : `<span class="px-1.5 py-px text-[11px] leading-tight rounded bg-stone-100 text-stone-500 font-medium">${escapeHtml(concLocLabel(l))}</span>`;
       };
       const firstUrl = locs.length ? concLocUrl(locs[0]) : '';
       const readingHtml = (it.reading && it.reading !== it.headword)
@@ -3740,8 +3740,8 @@ function saitoItemHtml(it, theme) {
       const chipFor = (l) => {
         const url = saitoLocUrl(l);
         return url
-          ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(saitoLocLabel(l))}</a>`
-          : `<span class="px-1.5 py-0.5 rounded bg-stone-100 text-stone-500 font-medium">${escapeHtml(saitoLocLabel(l))}</span>`;
+          ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-px text-[11px] leading-tight rounded ${theme.subBtn} font-medium">${escapeHtml(saitoLocLabel(l))}</a>`
+          : `<span class="px-1.5 py-px text-[11px] leading-tight rounded bg-stone-100 text-stone-500 font-medium">${escapeHtml(saitoLocLabel(l))}</span>`;
       };
       const firstUrl = locs.length ? saitoLocUrl(locs[0]) : '';
       const readingHtml = (it.reading && it.reading !== it.headword)
