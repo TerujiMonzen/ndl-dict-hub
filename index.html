@@ -3816,10 +3816,11 @@ ${it.backrefs.map((t, i) => {
       const items = isApiQueried ? (state.apiMatchesByDict[meta.id] || []) : [];
       const conc = isApiQueried ? state.apiConcorde : null;
       const isMulti = raw.split(/[\s　]+/).filter(Boolean).length > 1;
-      const searched = Boolean(conc) && !isMulti;
+      const searched = Boolean(conc);
       const counts = (conc && conc.counts) || null;
       const exactItems = items.filter(it => (it.match_kind || it.match) === 'exact');
-      const headItems = items.filter(it => (it.match_kind || it.match) !== 'exact');
+      const andItems = isMulti ? items.filter(it => (it.match_kind || it.match) === 'and') : [];
+      const headItems = items.filter(it => { const k = (it.match_kind || it.match); return k !== 'exact' && !(isMulti && k === 'and'); });
       const apiErrorNotice = (state.apiError && state.apiLastQuery === raw && meta.hasFullIndex)
         ? '<p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1.5 leading-relaxed">見出しとの一致を確認できませんでした（通信エラー等。表示の位置は目安です）。</p>'
         : '';
@@ -3854,10 +3855,10 @@ ${it.backrefs.map((t, i) => {
 
       const tailItems = (conc && conc.tail_items) || [];
       const middleItems = (conc && conc.middle_items) || [];
-      if (searched && (exactItems.length || headItems.length || tailItems.length || middleItems.length)) {
+      if (searched && (exactItems.length || andItems.length || headItems.length || tailItems.length || middleItems.length)) {
         counters.headwordHits++;
-        if (counts) counters.entryHits += (counts.exact || 0) + (counts.head || 0) + (counts.tail || 0) + (counts.middle_distinct || 0);
-        const badge = exactItems.length
+        if (counts) counters.entryHits += (counts.exact || 0) + (counts.head || 0) + (counts.tail || 0) + (counts.middle_distinct || 0) + (isMulti ? (counts.and || 0) : 0);
+        const badge = (exactItems.length || andItems.length)
           ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>'
           : '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">部分一致あり</span>';
         const firstLoc = (() => {
@@ -3912,8 +3913,8 @@ ${it.backrefs.map((t, i) => {
         const containsHtml = containsGroup(`「${escapeHtml(raw)}」で終わる見出し`, tailItems)
           + containsGroup(`「${escapeHtml(raw)}」を途中に含む見出し`, middleItems);
         return `${cardOpen(badge)}
-            ${exactItems.length ? `<div class="space-y-2 divide-y divide-stone-100">
-              ${exactItems.map(it => concItemHtml(it, theme)).join('')}
+            ${(exactItems.length || andItems.length) ? `<div class="space-y-2 divide-y divide-stone-100">
+              ${[...exactItems, ...andItems].map(it => concItemHtml(it, theme)).join('')}
             </div>` : ''}
             ${headHtml}
             ${containsHtml}
@@ -3926,7 +3927,7 @@ ${it.backrefs.map((t, i) => {
         </article>`;
       }
 
-      if (searched && counts && counts.exact === 0 && counts.head === 0 && counts.tail === 0 && counts.middle_distinct === 0) {
+      if (searched && counts && counts.exact === 0 && counts.head === 0 && counts.tail === 0 && counts.middle_distinct === 0 && (counts.and || 0) === 0) {
         counters.headwordHits++;
         const badge = '<span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-600 text-[10px] font-semibold shrink-0">立項なし（推定）</span>';
         return `${cardOpen(badge)}
@@ -3953,10 +3954,11 @@ function renderSaitoCard(meta, raw, counters) {
       const items = isApiQueried ? (state.apiMatchesByDict[meta.id] || []) : [];
       const conc = isApiQueried ? state.apiSaito : null;
       const isMulti = raw.split(/[\s　]+/).filter(Boolean).length > 1;
-      const searched = Boolean(conc) && !isMulti;
+      const searched = Boolean(conc);
       const counts = (conc && conc.counts) || null;
       const exactItems = items.filter(it => (it.match_kind || it.match) === 'exact');
-      const headItems = items.filter(it => (it.match_kind || it.match) !== 'exact');
+      const andItems = isMulti ? items.filter(it => (it.match_kind || it.match) === 'and') : [];
+      const headItems = items.filter(it => { const k = (it.match_kind || it.match); return k !== 'exact' && !(isMulti && k === 'and'); });
       const apiErrorNotice = (state.apiError && state.apiLastQuery === raw && meta.hasFullIndex)
         ? '<p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1.5 leading-relaxed">見出しとの一致を確認できませんでした（通信エラー等。表示の位置は目安です）。</p>'
         : '';
@@ -3991,10 +3993,10 @@ function renderSaitoCard(meta, raw, counters) {
 
       const tailItems = (conc && conc.tail_items) || [];
       const middleItems = (conc && conc.middle_items) || [];
-      if (searched && (exactItems.length || headItems.length || tailItems.length || middleItems.length)) {
+      if (searched && (exactItems.length || andItems.length || headItems.length || tailItems.length || middleItems.length)) {
         counters.headwordHits++;
-        if (counts) counters.entryHits += (counts.exact || 0) + (counts.head || 0) + (counts.tail || 0) + (counts.middle_distinct || 0);
-        const badge = exactItems.length
+        if (counts) counters.entryHits += (counts.exact || 0) + (counts.head || 0) + (counts.tail || 0) + (counts.middle_distinct || 0) + (isMulti ? (counts.and || 0) : 0);
+        const badge = (exactItems.length || andItems.length)
           ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>'
           : '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">部分一致あり</span>';
         const firstLoc = (() => {
@@ -4049,8 +4051,8 @@ function renderSaitoCard(meta, raw, counters) {
         const containsHtml = containsGroup(`「${escapeHtml(raw)}」で終わる見出し`, tailItems)
           + containsGroup(`「${escapeHtml(raw)}」を途中に含む見出し`, middleItems);
         return `${cardOpen(badge)}
-            ${exactItems.length ? `<div class="space-y-2 divide-y divide-stone-100">
-              ${exactItems.map(it => saitoItemHtml(it, theme)).join('')}
+            ${(exactItems.length || andItems.length) ? `<div class="space-y-2 divide-y divide-stone-100">
+              ${[...exactItems, ...andItems].map(it => saitoItemHtml(it, theme)).join('')}
             </div>` : ''}
             ${headHtml}
             ${containsHtml}
@@ -4063,7 +4065,7 @@ function renderSaitoCard(meta, raw, counters) {
         </article>`;
       }
 
-      if (searched && counts && counts.exact === 0 && counts.head === 0 && counts.tail === 0 && counts.middle_distinct === 0) {
+      if (searched && counts && counts.exact === 0 && counts.head === 0 && counts.tail === 0 && counts.middle_distinct === 0 && (counts.and || 0) === 0) {
         counters.headwordHits++;
         const badge = '<span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-600 text-[10px] font-semibold shrink-0">立項なし（推定）</span>';
         return `${cardOpen(badge)}
@@ -4091,7 +4093,7 @@ function renderSaitoCard(meta, raw, counters) {
       const items = isApiQueried ? (state.apiMatchesByDict[meta.id] || []) : [];
       const brit = isApiQueried ? state.apiBritannica : null;
       const isMulti = raw.split(/[\s　]+/).filter(Boolean).length > 1;
-      const searched = Boolean(brit) && !isMulti;
+      const searched = Boolean(brit);
       const counts = (brit && brit.counts) || null;
       const exactItems = items.filter(it => (it.match_kind || it.match) === 'exact');
       const headItems = items.filter(it => (it.match_kind || it.match) !== 'exact');
