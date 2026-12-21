@@ -3713,7 +3713,13 @@ function searchDictionary(dictData, rawQuery) {
       const relHtml = (it.related && it.related.length)
         ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
             <span>参照：</span>
-            ${it.related.map(t => `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(t))}">${escapeHtml(refDisplay(t))}</button>`).join('')}
+${it.related.map(t => {
+              const txt = (t && typeof t === 'object') ? t.t : t;
+              const url = (t && typeof t === 'object') ? t.u : null;
+              return url
+                ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(refDisplay(txt))}</a>`
+                : `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(txt))}">${escapeHtml(refDisplay(txt))}</button>`;
+            }).join('')}
           </div>`
         : '';
       return `<div class="space-y-1">
@@ -3757,7 +3763,13 @@ function saitoItemHtml(it, theme) {
       const relHtml = (it.related && it.related.length)
         ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
             <span>参照：</span>
-            ${it.related.map(t => `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(t))}">${escapeHtml(refDisplay(t))}</button>`).join('')}
+${it.related.map(t => {
+              const txt = (t && typeof t === 'object') ? t.t : t;
+              const url = (t && typeof t === 'object') ? t.u : null;
+              return url
+                ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(refDisplay(txt))}</a>`
+                : `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(txt))}">${escapeHtml(refDisplay(txt))}</button>`;
+            }).join('')}
           </div>`
         : '';
       return `<div class="space-y-1">
