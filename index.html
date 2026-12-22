@@ -3926,15 +3926,18 @@ ${it.backrefs.map((t, i) => {
               <a href="${escapeHtml(firstLoc)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
               <a href="${escapeHtml(firstLoc)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
             </div>` : '';
+        const ftOnlyBtns = firstLoc ? `<div class="flex items-center gap-1.5">
+              <a href="${escapeHtml(firstLoc)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
+            </div>` : '';
         return `${cardOpen(badge)}
             ${allItemsC.length ? `<div class="contains-area"><div class="space-y-2 divide-y divide-stone-100">
               ${concItemHtml(allItemsC[0], theme)}
               ${openBtns}
               ${allItemsC.slice(1).map((it, i) => concItemHtml(it, theme, packedFoldCls(i + 1))).join('')}
-            </div>${packedFoldBtn(allItemsC.length)}</div>` : openBtns}
+            </div>${packedFoldBtn(allItemsC.length)}</div>` : ''}
             ${headHtml}
             ${containsHtml}
-            ${countsHtml}
+            ${countsHtml}${allItemsC.length ? '' : ftOnlyBtns}
           </div>
         </article>`;
       }
@@ -4067,15 +4070,18 @@ function renderSaitoCard(meta, raw, counters) {
               <a href="${escapeHtml(firstLoc)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
               <a href="${escapeHtml(firstLoc)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
             </div>` : '';
+        const ftOnlyBtns = firstLoc ? `<div class="flex items-center gap-1.5">
+              <a href="${escapeHtml(firstLoc)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
+            </div>` : '';
         return `${cardOpen(badge)}
             ${allItemsS.length ? `<div class="contains-area"><div class="space-y-2 divide-y divide-stone-100">
               ${saitoItemHtml(allItemsS[0], theme)}
               ${openBtns}
               ${allItemsS.slice(1).map((it, i) => saitoItemHtml(it, theme, packedFoldCls(i + 1))).join('')}
-            </div>${packedFoldBtn(allItemsS.length)}</div>` : openBtns}
+            </div>${packedFoldBtn(allItemsS.length)}</div>` : ''}
             ${headHtml}
             ${containsHtml}
-            ${countsHtml}
+            ${countsHtml}${allItemsS.length ? '' : ftOnlyBtns}
           </div>
         </article>`;
       }
@@ -4210,6 +4216,9 @@ function renderSaitoCard(meta, raw, counters) {
               <a href="${escapeHtml(firstLoc)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
               <a href="${escapeHtml(firstLoc)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
             </div>` : '';
+        const ftOnlyBtns = firstLoc ? `<div class="flex items-center gap-1.5">
+              <a href="${escapeHtml(firstLoc)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
+            </div>` : '';
         const stubLeadB = (!ownExact.length && stubExact.length)
           ? britItemHtml(stubExact[0], conv, theme, stubExact[0].matched_sub || null) + openBtns
           : '';
@@ -4220,10 +4229,10 @@ function renderSaitoCard(meta, raw, counters) {
               ${britItemHtml(ownExact[0], conv, theme)}
               ${openBtns}
               ${ownExact.slice(1).map((it, i) => britItemHtml(it, conv, theme, null, packedFoldCls(i + 1))).join('')}
-            </div>${packedFoldBtn(ownExact.length)}</div>` : (stubExact.length ? '' : openBtns)}
+            </div>${packedFoldBtn(ownExact.length)}</div>` : ''}
             ${headHtml}
             ${containsHtml}
-            ${countsHtml}
+            ${countsHtml}${ownExact.length || stubExact.length ? '' : ftOnlyBtns}
             ${stubExact.length ? `<div class="contains-area"><div class="space-y-2 divide-y divide-stone-100">
               ${stubLeadB}${stubRestB}
             </div>${packedFoldBtn(stubExact.length)}</div>` : ''}
