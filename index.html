@@ -4022,16 +4022,20 @@ ${it.related.map(t => {
             }).join('')}
           </div>`
         : '';
-      const backHtml = (it.backrefs && it.backrefs.length)
+      const relDispSet = new Set((it.related || []).map(t => refDisplay((t && typeof t === 'object') ? t.t : t)));
+      const backList = (it.backrefs || []).filter(t => !relDispSet.has(refDisplay((t && typeof t === 'object') ? t.t : t)));
+      const backHtml = backList.length
         ? `<div class="contains-area flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
-            <span>参照：</span>
-${it.backrefs.map((t, i) => {
+            <span>参照元：</span>
+${backList.map((t, i) => {
               const txt = (t && typeof t === 'object') ? t.t : t;
               const url = (t && typeof t === 'object') ? t.u : null;
               const extra = i >= 5 ? ' contains-extra hidden' : '';
-              return `<a href="${escapeHtml(url || '')}" target="_blank" rel="noopener noreferrer" class="open-ndl-link${extra} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(refDisplay(txt))}</a>`;
+              return url
+                ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link${extra} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(refDisplay(txt))}</a>`
+                : `<button type="button" class="single-term-btn${extra} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(txt))}">${escapeHtml(refDisplay(txt))}</button>`;
             }).join('')}
-            ${it.backrefs.length > 5 ? `<button type="button" class="contains-expand-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">他${it.backrefs.length - 5}件</button>` : ''}
+            ${backList.length > 5 ? `<button type="button" class="contains-expand-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">他${backList.length - 5}件</button>` : ''}
           </div>`
         : '';
       return `<div class="space-y-1${extraCls || ''}">
@@ -4086,16 +4090,20 @@ ${it.related.map(t => {
             }).join('')}
           </div>`
         : '';
-      const backHtml = (it.backrefs && it.backrefs.length)
+      const relDispSet = new Set((it.related || []).map(t => refDisplay((t && typeof t === 'object') ? t.t : t)));
+      const backList = (it.backrefs || []).filter(t => !relDispSet.has(refDisplay((t && typeof t === 'object') ? t.t : t)));
+      const backHtml = backList.length
         ? `<div class="contains-area flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
-            <span>参照：</span>
-${it.backrefs.map((t, i) => {
+            <span>参照元：</span>
+${backList.map((t, i) => {
               const txt = (t && typeof t === 'object') ? t.t : t;
               const url = (t && typeof t === 'object') ? t.u : null;
               const extra = i >= 5 ? ' contains-extra hidden' : '';
-              return `<a href="${escapeHtml(url || '')}" target="_blank" rel="noopener noreferrer" class="open-ndl-link${extra} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(refDisplay(txt))}</a>`;
+              return url
+                ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link${extra} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(refDisplay(txt))}</a>`
+                : `<button type="button" class="single-term-btn${extra} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(txt))}">${escapeHtml(refDisplay(txt))}</button>`;
             }).join('')}
-            ${it.backrefs.length > 5 ? `<button type="button" class="contains-expand-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">他${it.backrefs.length - 5}件</button>` : ''}
+            ${backList.length > 5 ? `<button type="button" class="contains-expand-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">他${backList.length - 5}件</button>` : ''}
           </div>`
         : '';
       return `<div class="space-y-1${extraCls || ''}">
