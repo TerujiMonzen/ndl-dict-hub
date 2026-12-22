@@ -2913,9 +2913,12 @@ function searchDictionary(dictData, rawQuery) {
     }
 
     function getSwitchableDictionaries() {
-      const allOrdered = getOrderedDictionaries().filter(d => !d.isExternal);
+      // 単独辞典モードの送り順は辞典一覧の並び（カテゴリ順→コマ数降順）に合わせる
+      const all = (state.catalog && state.catalog.dictionaries) || [];
+      const byId = new Map(all.map(d => [d.id, d]));
+      const allOrdered = defaultSortedDictIds(all).map(id => byId.get(id)).filter(Boolean);
       if (state.singleBookId && !allOrdered.some(d => d.id === state.singleBookId)) {
-        const cur = (state.catalog.dictionaries || []).find(d => d.id === state.singleBookId);
+        const cur = byId.get(state.singleBookId);
         if (cur) allOrdered.unshift(cur);
       }
       return allOrdered;
