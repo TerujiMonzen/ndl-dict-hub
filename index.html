@@ -5745,11 +5745,7 @@ function renderSaitoCard(meta, raw, counters) {
       const allSelected = allIds.length > 0 && allIds.every(id => state.editorDraftIds.has(id));
       const sab = document.getElementById('editorSelectAllBtn');
       if (sab) sab.textContent = allSelected ? 'すべて解除' : 'すべて選択';
-      const canSave = state.editorDraftName.trim().length > 0 && state.editorDraftIds.size > 0;
-      const t = document.getElementById('editorSaveTopBtn');
-      const b = document.getElementById('editorSaveBottomBtn');
-      if (t) t.disabled = !canSave;
-      if (b) b.disabled = !canSave;
+      // 保存ボタンは常に押せる。押せない理由は saveSetEditor 側で知らせる。
     }
 
     function renderSetEditor() {
@@ -5895,7 +5891,18 @@ function renderSaitoCard(meta, raw, counters) {
 
     function saveSetEditor() {
       const name = state.editorDraftName.trim();
-      if (!name || state.editorDraftIds.size === 0) return;
+      if (!name) {
+        showToast('セット名を入力してください');
+        const sb = document.getElementById('editorScrollBody');
+        if (sb) sb.scrollTop = 0;
+        const ni = document.getElementById('editorNameInput');
+        if (ni) ni.focus();
+        return;
+      }
+      if (state.editorDraftIds.size === 0) {
+        showToast('辞典を1冊以上選んでください');
+        return;
+      }
       const orderedDictIds = [];
       state.editorDraftCatOrder.forEach(cat => {
         (state.editorDraftDictOrder[cat] || []).forEach(id => {
