@@ -757,10 +757,16 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
           <div class="text-[11px] text-stone-500">選択中</div>
           <div id="editorCountSummaryBottom" class="text-sm font-bold text-slate-900 tabular-nums">0冊</div>
         </div>
-        <button id="editorSaveBottomBtn" type="button"
-          class="px-5 py-2.5 text-xs sm:text-sm font-semibold bg-slate-900 text-white rounded-xl disabled:opacity-40">
-          この内容で保存
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="editorCancelBtn" type="button"
+            class="px-4 py-2.5 text-xs sm:text-sm font-semibold bg-white border border-stone-300 text-slate-700 rounded-xl hover:bg-stone-100">
+            キャンセル
+          </button>
+          <button id="editorSaveBottomBtn" type="button"
+            class="px-5 py-2.5 text-xs sm:text-sm font-semibold bg-slate-900 text-white rounded-xl disabled:opacity-40">
+            この内容で保存
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -6117,6 +6123,9 @@ function renderSaitoCard(meta, raw, counters) {
       });
       document.getElementById('editorSaveTopBtn').addEventListener('click', saveSetEditor);
       document.getElementById('editorSaveBottomBtn').addEventListener('click', saveSetEditor);
+      document.getElementById('editorCancelBtn').addEventListener('click', () => {
+        document.getElementById('editorBackBtn').click();
+      });
       document.getElementById('editorSelectAllBtn').addEventListener('click', () => {
         const allIds = state.editorDraftOrder || [];
         const allSelected = allIds.length > 0 && allIds.every(id => state.editorDraftIds.has(id));
