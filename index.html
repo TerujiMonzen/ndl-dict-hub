@@ -616,6 +616,7 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
   </main>
 
   <div id="toastBox" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+  <button id="toTopBtn" type="button" class="hidden fixed bottom-5 right-5 z-40 px-3 py-1.5 text-[11px] font-semibold rounded-full border border-stone-300 bg-white/90 text-slate-600 shadow hover:bg-stone-100 transition">先頭へ</button>
 
   <script>
   
@@ -3629,11 +3630,16 @@ function searchDictionary(dictData, rawQuery) {
         .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, '')
         .trim();
     }
-    // 単独辞典モードでは主リストを100件で畳む（2026-12-18決定）。横断では畳まない。
-    const packedFoldCls = (i) => (state.singleBookId && i >= 100) ? ' contains-extra hidden' : '';
-    const packedFoldBtn = (n) => (state.singleBookId && n > 100)
-      ? `<button type="button" class="contains-expand-btn mt-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white/80 text-slate-700 hover:bg-stone-100 transition">すべて表示</button>`
-      : '';
+    // 単独辞典モードの主リストは50件ずつ開く（2026-12-22決定）。横断では畳まない。
+    const packedFoldCls = (i) => (state.singleBookId && i >= 50) ? ' packed-extra hidden' : '';
+    const packedFoldBtn = (n) => {
+      if (!state.singleBookId || n <= 50) return '';
+      const resetBtn = `<button type="button" class="packed-reset-btn hidden px-2.5 py-1 text-[11px] font-semibold text-slate-500 underline decoration-stone-300 underline-offset-2 hover:text-slate-700 transition">最初の50件だけを見る</button>`;
+      if (n - 50 <= 50) {
+        return `<div class="packed-fold-btns mt-1.5 flex items-center gap-2"><button type="button" class="packed-more-btn px-3 py-1.5 text-[12px] font-semibold rounded-lg border border-stone-300 bg-white text-slate-800 hover:bg-stone-100 transition">残りの${n - 50}件を見る</button>${resetBtn}</div>`;
+      }
+      return `<div class="packed-fold-btns mt-1.5 flex items-center gap-2"><button type="button" class="packed-more-btn px-3 py-1.5 text-[12px] font-semibold rounded-lg border border-stone-300 bg-white text-slate-800 hover:bg-stone-100 transition">次の50件を見る</button><button type="button" class="packed-all-btn px-2.5 py-1 text-[11px] font-semibold text-slate-500 underline decoration-stone-300 underline-offset-2 hover:text-slate-700 transition">残りをすべて見る</button>${resetBtn}</div>`;
+    };
     function britItemHtml(it, conv, theme, promoteSub, extraCls) {
       const locs = Array.isArray(it.locations) ? it.locations : [];
       const mains = locs.filter(l => l.kind !== 'sub');
@@ -5150,6 +5156,28 @@ function renderSaitoCard(meta, raw, counters) {
       if (emptyMsg) emptyMsg.classList.toggle('hidden', visibleCount > 0);
     });
 
+    function packedFoldUpdate(area) {
+      const wrap = area.querySelector('.packed-fold-btns');
+      if (!wrap) return;
+      const hiddenCount = area.querySelectorAll('.packed-extra.hidden').length;
+      const totalCount = 50 + area.querySelectorAll('.packed-extra').length;
+      const shownCount = totalCount - hiddenCount;
+      const moreBtn = wrap.querySelector('.packed-more-btn');
+      const allBtn = wrap.querySelector('.packed-all-btn');
+      const resetBtn = wrap.querySelector('.packed-reset-btn');
+      if (resetBtn) resetBtn.classList.toggle('hidden', shownCount < 100);
+      if (hiddenCount === 0) {
+        if (moreBtn) moreBtn.classList.add('hidden');
+        if (allBtn) allBtn.classList.add('hidden');
+      } else if (hiddenCount <= 50) {
+        if (moreBtn) { moreBtn.classList.remove('hidden'); moreBtn.textContent = `残りの${hiddenCount}件を見る`; }
+        if (allBtn) allBtn.classList.add('hidden');
+      } else {
+        if (moreBtn) { moreBtn.classList.remove('hidden'); moreBtn.textContent = '次の50件を見る'; }
+        if (allBtn) allBtn.classList.remove('hidden');
+      }
+    }
+
     document.addEventListener('click', (e) => {
       const openLink = e.target.closest('.open-ndl-link, .open-external-link');
       if (openLink && state.query.trim()) {
@@ -5185,6 +5213,37 @@ function renderSaitoCard(meta, raw, counters) {
           } else if (expandBtn.dataset.label) {
             expandBtn.textContent = expandBtn.dataset.label;
           }
+        }
+        return;
+      }
+      const packedAreaOf = (btn) => btn.closest('.contains-area');
+      const pmoreBtn = e.target.closest('.packed-more-btn');
+      if (pmoreBtn) {
+        const area = packedAreaOf(pmoreBtn);
+        if (area) {
+          area.querySelectorAll('.packed-extra.hidden').forEach((el, i) => {
+            if (i < 50) el.classList.remove('hidden');
+          });
+          packedFoldUpdate(area);
+        }
+        return;
+      }
+      const pallBtn = e.target.closest('.packed-all-btn');
+      if (pallBtn) {
+        const area = packedAreaOf(pallBtn);
+        if (area) {
+          area.querySelectorAll('.packed-extra.hidden').forEach(el => el.classList.remove('hidden'));
+          packedFoldUpdate(area);
+        }
+        return;
+      }
+      const presetBtn = e.target.closest('.packed-reset-btn');
+      if (presetBtn) {
+        const area = packedAreaOf(presetBtn);
+        if (area) {
+          area.querySelectorAll('.packed-extra').forEach(el => el.classList.add('hidden'));
+          packedFoldUpdate(area);
+          area.scrollIntoView({ block: 'start' });
         }
         return;
       }
@@ -5290,6 +5349,14 @@ function renderSaitoCard(meta, raw, counters) {
     // content update (that is what made scrolling feel jerky); a fresh set
     // is loaded only when the user presses the refresh button.
     const sampleBarEl = document.getElementById('sampleWordsBar');
+    const toTopBtn = document.getElementById('toTopBtn');
+    if (toTopBtn) {
+      window.addEventListener('scroll', () => {
+        toTopBtn.classList.toggle('hidden', !(state.singleBookId && window.scrollY > 800));
+      }, { passive: true });
+      toTopBtn.addEventListener('click', () => window.scrollTo({ top: 0 }));
+    }
+
     sampleBarEl.addEventListener('scroll', (e) => {
       const row = e.target;
       if (!row || row.id !== 'sampleChipsRow') return;
