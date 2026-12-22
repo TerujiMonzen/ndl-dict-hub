@@ -5679,7 +5679,12 @@ function renderSaitoCard(meta, raw, counters) {
 
 
     function defaultEditorFlatOrder() {
-      const ids = ((state.catalog && state.catalog.dictionaries) || []).map(d => d.id);
+      // 辞典一覧と同じ並び（カテゴリ順→コマ数降順。カスタム順があればそれ）
+      const ids = getOrderedDictionaries().map(d => d.id);
+      const inCatalog = new Set(ids);
+      ((state.catalog && state.catalog.dictionaries) || []).forEach(d => {
+        if (!inCatalog.has(d.id)) ids.push(d.id);
+      });
       EXTERNAL_DICTS.forEach(d => ids.push(d.id));
       return ids;
     }
