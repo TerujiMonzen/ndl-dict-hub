@@ -1658,7 +1658,8 @@ function searchDictionary(dictData, rawQuery) {
       editorDraftIds: new Set(),
       editorMissingIds: [],
       editorDraftCatOrder: [],
-      editorDraftDictOrder: {}
+      editorDraftDictOrder: {},
+      editorDraftOrder: []
     };
 
     function loadKuromojiTokenizer() {
@@ -3080,7 +3081,9 @@ function searchDictionary(dictData, rawQuery) {
       const otherNdlItems = activeSet
         ? otherRaw.sort((a, b) => setOrderIdx(a.id) - setOrderIdx(b.id))
         : sortWithinCategory(otherRaw, raw);
-      const extItems = baseItems.filter(d => d.isExternal);
+      const extItems = activeSet
+        ? baseItems.filter(d => d.isExternal).sort((a, b) => setOrderIdx(a.id) - setOrderIdx(b.id))
+        : baseItems.filter(d => d.isExternal);
 
       const foreignFirst = (
         state.queryMode === 'latin' ||
@@ -3099,21 +3102,16 @@ function searchDictionary(dictData, rawQuery) {
 
       const groups = [];
       if (activeSet) {
-        const catOrder = getNormalizedSetCatOrder(activeSet.categoryOrder);
-        const keyByCat = {};
-        CAT_GROUP_DEFS.forEach(def => { keyByCat[def.cat] = def.key; });
-        const extGroup = extItems.length ? { key: 'external', label: '外部辞典', badgeClass: 'bg-sky-100 text-sky-800', lineClass: 'bg-sky-200/80', items: extItems } : null;
-        catOrder.forEach(cat => {
-          if (cat === SET_EXT_CAT) {
-            if (extGroup) groups.push(extGroup);
-            return;
-          }
-          const k = keyByCat[cat];
-          if (k && groupOf[k]) groups.push(groupOf[k]);
-        });
-        if (otherNdlItems.length) groups.push({ key: 'other', label: 'その他の辞典', badgeClass: 'bg-stone-200 text-stone-700', lineClass: 'bg-stone-200/80', items: otherNdlItems });
-        if (extGroup && !groups.includes(extGroup)) groups.push(extGroup);
-        return groups;
+        const blocks = [];
+        CAT_ORDER.forEach(k => { if (groupOf[k]) blocks.push(groupOf[k]); });
+        if (otherNdlItems.length) blocks.push({ key: 'other', label: 'その他の辞典', badgeClass: 'bg-stone-200 text-stone-700', lineClass: 'bg-stone-200/80', items: otherNdlItems });
+        if (extItems.length) blocks.push({ key: 'external', label: '外部辞典', badgeClass: 'bg-sky-100 text-sky-800', lineClass: 'bg-sky-200/80', items: extItems });
+        const blockRank = g => Math.min(...g.items.map(d => {
+          const i = activeSet.dictIds.indexOf(d.id);
+          return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+        }));
+        blocks.sort((a, b) => blockRank(a) - blockRank(b));
+        return blocks;
       }
       if (foreignFirst) {
         ['eigo', 'french', 'kokugo', 'kogo', 'kanwa', 'encyc'].forEach(k => { if (groupOf[k]) groups.push(groupOf[k]); });
@@ -5372,21 +5370,18 @@ function renderSaitoCard(meta, raw, counters) {
       return `${catalogIds.length}冊`;
     }
 
+
     function getSetCategoryDots(dictIds, catOrder) {
       const byId = setDictById();
-      const { catalogIds, extIds } = splitSetDictIds(dictIds);
-      const seen = new Set();
-      catalogIds.forEach(id => {
-        const c = byId[id] && byId[id].category;
-        if (c) seen.add(c);
+      const colors = [];
+      (dictIds || []).forEach(id => {
+        const d = byId[id];
+        if (!d) return;
+        const c = d.isExternal ? SET_EXT_COLOR : (SET_CAT_COLORS[d.category] || '#78716c');
+        if (!colors.includes(c)) colors.push(c);
       });
-      const ordered = getNormalizedSetCatOrder(catOrder).filter(c => c !== SET_EXT_CAT && seen.has(c));
-      seen.forEach(c => { if (!ordered.includes(c)) ordered.push(c); });
-      const colors = ordered.map(c => SET_CAT_COLORS[c] || '#78716c');
-      if (extIds.length > 0) colors.push(SET_EXT_COLOR);
       return colors;
     }
-
     function renderSetDotsHtml(colors) {
       return colors.map(c => `<span class="w-2 h-2 rounded-full shrink-0" style="background:${c}"></span>`).join('');
     }
@@ -5682,20 +5677,17 @@ function renderSaitoCard(meta, raw, counters) {
       if (window.lucide) window.lucide.createIcons();
     }
 
-    function defaultEditorDictOrder() {
-      const order = {};
-      const dicts = (state.catalog && state.catalog.dictionaries) || [];
-      SET_CAT_ORDER.forEach(cat => {
-        order[cat] = dicts.filter(d => d.category === cat).map(d => d.id);
-      });
-      order[SET_EXT_CAT] = EXTERNAL_DICTS.map(d => d.id);
-      return order;
+
+    function defaultEditorFlatOrder() {
+      const ids = ((state.catalog && state.catalog.dictionaries) || []).map(d => d.id);
+      EXTERNAL_DICTS.forEach(d => ids.push(d.id));
+      return ids;
     }
 
     function openSetEditor(setId, returnTo) {
       state.editorReturnTo = returnTo || 'picker';
       state.editorTargetId = setId || null;
-      const baseOrder = defaultEditorDictOrder();
+      const baseOrder = defaultEditorFlatOrder();
       if (setId) {
         const target = state.searchSets.find(s => s.id === setId);
         if (!target) return;
@@ -5703,18 +5695,9 @@ function renderSaitoCard(meta, raw, counters) {
         state.editorDraftName = target.name;
         state.editorDraftIds = new Set([...catalogIds, ...extIds]);
         state.editorMissingIds = [...missingIds];
-        state.editorDraftCatOrder = getNormalizedSetCatOrder(target.categoryOrder);
-        const byId = setDictById();
-        getNormalizedSetCatOrder(null).forEach(cat => {
-          const savedInCat = target.dictIds.filter(id => {
-            const d = byId[id];
-            if (!d) return false;
-            return d.isExternal ? cat === SET_EXT_CAT : d.category === cat;
-          });
-          const restInCat = (baseOrder[cat] || []).filter(id => !savedInCat.includes(id));
-          baseOrder[cat] = [...savedInCat, ...restInCat];
-        });
-        state.editorDraftDictOrder = baseOrder;
+        const savedValid = target.dictIds.filter(id => baseOrder.includes(id));
+        const rest = baseOrder.filter(id => !savedValid.includes(id));
+        state.editorDraftOrder = [...savedValid, ...rest];
       } else {
         if (state.searchSets.length >= MAX_SETS) {
           showToast(`セットは最大${MAX_SETS}件まで作成できます`);
@@ -5723,8 +5706,7 @@ function renderSaitoCard(meta, raw, counters) {
         state.editorDraftName = '';
         state.editorDraftIds = new Set();
         state.editorMissingIds = [];
-        state.editorDraftCatOrder = getNormalizedSetCatOrder(null);
-        state.editorDraftDictOrder = baseOrder;
+        state.editorDraftOrder = baseOrder;
       }
       state.pickerOpen = false;
       state.manageOpen = false;
@@ -5733,20 +5715,19 @@ function renderSaitoCard(meta, raw, counters) {
       const sb = document.getElementById('editorScrollBody');
       if (sb) sb.scrollTop = 0;
     }
-
     function updateEditorCountsOnly() {
       const label = formatSetCount(Array.from(state.editorDraftIds));
       const top = document.getElementById('editorCountBadgeTop');
       const bottom = document.getElementById('editorCountSummaryBottom');
       if (top) top.textContent = label;
       if (bottom) bottom.textContent = label;
-      const allIds = [];
-      Object.values(state.editorDraftDictOrder || {}).forEach(list => list.forEach(id => allIds.push(id)));
+      const allIds = state.editorDraftOrder || [];
       const allSelected = allIds.length > 0 && allIds.every(id => state.editorDraftIds.has(id));
       const sab = document.getElementById('editorSelectAllBtn');
       if (sab) sab.textContent = allSelected ? 'すべて解除' : 'すべて選択';
       // 保存ボタンは常に押せる。押せない理由は saveSetEditor 側で知らせる。
     }
+
 
     function renderSetEditor() {
       const screen = document.getElementById('setEditorScreen');
@@ -5773,95 +5754,56 @@ function renderSaitoCard(meta, raw, counters) {
       if (!groupsEl) return;
       const scrollBody = document.getElementById('editorScrollBody');
       const byId = setDictById();
-      groupsEl.innerHTML = state.editorDraftCatOrder.map(cat => {
-        const orderedIds = state.editorDraftDictOrder[cat] || [];
-        const dicts = orderedIds.map(id => byId[id]).filter(Boolean);
-        const selectedCount = dicts.filter(d => state.editorDraftIds.has(d.id)).length;
-        const allSelected = dicts.length > 0 && selectedCount === dicts.length;
+      const catOf = (d) => d.isExternal ? SET_EXT_CAT : d.category;
+      const chipsHtml = getNormalizedSetCatOrder(null).map(cat => {
+        const members = state.editorDraftOrder.filter(id => byId[id] && catOf(byId[id]) === cat);
+        const sel = members.filter(id => state.editorDraftIds.has(id)).length;
+        const allSel = members.length > 0 && sel === members.length;
         const color = cat === SET_EXT_CAT ? SET_EXT_COLOR : (SET_CAT_COLORS[cat] || '#78716c');
         return `
-          <section class="editor-cat-card bg-white rounded-2xl border border-stone-200 overflow-hidden" data-dnd-id="${escapeHtml(cat)}">
-            <div class="px-2.5 py-2 bg-stone-50 border-b border-stone-200 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5 min-w-0 flex-1">
-                <button type="button" data-cat-handle="true" aria-label="${escapeHtml(cat)}をドラッグして並び替え"
-                  class="dnd-handle inline-flex items-center justify-center w-9 h-9 -ml-0.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 shrink-0">
-                  <i data-lucide="grip-vertical" class="w-4 h-4"></i>
-                </button>
-                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
-                <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(cat)}</span>
-                <span class="text-[11px] font-semibold text-stone-500 tabular-nums shrink-0">${selectedCount} / ${dicts.length}</span>
-              </div>
-              ${dicts.length > 1 ? `
-                <button type="button" data-bulk-cat="${escapeHtml(cat)}"
-                  class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-stone-200 bg-white hover:bg-stone-100 text-slate-700 shrink-0">
-                  ${allSelected ? '解除' : 'すべて選択'}
-                </button>` : ''}
-            </div>
-            <div class="editor-dict-list divide-y divide-stone-100" data-cat-list="${escapeHtml(cat)}">
-              ${dicts.map(d => {
-                const checked = state.editorDraftIds.has(d.id);
-                return `
-                  <div class="editor-dict-row relative flex items-center gap-2 bg-white hover:bg-stone-50 pl-3.5 pr-1.5" data-dnd-id="${escapeHtml(d.id)}" data-cat-color="${color}">
-                    <label class="flex items-center gap-3 py-2.5 flex-1 min-w-0 cursor-pointer">
-                      <input type="checkbox" data-editor-dict="${escapeHtml(d.id)}" ${checked ? 'checked' : ''}
-                        class="w-4 h-4 rounded accent-slate-900 shrink-0">
-                      <div class="min-w-0 flex-1">
-                        <div class="text-xs sm:text-[13px] font-medium ${checked ? 'text-slate-900' : 'text-stone-600'} leading-snug truncate">${escapeHtml(d.title)}</div>
-                        <div class="flex items-center gap-1.5 mt-0.5">
-                          ${d.frames ? `<span class="text-[10.5px] text-stone-500 tabular-nums">${Number(d.frames).toLocaleString()}コマ</span>` : ''}
-                          ${d.domain ? `<span class="text-[10.5px] text-stone-500">${escapeHtml(d.domain)}</span>` : ''}
-                          ${d.hasFullIndex ? '<span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-stone-100 text-stone-600">全見出し語対応</span>' : ''}
-                        </div>
-                      </div>
-                    </label>
-                    ${dicts.length > 1 ? `
-                      <button type="button" data-dict-handle="true" aria-label="${escapeHtml(d.title)}をドラッグして並び替え"
-                        class="dnd-handle inline-flex items-center justify-center w-10 h-10 rounded-lg ${checked ? 'text-stone-400 hover:text-stone-700' : 'text-stone-300 hover:text-stone-500'} hover:bg-stone-100 shrink-0">
-                        <i data-lucide="grip-vertical" class="w-4 h-4"></i>
-                      </button>` : ''}
-                  </div>`;
-              }).join('')}
-            </div>
-          </section>`;
+          <button type="button" data-bulk-cat="${escapeHtml(cat)}"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-[11px] font-semibold ${allSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-stone-200'}">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:${color}"></span>
+            ${escapeHtml(cat)}<span class="tabular-nums opacity-70">${sel}/${members.length}</span>
+          </button>`;
       }).join('');
-
-      if (!groupsEl.dataset.dndBound) {
-        groupsEl.dataset.dndBound = '1';
-        attachPointerReorder({
-          container: groupsEl,
-          itemSelector: '.editor-cat-card',
-          handleSelector: '[data-cat-handle]',
-          scrollContainer: scrollBody,
-          buildGhost(item) {
-            const cat = item.dataset.dndId;
-            const color = cat === SET_EXT_CAT ? SET_EXT_COLOR : (SET_CAT_COLORS[cat] || '#78716c');
-            const orderedIds = state.editorDraftDictOrder[cat] || [];
-            const selectedCount = orderedIds.filter(id => state.editorDraftIds.has(id)).length;
-            const ghost = document.createElement('div');
-            ghost.dataset.ghostHeight = '52';
-            ghost.className = 'bg-white rounded-2xl border border-slate-900 px-3 py-3 flex items-center justify-between gap-2';
-            ghost.innerHTML = `
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
-                <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(cat)}</span>
-                <span class="text-[11px] font-semibold text-stone-500 tabular-nums">${selectedCount} / ${orderedIds.length}</span>
+      const rowsHtml = state.editorDraftOrder.map((id, idx) => {
+        const d = byId[id];
+        if (!d) return '';
+        const cat = catOf(d);
+        const color = d.isExternal ? SET_EXT_COLOR : (SET_CAT_COLORS[cat] || '#78716c');
+        const checked = state.editorDraftIds.has(d.id);
+        const isFirst = idx === 0;
+        const isLast = idx === state.editorDraftOrder.length - 1;
+        const iconBtn = 'p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 disabled:opacity-25 disabled:pointer-events-none shrink-0';
+        return `
+          <div class="editor-dict-row relative flex items-center gap-1.5 bg-white hover:bg-stone-50 pl-3.5 pr-1.5" data-dnd-id="${escapeHtml(d.id)}">
+            <label class="flex items-center gap-3 py-2.5 flex-1 min-w-0 cursor-pointer">
+              <input type="checkbox" data-editor-dict="${escapeHtml(d.id)}" ${checked ? 'checked' : ''}
+                class="w-4 h-4 rounded accent-slate-900 shrink-0">
+              <div class="min-w-0 flex-1">
+                <div class="text-xs sm:text-[13px] font-medium ${checked ? 'text-slate-900' : 'text-stone-600'} leading-snug truncate">${escapeHtml(d.title)}</div>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  <span class="inline-flex items-center gap-1 text-[10.5px] font-semibold" style="color:${color}"><span class="w-1.5 h-1.5 rounded-full" style="background:${color}"></span>${escapeHtml(cat)}</span>
+                  ${d.frames ? `<span class="text-[10.5px] text-stone-500 tabular-nums">${Number(d.frames).toLocaleString()}コマ</span>` : ''}
+                  ${d.domain ? `<span class="text-[10.5px] text-stone-500">${escapeHtml(d.domain)}</span>` : ''}
+                  ${d.hasFullIndex ? '<span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-stone-100 text-stone-600">全見出し語対応</span>' : ''}
+                </div>
               </div>
-              <span class="text-[11px] font-semibold text-stone-500 shrink-0">移動中</span>`;
-            return ghost;
-          },
-          onCommit(newCatOrder, cancelled) {
-            if (!cancelled) {
-              state.editorDraftCatOrder = newCatOrder;
-              showToast('カテゴリの順番を変更しました');
-            }
-            renderSetEditor();
-          }
-        });
-      }
-
-      groupsEl.querySelectorAll('.editor-dict-list').forEach(listEl => {
-        const cat = listEl.dataset.catList;
-        const color = cat === SET_EXT_CAT ? SET_EXT_COLOR : (SET_CAT_COLORS[cat] || '#78716c');
+            </label>
+            <button type="button" data-row-up="${escapeHtml(d.id)}" ${isFirst ? 'disabled' : ''} aria-label="上へ" class="${iconBtn}"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
+            <button type="button" data-row-down="${escapeHtml(d.id)}" ${isLast ? 'disabled' : ''} aria-label="下へ" class="${iconBtn}"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+            <button type="button" data-dict-handle="true" aria-label="${escapeHtml(d.title)}をドラッグして並び替え"
+              class="dnd-handle inline-flex items-center justify-center w-10 h-10 rounded-lg ${checked ? 'text-stone-400 hover:text-stone-700' : 'text-stone-300 hover:text-stone-500'} hover:bg-stone-100 shrink-0">
+              <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+            </button>
+          </div>`;
+      }).join('');
+      groupsEl.innerHTML = `
+        <div class="flex flex-wrap gap-1.5">${chipsHtml}</div>
+        <div id="editorDictList" class="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100 overflow-hidden">${rowsHtml}</div>`;
+      const listEl = document.getElementById('editorDictList');
+      if (listEl) {
         attachPointerReorder({
           container: listEl,
           itemSelector: '.editor-dict-row',
@@ -5870,25 +5812,26 @@ function renderSaitoCard(meta, raw, counters) {
           buildGhost(item) {
             const ghost = item.cloneNode(true);
             ghost.classList.add('rounded-xl', 'border', 'border-stone-300', 'overflow-hidden');
+            const color = (byId[item.dataset.dndId] && byId[item.dataset.dndId].isExternal)
+              ? SET_EXT_COLOR
+              : (SET_CAT_COLORS[(byId[item.dataset.dndId] || {}).category] || '#78716c');
             const accent = document.createElement('span');
             accent.className = 'absolute left-0 top-0 bottom-0 w-[3.5px]';
             accent.style.background = color;
             ghost.prepend(accent);
             return ghost;
           },
-          onCommit(newDictIds, cancelled) {
+          onCommit(newOrder, cancelled) {
             if (!cancelled) {
-              state.editorDraftDictOrder[cat] = newDictIds;
+              state.editorDraftOrder = newOrder;
             }
             renderSetEditor();
           }
         });
-      });
-
+      }
       updateEditorCountsOnly();
       if (window.lucide) window.lucide.createIcons();
     }
-
     function saveSetEditor() {
       const name = state.editorDraftName.trim();
       if (!name) {
@@ -5903,18 +5846,13 @@ function renderSaitoCard(meta, raw, counters) {
         showToast('辞典を1冊以上選んでください');
         return;
       }
-      const orderedDictIds = [];
-      state.editorDraftCatOrder.forEach(cat => {
-        (state.editorDraftDictOrder[cat] || []).forEach(id => {
-          if (state.editorDraftIds.has(id)) orderedDictIds.push(id);
-        });
-      });
+      const orderedDictIds = (state.editorDraftOrder || []).filter(id => state.editorDraftIds.has(id));
       const nextDictIds = [...orderedDictIds, ...state.editorMissingIds];
       if (state.editorTargetId) {
         const target = state.searchSets.find(s => s.id === state.editorTargetId);
         if (target) {
           target.name = name;
-          target.categoryOrder = [...state.editorDraftCatOrder];
+          target.categoryOrder = [];
           target.dictIds = nextDictIds;
         }
         showToast(`「${name}」を保存しました`);
@@ -5924,7 +5862,7 @@ function renderSaitoCard(meta, raw, counters) {
           return;
         }
         const newId = 'set_' + Date.now();
-        state.searchSets.push({ id: newId, name, pinned: false, categoryOrder: [...state.editorDraftCatOrder], dictIds: nextDictIds });
+        state.searchSets.push({ id: newId, name, pinned: false, categoryOrder: [], dictIds: nextDictIds });
         state.activeSetId = newId;
         state.singleBookId = null;
         showToast(`「${name}」を作成しました`);
@@ -5984,10 +5922,14 @@ function renderSaitoCard(meta, raw, counters) {
                           ${missingIds.length > 0 ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">収録外 ${missingIds.length}冊</span>` : ''}
                         </div>
                       </div>
-                      <button type="button" data-pin-set="${escapeHtml(s.id)}" title="${s.pinned ? 'ピン留めを外す' : 'ピン留め'}"
-                        class="p-2 rounded-lg border shrink-0 ${s.pinned ? 'bg-slate-900 text-white border-slate-900' : 'bg-stone-50 text-stone-500 border-stone-200 hover:bg-stone-100'}">
-                        <i data-lucide="pin" class="w-3.5 h-3.5"></i>
-                      </button>
+                      <div class="flex items-start gap-1 shrink-0">
+                        <button type="button" data-set-up="${escapeHtml(s.id)}" aria-label="上へ" class="p-2 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 disabled:opacity-25 disabled:pointer-events-none" ${groupSets.indexOf(s) === 0 ? 'disabled' : ''}><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
+                        <button type="button" data-set-down="${escapeHtml(s.id)}" aria-label="下へ" class="p-2 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 disabled:opacity-25 disabled:pointer-events-none" ${groupSets.indexOf(s) === groupSets.length - 1 ? 'disabled' : ''}><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+                        <button type="button" data-pin-set="${escapeHtml(s.id)}" title="${s.pinned ? 'ピン留めを外す' : 'ピン留め'}"
+                          class="p-2 rounded-lg border shrink-0 ${s.pinned ? 'bg-slate-900 text-white border-slate-900' : 'bg-stone-50 text-stone-500 border-stone-200 hover:bg-stone-100'}">
+                          <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
                     </div>
                     <div class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-stone-100">
                       <button type="button" data-edit-set="${escapeHtml(s.id)}"
@@ -6038,6 +5980,22 @@ function renderSaitoCard(meta, raw, counters) {
         });
       });
       if (window.lucide) window.lucide.createIcons();
+    }
+
+    function moveSetInGroup(setId, dir) {
+      const target = state.searchSets.find(s => s.id === setId);
+      if (!target) return;
+      const group = state.searchSets.filter(s => Boolean(s.pinned) === Boolean(target.pinned));
+      const idx = group.indexOf(target);
+      const swap = idx + dir;
+      if (idx < 0 || swap < 0 || swap >= group.length) return;
+      const other = group[swap];
+      const a = state.searchSets.indexOf(target);
+      const b = state.searchSets.indexOf(other);
+      state.searchSets[a] = other;
+      state.searchSets[b] = target;
+      persistSearchSets();
+      renderAll();
     }
 
     function closeSetModal() {
@@ -6141,8 +6099,7 @@ function renderSaitoCard(meta, raw, counters) {
       document.getElementById('editorSaveTopBtn').addEventListener('click', saveSetEditor);
       document.getElementById('editorSaveBottomBtn').addEventListener('click', saveSetEditor);
       document.getElementById('editorSelectAllBtn').addEventListener('click', () => {
-        const allIds = [];
-        Object.values(state.editorDraftDictOrder || {}).forEach(list => list.forEach(id => allIds.push(id)));
+        const allIds = state.editorDraftOrder || [];
         const allSelected = allIds.length > 0 && allIds.every(id => state.editorDraftIds.has(id));
         if (allSelected) state.editorDraftIds.clear();
         else allIds.forEach(id => state.editorDraftIds.add(id));
@@ -6159,10 +6116,28 @@ function renderSaitoCard(meta, raw, counters) {
         renderSetEditor();
       });
       document.getElementById('editorDictGroups').addEventListener('click', (e) => {
+        const upBtn = e.target.closest('[data-row-up]');
+        const downBtn = e.target.closest('[data-row-down]');
+        if (upBtn || downBtn) {
+          const id = (upBtn || downBtn).dataset.rowUp || (upBtn || downBtn).dataset.rowDown;
+          const idx = state.editorDraftOrder.indexOf(id);
+          const swap = upBtn ? idx - 1 : idx + 1;
+          if (idx >= 0 && swap >= 0 && swap < state.editorDraftOrder.length) {
+            const tmp = state.editorDraftOrder[idx];
+            state.editorDraftOrder[idx] = state.editorDraftOrder[swap];
+            state.editorDraftOrder[swap] = tmp;
+          }
+          renderSetEditor();
+          return;
+        }
         const bulkBtn = e.target.closest('[data-bulk-cat]');
         if (!bulkBtn) return;
         const cat = bulkBtn.dataset.bulkCat;
-        const group = state.editorDraftDictOrder[cat] || [];
+        const byId = setDictById();
+        const group = state.editorDraftOrder.filter(x => {
+          const d = byId[x];
+          return d && (d.isExternal ? SET_EXT_CAT : d.category) === cat;
+        });
         const allSelected = group.length > 0 && group.every(id => state.editorDraftIds.has(id));
         group.forEach(id => {
           if (allSelected) state.editorDraftIds.delete(id);
@@ -6184,6 +6159,10 @@ function renderSaitoCard(meta, raw, counters) {
       document.getElementById('manageCreateBtn').addEventListener('click', () => openSetEditor(null, 'manage'));
       document.getElementById('manageSetList').addEventListener('click', (e) => {
         if (e.target.closest('#emptyManageCreateBtn')) { openSetEditor(null, 'manage'); return; }
+        const upBtn2 = e.target.closest('[data-set-up]');
+        if (upBtn2) { moveSetInGroup(upBtn2.dataset.setUp, -1); return; }
+        const downBtn2 = e.target.closest('[data-set-down]');
+        if (downBtn2) { moveSetInGroup(downBtn2.dataset.setDown, 1); return; }
         const pinBtn = e.target.closest('[data-pin-set]');
         if (pinBtn) {
           const s = state.searchSets.find(x => x.id === pinBtn.dataset.pinSet);
