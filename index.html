@@ -726,6 +726,12 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     </div>
     <div id="editorScrollBody" class="flex-1 overflow-y-auto">
       <div class="max-w-3xl mx-auto px-3.5 py-4 space-y-4">
+        <div class="flex items-center justify-end">
+          <button id="editorResetBtn" type="button" aria-disabled="true"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold rounded-lg border border-stone-200 bg-white text-stone-500 opacity-45">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span id="editorResetLabel">編集前に戻す</span>
+          </button>
+        </div>
         <div class="bg-white rounded-2xl border border-stone-200 p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <label for="editorNameInput" class="text-xs font-bold text-slate-900">セット名</label>
@@ -1681,7 +1687,8 @@ function searchDictionary(dictData, rawQuery) {
       editorMissingIds: [],
       editorDraftCatOrder: [],
       editorDraftDictOrder: {},
-      editorDraftOrder: []
+      editorDraftOrder: [],
+      editorInitial: null
     };
 
     function loadKuromojiTokenizer() {
@@ -5733,12 +5740,82 @@ function renderSaitoCard(meta, raw, counters) {
         state.editorMissingIds = [];
         state.editorDraftOrder = baseOrder;
       }
+      state.editorInitial = {
+        name: state.editorDraftName,
+        ids: Array.from(state.editorDraftIds),
+        order: [...state.editorDraftOrder],
+        missing: [...state.editorMissingIds]
+      };
       state.pickerOpen = false;
       state.manageOpen = false;
       state.editorOpen = true;
       renderAll();
       const sb = document.getElementById('editorScrollBody');
       if (sb) sb.scrollTop = 0;
+    }
+    function isEditorDirty() {
+      const init = state.editorInitial;
+      if (!init) return false;
+      if ((state.editorDraftName || '').trim() !== (init.name || '').trim()) return true;
+      if (state.editorDraftIds.size !== init.ids.length || init.ids.some(id => !state.editorDraftIds.has(id))) return true;
+      const order = state.editorDraftOrder || [];
+      if (order.length !== init.order.length || order.some((id, i) => id !== init.order[i])) return true;
+      const missing = state.editorMissingIds || [];
+      if (missing.length !== init.missing.length || missing.some((id, i) => id !== init.missing[i])) return true;
+      return false;
+    }
+    function leaveSetEditor() {
+      state.editorOpen = false;
+      state.editorInitial = null;
+      if (state.editorReturnTo === 'manage') state.manageOpen = true;
+      else if (state.editorReturnTo === 'picker') state.pickerOpen = true;
+      renderAll();
+    }
+    function openConfirmSetModal(opts) {
+      document.getElementById('setModalTitle').textContent = opts.title;
+      document.getElementById('setModalBody').innerHTML =
+        `<p class="text-xs text-stone-600 leading-relaxed">${escapeHtml(opts.body)}</p>`;
+      document.getElementById('setModalActions').innerHTML = `
+        <button type="button" id="setModalCancelBtn" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-stone-100 text-slate-700">${escapeHtml(opts.cancelLabel)}</button>
+        <button type="button" id="setModalConfirmBtn" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-red-600 text-white">${escapeHtml(opts.confirmLabel)}</button>`;
+      document.getElementById('setModalOverlay').classList.remove('hidden');
+      document.getElementById('setModalCancelBtn').addEventListener('click', closeSetModal);
+      document.getElementById('setModalConfirmBtn').addEventListener('click', () => {
+        closeSetModal();
+        if (opts.onConfirm) opts.onConfirm();
+      });
+    }
+    function requestLeaveEditor() {
+      if (!isEditorDirty()) { leaveSetEditor(); return; }
+      const isNew = !state.editorTargetId;
+      openConfirmSetModal({
+        title: '保存せずに閉じますか？',
+        body: isNew ? '入力や選択した内容は保存されません。' : '保存していない変更は失われます。',
+        cancelLabel: isNew ? '作成を続ける' : '編集を続ける',
+        confirmLabel: '保存せずに閉じる',
+        onConfirm: leaveSetEditor
+      });
+    }
+    function resetEditorDraft() {
+      const init = state.editorInitial;
+      if (!init) return;
+      state.editorDraftName = init.name;
+      state.editorDraftIds = new Set(init.ids);
+      state.editorDraftOrder = [...init.order];
+      state.editorMissingIds = [...init.missing];
+      renderSetEditor();
+      showToast(state.editorTargetId ? '編集前の状態に戻しました' : '初期状態に戻しました');
+    }
+    function refreshEditorResetBtn() {
+      const btn = document.getElementById('editorResetBtn');
+      if (!btn) return;
+      const label = document.getElementById('editorResetLabel');
+      if (label) label.textContent = state.editorTargetId ? '編集前に戻す' : 'はじめからやり直す';
+      const dirty = isEditorDirty();
+      btn.setAttribute('aria-disabled', dirty ? 'false' : 'true');
+      btn.className = dirty
+        ? 'inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-slate-700'
+        : 'inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold rounded-lg border border-stone-200 bg-white text-stone-500 opacity-45';
     }
     function updateEditorCountsOnly() {
       const label = formatSetCount(Array.from(state.editorDraftIds));
@@ -5750,6 +5827,7 @@ function renderSaitoCard(meta, raw, counters) {
       const allSelected = allIds.length > 0 && allIds.every(id => state.editorDraftIds.has(id));
       const sab = document.getElementById('editorSelectAllBtn');
       if (sab) sab.textContent = allSelected ? 'すべて解除' : 'すべて選択';
+      refreshEditorResetBtn();
       // 保存ボタンは常に押せる。押せない理由は saveSetEditor 側で知らせる。
     }
 
@@ -6111,11 +6189,25 @@ function renderSaitoCard(meta, raw, counters) {
         state.manageOpen = true;
         renderAll();
       });
-      document.getElementById('editorBackBtn').addEventListener('click', () => {
-        state.editorOpen = false;
-        if (state.editorReturnTo === 'manage') state.manageOpen = true;
-        else if (state.editorReturnTo === 'picker') state.pickerOpen = true;
-        renderAll();
+      document.getElementById('editorBackBtn').addEventListener('click', requestLeaveEditor);
+      document.getElementById('editorResetBtn').addEventListener('click', () => {
+        if (!isEditorDirty()) { showToast('まだ変更はありません'); return; }
+        const isNew = !state.editorTargetId;
+        openConfirmSetModal({
+          title: isNew ? 'はじめからやり直しますか？' : '編集前に戻しますか？',
+          body: isNew
+            ? '入力したセット名・辞典の選択・並び順が、すべて初期状態に戻ります。'
+            : 'セット名・辞典の選択・並び順が、開いた時点の状態に戻ります。',
+          cancelLabel: isNew ? '作成を続ける' : '編集を続ける',
+          confirmLabel: isNew ? 'やり直す' : '編集前に戻す',
+          onConfirm: resetEditorDraft
+        });
+      });
+      document.getElementById('setModalOverlay').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) closeSetModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !document.getElementById('setModalOverlay').classList.contains('hidden')) closeSetModal();
       });
       document.getElementById('editorNameInput').addEventListener('input', (e) => {
         state.editorDraftName = e.target.value;
