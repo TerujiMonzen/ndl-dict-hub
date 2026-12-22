@@ -435,13 +435,15 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
         <div id="setTriggerWrap">
           <button id="openSetPickerBtn" type="button" aria-haspopup="dialog"
             class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left set-trigger-all">
-            <div class="flex items-center gap-2 min-w-0 flex-1">
+            <div class="flex items-center gap-2 min-w-0 w-full">
               <span class="text-[11px] font-semibold text-stone-500 shrink-0">検索対象：</span>
-              <span id="setTriggerDots" class="hidden items-center gap-1 shrink-0"></span>
-              <span id="setTriggerName" class="text-xs sm:text-[13px] font-bold truncate">全辞典</span>
+              <span id="setTriggerName" class="text-xs sm:text-[13px] font-bold truncate flex-1 min-w-0">全辞典</span>
               <span id="setTriggerCount" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-stone-200/80 text-stone-700 shrink-0 tabular-nums"></span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-stone-500 shrink-0"></i>
             </div>
-            <i data-lucide="chevron-down" class="w-4 h-4 text-stone-500 shrink-0"></i>
+            <div id="setTriggerDotsRow" class="hidden w-full pl-1">
+              <span id="setTriggerDots" class="inline-flex items-center gap-1"></span>
+            </div>
           </button>
         </div>
 
@@ -5572,13 +5574,13 @@ function renderSaitoCard(meta, raw, counters) {
       }
       wrap.classList.remove('hidden');
       const dotsEl = document.getElementById('setTriggerDots');
+      const dotsRow = document.getElementById('setTriggerDotsRow');
       const nameEl = document.getElementById('setTriggerName');
       const countEl = document.getElementById('setTriggerCount');
       const activeSet = getActiveSearchSet();
       if (!activeSet) {
         btn.className = 'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left set-trigger-all';
-        dotsEl.classList.add('hidden');
-        dotsEl.classList.remove('inline-flex');
+        if (dotsRow) dotsRow.classList.add('hidden');
         dotsEl.innerHTML = '';
         nameEl.textContent = '全辞典';
         const all = (state.catalog.dictionaries || []);
@@ -5587,10 +5589,9 @@ function renderSaitoCard(meta, raw, counters) {
         countEl.textContent = visibleExt > 0 ? `${visibleCatalog}冊＋外部${visibleExt}` : `${visibleCatalog}冊`;
         countEl.className = 'text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-stone-200/80 text-stone-700 shrink-0 tabular-nums';
       } else {
-        btn.className = 'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left set-trigger-active';
+        btn.className = 'w-full flex flex-col gap-1.5 px-3 py-2.5 rounded-xl border text-left set-trigger-active';
         dotsEl.innerHTML = renderSetDotsHtml(getSetCategoryDots(activeSet.dictIds, activeSet.categoryOrder));
-        dotsEl.classList.remove('hidden');
-        dotsEl.classList.add('inline-flex');
+        if (dotsRow) dotsRow.classList.remove('hidden');
         nameEl.textContent = activeSet.name;
         countEl.textContent = formatSetCount(activeSet.dictIds);
         countEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white shrink-0 tabular-nums';
