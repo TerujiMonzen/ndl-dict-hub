@@ -5773,11 +5773,15 @@ function renderSaitoCard(meta, raw, counters) {
     }
     function openConfirmSetModal(opts) {
       document.getElementById('setModalTitle').textContent = opts.title;
-      document.getElementById('setModalBody').innerHTML =
-        `<p class="text-xs text-stone-600 leading-relaxed">${escapeHtml(opts.body)}</p>`;
+      document.getElementById('setModalBody').innerHTML = opts.bodyHtml != null
+        ? opts.bodyHtml
+        : `<p class="text-xs text-stone-600 leading-relaxed">${escapeHtml(opts.body)}</p>`;
+      const confirmCls = opts.confirmVariant === 'primary'
+        ? 'bg-slate-900 text-white'
+        : 'bg-red-600 text-white';
       document.getElementById('setModalActions').innerHTML = `
         <button type="button" id="setModalCancelBtn" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-stone-100 text-slate-700">${escapeHtml(opts.cancelLabel)}</button>
-        <button type="button" id="setModalConfirmBtn" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-red-600 text-white">${escapeHtml(opts.confirmLabel)}</button>`;
+        <button type="button" id="setModalConfirmBtn" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg ${confirmCls}">${escapeHtml(opts.confirmLabel)}</button>`;
       document.getElementById('setModalOverlay').classList.remove('hidden');
       document.getElementById('setModalCancelBtn').addEventListener('click', closeSetModal);
       document.getElementById('setModalConfirmBtn').addEventListener('click', () => {
@@ -5935,20 +5939,66 @@ function renderSaitoCard(meta, raw, counters) {
       updateEditorCountsOnly();
       if (window.lucide) window.lucide.createIcons();
     }
-    function saveSetEditor() {
+    function editorChangeSummary() {
+      const init = state.editorInitial;
+      if (!init) return { changed: false, parts: [] };
+      const parts = [];
+      if ((state.editorDraftName || '').trim() !== (init.name || '').trim()) parts.push('名前を変更');
+      const initIds = new Set(init.ids);
+      let added = 0, removed = 0;
+      state.editorDraftIds.forEach(id => { if (!initIds.has(id)) added++; });
+      initIds.forEach(id => { if (!state.editorDraftIds.has(id)) removed++; });
+      if (added) parts.push(`辞典を追加（+${added}冊）`);
+      if (removed) parts.push(`辞典を解除（-${removed}冊）`);
+      const commonInit = init.order.filter(id => initIds.has(id) && state.editorDraftIds.has(id));
+      const commonDraft = (state.editorDraftOrder || []).filter(id => initIds.has(id) && state.editorDraftIds.has(id));
+      if (commonInit.join(' ') !== commonDraft.join(' ')) parts.push('並び順を変更');
+      if ((state.editorMissingIds || []).length < init.missing.length) parts.push('収録外を解除');
+      return { changed: parts.length > 0, parts };
+    }
+    function buildSaveSummaryHtml() {
+      const orderedDictIds = (state.editorDraftOrder || []).filter(id => state.editorDraftIds.has(id));
+      const nextDictIds = [...orderedDictIds, ...state.editorMissingIds];
+      const dots = renderSetDotsHtml(getSetCategoryDots(nextDictIds, []));
+      const count = formatSetCount(nextDictIds);
+      const missingBadge = state.editorMissingIds.length
+        ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">収録外 ${state.editorMissingIds.length}冊</span>`
+        : '';
+      let html = `<div class="rounded-xl border border-stone-200 bg-stone-50 p-3 space-y-1.5">
+        <div class="text-sm font-bold text-slate-900 break-words leading-snug">${escapeHtml((state.editorDraftName || '').trim())}</div>
+        <div class="flex items-center gap-2 flex-wrap"><span class="inline-flex items-center gap-1 shrink-0">${dots}</span><span class="text-[11px] text-stone-500 tabular-nums">${escapeHtml(count)}</span>${missingBadge}</div>
+      </div>`;
+      if (state.editorTargetId) {
+        const sum = editorChangeSummary();
+        if (sum.parts.length) html += `<p class="text-[11px] text-stone-600 leading-relaxed">変更点：${escapeHtml(sum.parts.join('・'))}</p>`;
+      }
+      return html;
+    }
+    function requestSaveSetEditor() {
+      const name = (state.editorDraftName || '').trim();
+      if (!name) { showToast('セット名を入力してください'); return; }
+      if (state.editorDraftIds.size === 0) { showToast('辞典を1冊以上選んでください'); return; }
+      if (!state.editorTargetId && state.searchSets.length >= MAX_SETS) {
+        showToast(`セットは最大${MAX_SETS}件までです`);
+        return;
+      }
+      if (state.editorTargetId && !editorChangeSummary().changed) {
+        leaveSetEditor();
+        showToast('変更はありませんでした');
+        return;
+      }
+      const isNew = !state.editorTargetId;
+      openConfirmSetModal({
+        title: isNew ? 'この内容で作成しますか？' : '変更内容を保存しますか？',
+        bodyHtml: buildSaveSummaryHtml(),
+        cancelLabel: isNew ? '作成に戻る' : '編集に戻る',
+        confirmLabel: isNew ? '作成する' : '保存する',
+        confirmVariant: 'primary',
+        onConfirm: performSaveSetEditor
+      });
+    }
+    function performSaveSetEditor() {
       const name = state.editorDraftName.trim();
-      if (!name) {
-        showToast('セット名を入力してください');
-        const sb = document.getElementById('editorScrollBody');
-        if (sb) sb.scrollTop = 0;
-        const ni = document.getElementById('editorNameInput');
-        if (ni) ni.focus();
-        return;
-      }
-      if (state.editorDraftIds.size === 0) {
-        showToast('辞典を1冊以上選んでください');
-        return;
-      }
       const orderedDictIds = (state.editorDraftOrder || []).filter(id => state.editorDraftIds.has(id));
       const nextDictIds = [...orderedDictIds, ...state.editorMissingIds];
       if (state.editorTargetId) {
@@ -5973,6 +6023,7 @@ function renderSaitoCard(meta, raw, counters) {
       persistSearchSets();
       refreshSampleWords();
       state.editorOpen = false;
+      state.editorInitial = null;
       if (state.editorReturnTo === 'manage') state.manageOpen = true;
       renderAll();
     }
@@ -6213,8 +6264,8 @@ function renderSaitoCard(meta, raw, counters) {
         state.editorDraftName = e.target.value;
         updateEditorCountsOnly();
       });
-      document.getElementById('editorSaveTopBtn').addEventListener('click', saveSetEditor);
-      document.getElementById('editorSaveBottomBtn').addEventListener('click', saveSetEditor);
+      document.getElementById('editorSaveTopBtn').addEventListener('click', requestSaveSetEditor);
+      document.getElementById('editorSaveBottomBtn').addEventListener('click', requestSaveSetEditor);
       document.getElementById('editorCancelBtn').addEventListener('click', () => {
         document.getElementById('editorBackBtn').click();
       });
