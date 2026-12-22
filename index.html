@@ -3635,7 +3635,7 @@ function searchDictionary(dictData, rawQuery) {
       }
       return `<div class="packed-fold-btns mt-1.5 flex items-center gap-2"><button type="button" class="packed-more-btn px-3 py-1.5 text-[12px] font-semibold rounded-lg border border-stone-300 bg-white text-slate-800 hover:bg-stone-100 transition">次の50件を見る</button><button type="button" class="packed-all-btn px-2.5 py-1 text-[11px] font-semibold text-slate-500 underline decoration-stone-300 underline-offset-2 hover:text-slate-700 transition">残りをすべて見る</button>${resetBtn}</div>`;
     };
-    function britItemHtml(it, conv, theme, promoteSub, extraCls) {
+    function britItemHtml(it, conv, theme, promoteSub, extraCls, btnsHtml) {
       const locs = Array.isArray(it.locations) ? it.locations : [];
       const mains = locs.filter(l => l.kind !== 'sub');
       const subs = locs.filter(l => l.kind === 'sub');
@@ -3685,6 +3685,7 @@ function searchDictionary(dictData, rawQuery) {
           ${headHtml}
           ${locsHtml}
         </div>
+        ${btnsHtml || ''}
         ${subHtml}
         ${relHtml}
       </div>`;
@@ -4220,14 +4221,13 @@ function renderSaitoCard(meta, raw, counters) {
               <a href="${escapeHtml(firstLoc)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
             </div>` : '';
         const stubLeadB = (!ownExact.length && stubExact.length)
-          ? britItemHtml(stubExact[0], conv, theme, stubExact[0].matched_sub || null) + openBtns
+          ? britItemHtml(stubExact[0], conv, theme, stubExact[0].matched_sub || null, '', openBtns)
           : '';
         const stubRestB = stubExact.slice(ownExact.length ? 0 : 1)
           .map((it, i) => britItemHtml(it, conv, theme, it.matched_sub || null, packedFoldCls(i + (ownExact.length ? 0 : 1)))).join('');
         return `${cardOpen(badge)}
             ${ownExact.length ? `<div class="contains-area"><div class="space-y-2 divide-y divide-stone-100">
-              ${britItemHtml(ownExact[0], conv, theme)}
-              ${openBtns}
+              ${britItemHtml(ownExact[0], conv, theme, null, '', openBtns)}
               ${ownExact.slice(1).map((it, i) => britItemHtml(it, conv, theme, null, packedFoldCls(i + 1))).join('')}
             </div>${packedFoldBtn(ownExact.length)}</div>` : ''}
             ${headHtml}
