@@ -320,7 +320,21 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
       border-color: #E2E8F0 !important;
       font-weight: 700;
     }
-  </style>
+  
+    /* ===== 検索セット（2026-12-22追加、デザインはGeminiモックアップ準拠） ===== */
+    .set-trigger-all { background-color: #F5F4F0; border-color: #E2DFD9; color: #1C2430; }
+    .set-trigger-all:hover { background-color: #ECEAE3; }
+    html.dark .set-trigger-all { background-color: #1F2835; border-color: #2A3546; color: #E2E8F0; }
+    html.dark .set-trigger-all:hover { background-color: #263142; }
+    .set-trigger-active { background-color: #F1F5F9; border-color: #334155; color: #0F172A; box-shadow: inset 3.5px 0 0 0 #0F172A; }
+    .set-trigger-active:hover { background-color: #E2E8F0; }
+    html.dark .set-trigger-active { background-color: #1E293B; border-color: #94A3B8; color: #F8FAFC; box-shadow: inset 3.5px 0 0 0 #E2E8F0; }
+    html.dark .set-trigger-active:hover { background-color: #263449; }
+    .set-sheet { background-color: #FAF8F4; }
+    html.dark .set-sheet { background-color: #0F141B; }
+    .missing-card { background-color: #FFFBEB; border-color: #FCD34D; color: #78350F; }
+    html.dark .missing-card { background-color: rgba(245, 158, 11, 0.14); border-color: #92400E; color: #FDE68A; }
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
   <header class="bg-white border-b border-stone-200">
@@ -334,7 +348,7 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
       </button>
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button id="backToAllBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-800 rounded-lg transition">
-          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">全辞典の検索へ</span><span class="sm:hidden">全辞典</span>
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> <span id="backToAllLabelLong" class="hidden sm:inline">全辞典の検索へ</span><span id="backToAllLabelShort" class="sm:hidden">全辞典</span>
         </button>
         <div class="relative">
           <button id="appearanceBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="appearanceMenu"
@@ -411,6 +425,20 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
 
       <!-- Unified Search Box -->
       <section id="searchSection" class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 space-y-3.5 transition-all">
+        <!-- 検索セット：検索対象ボタン -->
+        <div id="setTriggerWrap">
+          <button id="openSetPickerBtn" type="button" aria-haspopup="dialog"
+            class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left set-trigger-all">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              <span class="text-[11px] font-semibold text-stone-500 shrink-0">検索対象：</span>
+              <span id="setTriggerDots" class="hidden items-center gap-1 shrink-0"></span>
+              <span id="setTriggerName" class="text-xs sm:text-[13px] font-bold truncate">全辞典</span>
+              <span id="setTriggerCount" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-stone-200/80 text-stone-700 shrink-0 tabular-nums"></span>
+            </div>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-stone-500 shrink-0"></i>
+          </button>
+        </div>
+
         <div id="categoryChips" class="hidden flex-nowrap overflow-x-auto items-center gap-1.5 text-xs pt-0.5 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden select-none"></div>
 
         <form id="searchForm" class="w-full flex items-center gap-2">
@@ -614,6 +642,155 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
       </section>
     </div>
   </main>
+
+  <!-- 検索セット：セットを選ぶ（ボトムシート） -->
+  <div id="setPickerOverlay" class="hidden fixed inset-0 z-40 flex flex-col justify-end bg-slate-950/50">
+    <div id="setPickerBackdrop" class="flex-1"></div>
+    <div role="dialog" aria-modal="true" aria-label="検索対象を選ぶ"
+      class="bg-white rounded-t-3xl border-t border-stone-200 shadow-2xl flex flex-col max-h-[84%] w-full max-w-2xl mx-auto">
+      <div class="flex justify-center pt-2.5 pb-1 shrink-0">
+        <div class="w-9 h-1 rounded-full bg-stone-300"></div>
+      </div>
+      <div class="px-4 pb-2.5 flex items-center justify-between gap-2 shrink-0">
+        <h2 class="text-sm font-bold text-slate-900">検索対象を選ぶ</h2>
+        <button id="closeSetPickerBtn" type="button" aria-label="閉じる"
+          class="p-1.5 rounded-lg text-stone-500 hover:bg-stone-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="px-4 pb-3 shrink-0">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="pickerFilterInput" type="search" autocomplete="off" placeholder="セット名で絞り込む"
+            class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:bg-white focus:border-slate-900">
+          <button id="pickerFilterClearBtn" type="button" aria-label="絞り込みをクリア" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700">
+            <i data-lucide="x-circle" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="pickerListBody" class="flex-1 overflow-y-auto px-4 pb-4 space-y-4"></div>
+      <div class="px-4 py-3 border-t border-stone-200 bg-white grid grid-cols-2 gap-2 shrink-0">
+        <button id="pickerCreateBtn" type="button"
+          class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-xl">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> 新しいセットを作る
+        </button>
+        <button id="pickerManageBtn" type="button"
+          class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-800 rounded-xl">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> セットを管理
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 検索セット：作成・編集（全画面） -->
+  <div id="setEditorScreen" class="hidden fixed inset-0 z-40 set-sheet flex flex-col">
+    <div class="bg-white border-b border-stone-200 shrink-0">
+      <div class="max-w-3xl mx-auto px-3.5 h-14 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="editorBackBtn" type="button" aria-label="戻る"
+            class="p-1.5 -ml-1 rounded-lg text-stone-600 hover:bg-stone-100 shrink-0">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          </button>
+          <h2 id="editorTitle" class="text-sm font-bold text-slate-900 truncate">新しいセットを作る</h2>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="editorCountBadgeTop" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-slate-800 tabular-nums">0冊</span>
+          <button id="editorSaveTopBtn" type="button"
+            class="px-3 py-1.5 text-xs font-semibold bg-slate-900 text-white rounded-lg disabled:opacity-40">
+            保存
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="editorScrollBody" class="flex-1 overflow-y-auto">
+      <div class="max-w-3xl mx-auto px-3.5 py-4 space-y-4">
+        <div class="bg-white rounded-2xl border border-stone-200 p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="editorNameInput" class="text-xs font-bold text-slate-900">セット名</label>
+            <span id="editorLimitText" class="text-[11px] text-stone-500 tabular-nums"></span>
+          </div>
+          <input id="editorNameInput" type="text" maxlength="40" placeholder="例：英文精読、古典・漢和"
+            class="w-full px-3 py-2.5 text-sm font-medium bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:bg-white focus:border-slate-900">
+        </div>
+        <div id="editorMissingBox" class="hidden rounded-2xl border p-3.5 space-y-2.5 missing-card">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+              <span class="text-xs font-bold">収録から外れた辞典（<span id="editorMissingCount">0</span>冊）</span>
+            </div>
+            <button id="editorRemoveAllMissingBtn" type="button"
+              class="text-[11px] font-semibold underline shrink-0">すべて外す</button>
+          </div>
+          <div id="editorMissingList" class="space-y-1.5"></div>
+        </div>
+        <div id="editorDictGroups" class="space-y-3"></div>
+      </div>
+    </div>
+    <div class="bg-white border-t border-stone-200 shrink-0">
+      <div class="max-w-3xl mx-auto px-3.5 py-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-[11px] text-stone-500">選択中</div>
+          <div id="editorCountSummaryBottom" class="text-sm font-bold text-slate-900 tabular-nums">0冊</div>
+        </div>
+        <button id="editorSaveBottomBtn" type="button"
+          class="px-5 py-2.5 text-xs sm:text-sm font-semibold bg-slate-900 text-white rounded-xl disabled:opacity-40">
+          この内容で保存
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 検索セット：管理（全画面） -->
+  <div id="setManageScreen" class="hidden fixed inset-0 z-40 set-sheet flex flex-col">
+    <div class="bg-white border-b border-stone-200 shrink-0">
+      <div class="max-w-3xl mx-auto px-3.5 h-14 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="manageBackBtn" type="button" aria-label="戻る"
+            class="p-1.5 -ml-1 rounded-lg text-stone-600 hover:bg-stone-100 shrink-0">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          </button>
+          <h2 class="text-sm font-bold text-slate-900 truncate">セットを管理</h2>
+          <span id="manageCountBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 tabular-nums shrink-0">0 / 100</span>
+        </div>
+        <button id="manageCreateBtn" type="button"
+          class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-slate-900 text-white rounded-lg shrink-0">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> 新規作成
+        </button>
+      </div>
+    </div>
+    <div class="flex-1 overflow-y-auto">
+      <div class="max-w-3xl mx-auto px-3.5 py-4 space-y-4">
+        <div id="manageSetList" class="space-y-2.5"></div>
+        <section class="bg-white rounded-2xl border border-stone-200 p-3.5 space-y-2.5">
+          <h3 class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="hard-drive-download" class="w-3.5 h-3.5 text-stone-500"></i> バックアップ
+          </h3>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="exportSetsBtn" type="button"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-800 rounded-xl">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> 書き出す
+            </button>
+            <button id="importSetsBtn" type="button"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-800 rounded-xl">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> 読み込む
+            </button>
+            <input id="importFileInput" type="file" accept=".json,application/json" class="hidden">
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- 検索セット：モーダル（名前変更・削除確認） -->
+  <div id="setModalOverlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
+    <div role="dialog" aria-modal="true" class="w-full max-w-xs bg-white rounded-2xl border border-stone-200 shadow-2xl p-4 space-y-3.5">
+      <h3 id="setModalTitle" class="text-sm font-bold text-slate-900"></h3>
+      <div id="setModalBody" class="space-y-2.5"></div>
+      <div id="setModalActions" class="flex items-center justify-end gap-2 pt-1"></div>
+    </div>
+  </div>
+
+
 
   <div id="toastBox" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
   <button id="toTopBtn" type="button" class="hidden fixed bottom-5 right-5 z-40 px-3 py-1.5 text-[11px] font-semibold rounded-full border border-stone-300 bg-white/90 text-slate-600 shadow hover:bg-stone-100 transition">先頭へ</button>
@@ -1459,7 +1636,18 @@ function searchDictionary(dictData, rawQuery) {
       radicalSelectedId: '',
       radicalRem: null,
       radicalQuery: null,
-      kanjiRsPromise: null
+      kanjiRsPromise: null,
+      searchSets: [],
+      activeSetId: null,
+      pickerOpen: false,
+      pickerFilter: '',
+      manageOpen: false,
+      editorOpen: false,
+      editorReturnTo: 'picker',
+      editorTargetId: null,
+      editorDraftName: '',
+      editorDraftIds: new Set(),
+      editorMissingIds: []
     };
 
     function loadKuromojiTokenizer() {
@@ -2766,6 +2954,8 @@ function searchDictionary(dictData, rawQuery) {
       detectNewDictUpdates();
       loadDictOrder();
       loadHiddenDicts();
+      loadSearchSets();
+      initSearchSets();
       refreshSampleWords();
       renderAll();
       if (state.query.trim()) {
@@ -2819,7 +3009,9 @@ function searchDictionary(dictData, rawQuery) {
       if (state.singleBookId) {
         return dicts.filter(d => d.id === state.singleBookId);
       }
+      const activeSet = getActiveSearchSet();
       return dicts.filter(d => {
+        if (activeSet && !activeSet.dictIds.includes(d.id)) return false;
         if (state.scriptFilter !== 'auto' && d.script !== state.scriptFilter) return false;
         if (state.categoryFilter !== 'all' && d.category !== state.categoryFilter) return false;
         return true;
@@ -2844,10 +3036,15 @@ function searchDictionary(dictData, rawQuery) {
         return [{ key: 'single', label: '', items: getTargetDictionaries() }];
       }
       const allowedNdlIds = new Set(getTargetDictionaries().map(d => d.id));
+      const activeSet = getActiveSearchSet();
       const baseItems = getOrderedAllItems().filter(item => {
-        if (!item.isExternal && !allowedNdlIds.has(item.id)) return false;
-        if (!includeHidden && state.hiddenDictIds.has(item.id)) return false;
-        return true;
+        if (item.isExternal) {
+          if (activeSet) return activeSet.dictIds.includes(item.id);
+          return includeHidden || !state.hiddenDictIds.has(item.id);
+        }
+        if (!allowedNdlIds.has(item.id)) return false;
+        if (activeSet) return true;
+        return includeHidden || !state.hiddenDictIds.has(item.id);
       });
       const raw = state.query.trim();
 
@@ -3043,6 +3240,13 @@ function searchDictionary(dictData, rawQuery) {
 
       backBtn.classList.remove('hidden');
       banner.classList.remove('hidden');
+      {
+        const activeSet = getActiveSearchSet();
+        const bl = document.getElementById('backToAllLabelLong');
+        const bs = document.getElementById('backToAllLabelShort');
+        if (bl) bl.textContent = activeSet ? `「${activeSet.name}」の検索へ` : '全辞典の検索へ';
+        if (bs) bs.textContent = activeSet ? activeSet.name : '全辞典';
+      }
 
       const isKanwa = isKanwaDict(meta);
       const isKogo = isKogoDict(meta);
@@ -3123,7 +3327,7 @@ function searchDictionary(dictData, rawQuery) {
             </div>
             <button type="button" data-exit-single="1"
               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold shrink-0 transition">
-              <i data-lucide="arrow-left" class="w-3 h-3"></i> 全辞典へ戻る
+              <i data-lucide="arrow-left" class="w-3 h-3"></i> ${getActiveSearchSet() ? `「${escapeHtml(getActiveSearchSet().name)}」へ戻る` : '全辞典へ戻る'}
             </button>
           </div>
 
@@ -3192,7 +3396,9 @@ function searchDictionary(dictData, rawQuery) {
       if (state.singleBookId) {
         return dicts.filter(d => d.id === state.singleBookId);
       }
+      const activeSet = getActiveSearchSet();
       return dicts.filter(d => {
+        if (activeSet && !activeSet.dictIds.includes(d.id)) return false;
         if (state.scriptFilter !== 'auto' && d.script !== state.scriptFilter) return false;
         if (state.categoryFilter !== 'all' && d.category !== state.categoryFilter) return false;
         return true;
@@ -3337,7 +3543,14 @@ function searchDictionary(dictData, rawQuery) {
         box.innerHTML = '';
         return;
       }
-      const cats = Array.from(new Set((state.catalog.dictionaries || []).map(d => d.category).filter(Boolean)));
+      let catSource = state.catalog.dictionaries || [];
+      const activeSet = getActiveSearchSet();
+      if (activeSet) {
+        const idSet = new Set(activeSet.dictIds);
+        catSource = catSource.filter(d => idSet.has(d.id));
+      }
+      const cats = Array.from(new Set(catSource.map(d => d.category).filter(Boolean)));
+      if (state.categoryFilter !== 'all' && !cats.includes(state.categoryFilter)) state.categoryFilter = 'all';
       if (cats.length <= 1) {
         box.classList.add('hidden');
         box.classList.remove('flex');
@@ -3346,7 +3559,7 @@ function searchDictionary(dictData, rawQuery) {
       }
       box.classList.remove('hidden');
       box.classList.add('flex');
-      const CAT_SHORT_LABELS = { '国語・ことば': '国語', '古語・古文': '古語', '漢和・漢字': '漢和', '英語': '外国語' };
+      const CAT_SHORT_LABELS = { '国語・ことば': '国語', '古語・古文': '古語', '漢和・漢字': '漢和', '英語': '英語' };
       const oneSet = ['all', ...cats].map(c => {
         const active = state.categoryFilter === c;
         const label = c === 'all' ? 'すべて' : (CAT_SHORT_LABELS[c] || c);
@@ -3366,7 +3579,7 @@ function searchDictionary(dictData, rawQuery) {
       if (!btn || !panel || !listEl) return;
 
       const targets = getOrderPanelItems();
-      if (state.singleBookId || targets.length <= 1) {
+      if (state.singleBookId || getActiveSearchSet() || targets.length <= 1) {
         btn.classList.add('hidden');
         panel.classList.add('hidden');
         state.isOrderOpen = false;
@@ -5050,10 +5263,701 @@ function renderSaitoCard(meta, raw, counters) {
       `).join('') + moreBtn;
     }
 
+
+    // ===== 検索セット（ユーザー定義の検索対象セット） =====
+    const SETS_KEY = 'ndl_dict_hub_search_sets_v1';
+    const MAX_SETS = 100;
+    const SET_CAT_ORDER = ['国語・ことば', '古語', '漢和・漢字', '英語', 'フランス語', '百科事典'];
+    const SET_CAT_COLORS = { '国語・ことば': '#7E46A8', '古語': '#9C6F49', '漢和・漢字': '#18825B', '英語': '#D13B57', 'フランス語': '#2B7CC4', '百科事典': '#1E3A8A' };
+    const SET_EXT_COLOR = '#0EA5E9';
+
+    function setDictById() {
+      const map = {};
+      ((state.catalog && state.catalog.dictionaries) || []).forEach(d => { map[d.id] = d; });
+      EXTERNAL_DICTS.forEach(d => { map[d.id] = d; });
+      return map;
+    }
+
+    function loadSearchSets() {
+      try {
+        const raw = localStorage.getItem(SETS_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        const sets = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.sets) ? parsed.sets : []);
+        state.searchSets = sets.filter(s => s && typeof s.name === 'string' && Array.isArray(s.dictIds))
+          .slice(0, MAX_SETS)
+          .map(s => ({ id: String(s.id || ''), name: s.name, pinned: Boolean(s.pinned), dictIds: s.dictIds.filter(x => typeof x === 'string') }));
+        const aid = parsed && !Array.isArray(parsed) ? parsed.activeSetId : null;
+        state.activeSetId = state.searchSets.some(s => s.id === aid) ? aid : null;
+      } catch (e) {}
+    }
+
+    function persistSearchSets() {
+      try {
+        localStorage.setItem(SETS_KEY, JSON.stringify({ version: 1, sets: state.searchSets, activeSetId: state.activeSetId }));
+      } catch (e) {}
+    }
+
+    function getActiveSearchSet() {
+      if (!state.activeSetId) return null;
+      return state.searchSets.find(s => s.id === state.activeSetId) || null;
+    }
+
+    function splitSetDictIds(dictIds) {
+      const byId = setDictById();
+      const catalogIds = [], extIds = [], missingIds = [];
+      (dictIds || []).forEach(id => {
+        if (byId[id]) {
+          if (byId[id].isExternal) extIds.push(id);
+          else catalogIds.push(id);
+        } else missingIds.push(id);
+      });
+      return { catalogIds, extIds, missingIds };
+    }
+
+    function formatSetCount(dictIds) {
+      const { catalogIds, extIds } = splitSetDictIds(dictIds);
+      if (catalogIds.length > 0 && extIds.length > 0) return `${catalogIds.length}冊＋外部${extIds.length}`;
+      if (extIds.length > 0) return `外部${extIds.length}`;
+      return `${catalogIds.length}冊`;
+    }
+
+    function getSetCategoryDots(dictIds) {
+      const byId = setDictById();
+      const { catalogIds, extIds } = splitSetDictIds(dictIds);
+      const present = [];
+      const seen = new Set();
+      catalogIds.forEach(id => {
+        const c = byId[id] && byId[id].category;
+        if (c && !seen.has(c)) { seen.add(c); present.push(c); }
+      });
+      const ordered = SET_CAT_ORDER.filter(c => seen.has(c));
+      present.forEach(c => { if (!ordered.includes(c)) ordered.push(c); });
+      const colors = ordered.map(c => SET_CAT_COLORS[c] || '#78716c');
+      if (extIds.length > 0) colors.push(SET_EXT_COLOR);
+      return colors;
+    }
+
+    function renderSetDotsHtml(colors) {
+      return colors.map(c => `<span class="w-2 h-2 rounded-full shrink-0" style="background:${c}"></span>`).join('');
+    }
+
+    function getOrderedSetsForDisplay() {
+      const pinned = state.searchSets.filter(s => s.pinned);
+      const others = state.searchSets.filter(s => !s.pinned);
+      return { pinned, others };
+    }
+
+    function renderSetTrigger() {
+      const wrap = document.getElementById('setTriggerWrap');
+      const btn = document.getElementById('openSetPickerBtn');
+      if (!wrap || !btn) return;
+      if (state.singleBookId || !state.catalog) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      const dotsEl = document.getElementById('setTriggerDots');
+      const nameEl = document.getElementById('setTriggerName');
+      const countEl = document.getElementById('setTriggerCount');
+      const activeSet = getActiveSearchSet();
+      if (!activeSet) {
+        btn.className = 'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left set-trigger-all';
+        dotsEl.classList.add('hidden');
+        dotsEl.classList.remove('inline-flex');
+        dotsEl.innerHTML = '';
+        nameEl.textContent = '全辞典';
+        const all = (state.catalog.dictionaries || []);
+        const visibleCatalog = all.filter(d => !state.hiddenDictIds.has(d.id)).length;
+        const visibleExt = EXTERNAL_DICTS.filter(d => !state.hiddenDictIds.has(d.id)).length;
+        countEl.textContent = visibleExt > 0 ? `${visibleCatalog}冊＋外部${visibleExt}` : `${visibleCatalog}冊`;
+        countEl.className = 'text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-stone-200/80 text-stone-700 shrink-0 tabular-nums';
+      } else {
+        btn.className = 'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left set-trigger-active';
+        dotsEl.innerHTML = renderSetDotsHtml(getSetCategoryDots(activeSet.dictIds));
+        dotsEl.classList.remove('hidden');
+        dotsEl.classList.add('inline-flex');
+        nameEl.textContent = activeSet.name;
+        countEl.textContent = formatSetCount(activeSet.dictIds);
+        countEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white shrink-0 tabular-nums';
+      }
+    }
+
+    function renderSetPicker() {
+      const overlay = document.getElementById('setPickerOverlay');
+      if (!overlay) return;
+      overlay.classList.toggle('hidden', !state.pickerOpen);
+      if (!state.pickerOpen) return;
+      const filterInput = document.getElementById('pickerFilterInput');
+      if (filterInput && filterInput.value !== state.pickerFilter) filterInput.value = state.pickerFilter;
+      const clearBtn = document.getElementById('pickerFilterClearBtn');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !state.pickerFilter);
+      const q = state.pickerFilter.trim().toLowerCase();
+      const { pinned, others } = getOrderedSetsForDisplay();
+      const matchFn = s => !q || s.name.toLowerCase().includes(q);
+      const filteredPinned = pinned.filter(matchFn);
+      const filteredOthers = others.filter(matchFn);
+      const body = document.getElementById('pickerListBody');
+      if (!body) return;
+      let html = '';
+      if (!q || '全辞典'.includes(q)) {
+        const isAllActive = state.activeSetId === null;
+        const all = (state.catalog && state.catalog.dictionaries) || [];
+        const visibleCatalog = all.filter(d => !state.hiddenDictIds.has(d.id)).length;
+        const visibleExt = EXTERNAL_DICTS.filter(d => !state.hiddenDictIds.has(d.id)).length;
+        html += `
+          <div>
+            <button type="button" data-pick-set="__all__"
+              class="w-full flex items-center justify-between gap-2.5 px-3.5 py-3 rounded-2xl border text-left ${isAllActive ? 'border-slate-900 bg-stone-50' : 'border-stone-200 bg-white hover:bg-stone-50'}">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-slate-900">全辞典</span>
+                  <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-stone-200/80 text-stone-700 tabular-nums">${visibleCatalog}冊＋外部${visibleExt}</span>
+                </div>
+              </div>
+              ${isAllActive ? '<i data-lucide="check" class="w-4 h-4 text-slate-900 shrink-0"></i>' : ''}
+            </button>
+          </div>`;
+      }
+      const renderSetRow = (s) => {
+        const active = state.activeSetId === s.id;
+        const dots = getSetCategoryDots(s.dictIds);
+        const { missingIds } = splitSetDictIds(s.dictIds);
+        return `
+          <button type="button" data-pick-set="${escapeHtml(s.id)}"
+            class="w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border text-left ${active ? 'border-slate-900 bg-stone-50' : 'border-stone-200 bg-white hover:bg-stone-50'}">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center gap-1.5 min-w-0">
+                ${s.pinned ? '<i data-lucide="pin" class="w-3.5 h-3.5 text-stone-500 shrink-0"></i>' : ''}
+                <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(s.name)}</span>
+                ${missingIds.length > 0 ? '<span class="w-2 h-2 rounded-full bg-amber-500 shrink-0" title="収録から外れた辞典あり"></span>' : ''}
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1">${renderSetDotsHtml(dots)}</span>
+                <span class="text-[11px] text-stone-500 tabular-nums">${escapeHtml(formatSetCount(s.dictIds))}</span>
+              </div>
+            </div>
+            ${active ? '<i data-lucide="check" class="w-4 h-4 text-slate-900 shrink-0"></i>' : ''}
+          </button>`;
+      };
+      if (filteredPinned.length > 0) {
+        html += `
+          <div class="space-y-1.5">
+            <div class="px-1 text-[11px] font-bold text-stone-500 flex items-center gap-1">
+              <i data-lucide="pin" class="w-3 h-3"></i> ピン留め
+            </div>
+            <div class="space-y-1.5">${filteredPinned.map(renderSetRow).join('')}</div>
+          </div>`;
+      }
+      if (filteredOthers.length > 0) {
+        html += `
+          <div class="space-y-1.5">
+            <div class="px-1 text-[11px] font-bold text-stone-500">その他のセット</div>
+            <div class="space-y-1.5">${filteredOthers.map(renderSetRow).join('')}</div>
+          </div>`;
+      }
+      if (filteredPinned.length === 0 && filteredOthers.length === 0 && q && !'全辞典'.includes(q)) {
+        html = `<div class="py-8 text-center text-xs text-stone-500">「${escapeHtml(state.pickerFilter)}」に一致するセットはありません</div>`;
+      }
+      body.innerHTML = html;
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function openSetEditor(setId, returnTo) {
+      state.editorReturnTo = returnTo || 'picker';
+      state.editorTargetId = setId || null;
+      if (setId) {
+        const target = state.searchSets.find(s => s.id === setId);
+        if (!target) return;
+        const { catalogIds, extIds, missingIds } = splitSetDictIds(target.dictIds);
+        state.editorDraftName = target.name;
+        state.editorDraftIds = new Set([...catalogIds, ...extIds]);
+        state.editorMissingIds = [...missingIds];
+      } else {
+        if (state.searchSets.length >= MAX_SETS) {
+          showToast(`セットは最大${MAX_SETS}件まで作成できます`);
+          return;
+        }
+        state.editorDraftName = '';
+        state.editorDraftIds = new Set();
+        state.editorMissingIds = [];
+      }
+      state.pickerOpen = false;
+      state.manageOpen = false;
+      state.editorOpen = true;
+      renderAll();
+      const sb = document.getElementById('editorScrollBody');
+      if (sb) sb.scrollTop = 0;
+    }
+
+    function updateEditorCountsOnly() {
+      const label = formatSetCount(Array.from(state.editorDraftIds));
+      const top = document.getElementById('editorCountBadgeTop');
+      const bottom = document.getElementById('editorCountSummaryBottom');
+      if (top) top.textContent = label;
+      if (bottom) bottom.textContent = label;
+      const canSave = state.editorDraftName.trim().length > 0 && state.editorDraftIds.size > 0;
+      const t = document.getElementById('editorSaveTopBtn');
+      const b = document.getElementById('editorSaveBottomBtn');
+      if (t) t.disabled = !canSave;
+      if (b) b.disabled = !canSave;
+    }
+
+    function renderSetEditor() {
+      const screen = document.getElementById('setEditorScreen');
+      if (!screen) return;
+      screen.classList.toggle('hidden', !state.editorOpen);
+      if (!state.editorOpen) return;
+      document.getElementById('editorTitle').textContent = state.editorTargetId ? 'セットを編集' : '新しいセットを作る';
+      const nameInput = document.getElementById('editorNameInput');
+      if (nameInput && nameInput.value !== state.editorDraftName) nameInput.value = state.editorDraftName;
+      document.getElementById('editorLimitText').textContent = `${state.searchSets.length} / ${MAX_SETS}`;
+      const missingBox = document.getElementById('editorMissingBox');
+      if (state.editorMissingIds.length > 0) {
+        missingBox.classList.remove('hidden');
+        document.getElementById('editorMissingCount').textContent = String(state.editorMissingIds.length);
+        document.getElementById('editorMissingList').innerHTML = state.editorMissingIds.map(mid => `
+          <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white/80 border border-amber-300/70">
+            <span class="text-xs font-semibold truncate">${escapeHtml(mid)}</span>
+            <button type="button" data-remove-missing="${escapeHtml(mid)}" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-900 shrink-0">外す</button>
+          </div>`).join('');
+      } else {
+        missingBox.classList.add('hidden');
+      }
+      const groupsEl = document.getElementById('editorDictGroups');
+      if (!groupsEl) return;
+      const dicts = (state.catalog && state.catalog.dictionaries) || [];
+      const catsPresent = [];
+      dicts.forEach(d => { if (d.category && !catsPresent.includes(d.category)) catsPresent.push(d.category); });
+      const orderedCats = SET_CAT_ORDER.filter(c => catsPresent.includes(c));
+      catsPresent.forEach(c => { if (!orderedCats.includes(c)) orderedCats.push(c); });
+      let html = orderedCats.map(cat => {
+        const group = dicts.filter(d => d.category === cat);
+        const selectedCount = group.filter(d => state.editorDraftIds.has(d.id)).length;
+        const allSelected = group.length > 0 && selectedCount === group.length;
+        const color = SET_CAT_COLORS[cat] || '#78716c';
+        return `
+          <section class="bg-white rounded-2xl border border-stone-200 overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-stone-50 border-b border-stone-200 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+                <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(cat)}</span>
+                <span class="text-[11px] font-semibold text-stone-500 tabular-nums">${selectedCount} / ${group.length}</span>
+              </div>
+              <button type="button" data-bulk-cat="${escapeHtml(cat)}"
+                class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-stone-200 bg-white hover:bg-stone-100 text-slate-700 shrink-0">
+                ${allSelected ? '解除' : 'すべて選択'}
+              </button>
+            </div>
+            <div class="divide-y divide-stone-100">
+              ${group.map(d => {
+                const checked = state.editorDraftIds.has(d.id);
+                return `
+                  <label class="flex items-center gap-3 px-3.5 py-2.5 cursor-pointer hover:bg-stone-50">
+                    <input type="checkbox" data-editor-dict="${escapeHtml(d.id)}" ${checked ? 'checked' : ''} class="w-4 h-4 rounded accent-slate-900 shrink-0">
+                    <div class="min-w-0 flex-1">
+                      <div class="text-xs sm:text-[13px] font-medium text-slate-900 leading-snug">${escapeHtml(d.title)}</div>
+                      <div class="flex items-center gap-1.5 mt-0.5">
+                        ${d.frames ? `<span class="text-[10.5px] text-stone-500 tabular-nums">${Number(d.frames).toLocaleString()}コマ</span>` : ''}
+                        ${d.hasFullIndex ? '<span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-stone-100 text-stone-600">全見出し語対応</span>' : ''}
+                      </div>
+                    </div>
+                  </label>`;
+              }).join('')}
+            </div>
+          </section>`;
+      }).join('');
+      const extSelected = EXTERNAL_DICTS.filter(d => state.editorDraftIds.has(d.id)).length;
+      html += `
+        <section class="bg-white rounded-2xl border border-stone-200 overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-stone-50 border-b border-stone-200 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${SET_EXT_COLOR}"></span>
+              <span class="text-xs font-bold text-slate-900">外部辞典</span>
+              <span class="text-[11px] font-semibold text-stone-500 tabular-nums">${extSelected} / ${EXTERNAL_DICTS.length}</span>
+            </div>
+          </div>
+          <div class="divide-y divide-stone-100">
+            ${EXTERNAL_DICTS.map(d => {
+              const checked = state.editorDraftIds.has(d.id);
+              return `
+                <label class="flex items-center gap-3 px-3.5 py-2.5 cursor-pointer hover:bg-stone-50">
+                  <input type="checkbox" data-editor-dict="${escapeHtml(d.id)}" ${checked ? 'checked' : ''} class="w-4 h-4 rounded accent-slate-900 shrink-0">
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs sm:text-[13px] font-medium text-slate-900">${escapeHtml(d.title)}</div>
+                    <div class="text-[10.5px] text-stone-500">${escapeHtml(d.domain || '')}</div>
+                  </div>
+                </label>`;
+            }).join('')}
+          </div>
+        </section>`;
+      groupsEl.innerHTML = html;
+      updateEditorCountsOnly();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function saveSetEditor() {
+      const name = state.editorDraftName.trim();
+      if (!name || state.editorDraftIds.size === 0) return;
+      const nextDictIds = [...Array.from(state.editorDraftIds), ...state.editorMissingIds];
+      if (state.editorTargetId) {
+        const target = state.searchSets.find(s => s.id === state.editorTargetId);
+        if (target) {
+          target.name = name;
+          target.dictIds = nextDictIds;
+        }
+        showToast(`「${name}」を保存しました`);
+      } else {
+        if (state.searchSets.length >= MAX_SETS) {
+          showToast(`セットは最大${MAX_SETS}件までです`);
+          return;
+        }
+        const newId = 'set_' + Date.now();
+        state.searchSets.push({ id: newId, name, pinned: false, dictIds: nextDictIds });
+        state.activeSetId = newId;
+        state.singleBookId = null;
+        showToast(`「${name}」を作成しました`);
+      }
+      persistSearchSets();
+      state.editorOpen = false;
+      if (state.editorReturnTo === 'manage') state.manageOpen = true;
+      renderAll();
+    }
+
+    function renderSetManage() {
+      const screen = document.getElementById('setManageScreen');
+      if (!screen) return;
+      screen.classList.toggle('hidden', !state.manageOpen);
+      if (!state.manageOpen) return;
+      document.getElementById('manageCountBadge').textContent = `${state.searchSets.length} / ${MAX_SETS}`;
+      const listEl = document.getElementById('manageSetList');
+      if (!listEl) return;
+      if (state.searchSets.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-stone-200 p-6 text-center space-y-2">
+            <div class="text-xs font-semibold text-stone-600">作成されたセットはまだありません</div>
+            <button type="button" id="emptyManageCreateBtn" class="px-3.5 py-2 text-xs font-semibold bg-slate-900 text-white rounded-xl">新しいセットを作る</button>
+          </div>`;
+        return;
+      }
+      const { pinned, others } = getOrderedSetsForDisplay();
+      const renderGroup = (title, groupSets) => {
+        if (groupSets.length === 0) return '';
+        return `
+          <div class="space-y-2">
+            <div class="px-1 text-[11px] font-bold text-stone-500">${escapeHtml(title)}</div>
+            ${groupSets.map((s, idx) => {
+              const dots = getSetCategoryDots(s.dictIds);
+              const { missingIds } = splitSetDictIds(s.dictIds);
+              const isFirst = idx === 0;
+              const isLast = idx === groupSets.length - 1;
+              return `
+                <article class="bg-white rounded-2xl border border-stone-200 p-3.5 space-y-2.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0 flex-1 space-y-1">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <h3 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(s.name)}</h3>
+                        ${state.activeSetId === s.id ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-900 text-white shrink-0">使用中</span>' : ''}
+                      </div>
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="inline-flex items-center gap-1">${renderSetDotsHtml(dots)}</span>
+                        <span class="text-[11px] text-stone-500 tabular-nums">${escapeHtml(formatSetCount(s.dictIds))}</span>
+                        ${missingIds.length > 0 ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">収録外 ${missingIds.length}冊</span>` : ''}
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" data-pin-set="${escapeHtml(s.id)}" title="${s.pinned ? 'ピン留めを外す' : 'ピン留め'}"
+                        class="p-1.5 rounded-lg border ${s.pinned ? 'bg-slate-900 text-white border-slate-900' : 'bg-stone-50 text-stone-500 border-stone-200 hover:bg-stone-100'}">
+                        <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button type="button" data-move-up="${escapeHtml(s.id)}" ${isFirst ? 'disabled' : ''} title="上へ移動"
+                        class="p-1.5 rounded-lg border border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 disabled:opacity-30">
+                        <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button type="button" data-move-down="${escapeHtml(s.id)}" ${isLast ? 'disabled' : ''} title="下へ移動"
+                        class="p-1.5 rounded-lg border border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 disabled:opacity-30">
+                        <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-stone-100">
+                    <button type="button" data-edit-set="${escapeHtml(s.id)}"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-stone-100 hover:bg-stone-200 text-slate-800">
+                      <i data-lucide="list-checks" class="w-3 h-3"></i> 辞典を編集
+                    </button>
+                    <button type="button" data-rename-set="${escapeHtml(s.id)}"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-stone-100 hover:bg-stone-200 text-slate-800">
+                      <i data-lucide="pencil" class="w-3 h-3"></i> 名前変更
+                    </button>
+                    <button type="button" data-dup-set="${escapeHtml(s.id)}"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-stone-100 hover:bg-stone-200 text-slate-800">
+                      <i data-lucide="copy" class="w-3 h-3"></i> 複製
+                    </button>
+                    <button type="button" data-del-set="${escapeHtml(s.id)}"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-red-50 text-red-700 ml-auto">
+                      <i data-lucide="trash-2" class="w-3 h-3"></i> 削除
+                    </button>
+                  </div>
+                </article>`;
+            }).join('')}
+          </div>`;
+      };
+      listEl.innerHTML =
+        renderGroup('ピン留め', pinned) +
+        renderGroup(pinned.length > 0 ? 'その他のセット' : 'セット一覧', others);
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function moveSetInGroup(setId, dir) {
+      const target = state.searchSets.find(s => s.id === setId);
+      if (!target) return;
+      const groupIndices = [];
+      state.searchSets.forEach((s, i) => {
+        if (Boolean(s.pinned) === Boolean(target.pinned)) groupIndices.push(i);
+      });
+      const posInGroup = groupIndices.findIndex(i => state.searchSets[i].id === setId);
+      const swapPos = posInGroup + dir;
+      if (posInGroup < 0 || swapPos < 0 || swapPos >= groupIndices.length) return;
+      const iA = groupIndices[posInGroup];
+      const iB = groupIndices[swapPos];
+      const tmp = state.searchSets[iA];
+      state.searchSets[iA] = state.searchSets[iB];
+      state.searchSets[iB] = tmp;
+      persistSearchSets();
+      renderAll();
+    }
+
+    function closeSetModal() {
+      document.getElementById('setModalOverlay').classList.add('hidden');
+    }
+
+    function openRenameSetModal(setId) {
+      const target = state.searchSets.find(s => s.id === setId);
+      if (!target) return;
+      document.getElementById('setModalTitle').textContent = 'セット名を変更';
+      document.getElementById('setModalBody').innerHTML = `
+        <input id="setModalRenameInput" type="text" maxlength="40" value="${escapeHtml(target.name)}"
+          class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:bg-white focus:border-slate-900">`;
+      document.getElementById('setModalActions').innerHTML = `
+        <button type="button" id="setModalCancelBtn" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-stone-100 text-slate-700">キャンセル</button>
+        <button type="button" id="setModalConfirmBtn" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white">変更する</button>`;
+      document.getElementById('setModalOverlay').classList.remove('hidden');
+      const input = document.getElementById('setModalRenameInput');
+      input.focus();
+      input.select();
+      document.getElementById('setModalCancelBtn').addEventListener('click', closeSetModal);
+      document.getElementById('setModalConfirmBtn').addEventListener('click', () => {
+        const next = input.value.trim();
+        if (!next) return;
+        target.name = next;
+        persistSearchSets();
+        closeSetModal();
+        renderAll();
+        showToast('セット名を変更しました');
+      });
+    }
+
+    function openDeleteSetModal(setId) {
+      const target = state.searchSets.find(s => s.id === setId);
+      if (!target) return;
+      document.getElementById('setModalTitle').textContent = 'セットを削除';
+      document.getElementById('setModalBody').innerHTML = `
+        <p class="text-xs text-stone-600 leading-relaxed">「<strong class="text-slate-900">${escapeHtml(target.name)}</strong>」を削除しますか？</p>`;
+      document.getElementById('setModalActions').innerHTML = `
+        <button type="button" id="setModalCancelBtn" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-stone-100 text-slate-700">キャンセル</button>
+        <button type="button" id="setModalConfirmBtn" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-red-600 text-white">削除する</button>`;
+      document.getElementById('setModalOverlay').classList.remove('hidden');
+      document.getElementById('setModalCancelBtn').addEventListener('click', closeSetModal);
+      document.getElementById('setModalConfirmBtn').addEventListener('click', () => {
+        state.searchSets = state.searchSets.filter(s => s.id !== setId);
+        if (state.activeSetId === setId) state.activeSetId = null;
+        persistSearchSets();
+        closeSetModal();
+        renderAll();
+        showToast(`「${target.name}」を削除しました`);
+      });
+    }
+
+    function initSearchSets() {
+      const trigger = document.getElementById('openSetPickerBtn');
+      if (!trigger) return;
+      trigger.addEventListener('click', () => {
+        state.pickerFilter = '';
+        state.pickerOpen = true;
+        renderAll();
+      });
+      const closePicker = () => { state.pickerOpen = false; renderAll(); };
+      document.getElementById('closeSetPickerBtn').addEventListener('click', closePicker);
+      document.getElementById('setPickerBackdrop').addEventListener('click', closePicker);
+      document.getElementById('pickerFilterInput').addEventListener('input', (e) => {
+        state.pickerFilter = e.target.value;
+        renderSetPicker();
+      });
+      document.getElementById('pickerFilterClearBtn').addEventListener('click', () => {
+        state.pickerFilter = '';
+        renderSetPicker();
+      });
+      document.getElementById('pickerListBody').addEventListener('click', (e) => {
+        const row = e.target.closest('[data-pick-set]');
+        if (!row) return;
+        const val = row.dataset.pickSet;
+        state.activeSetId = val === '__all__' ? null : val;
+        state.categoryFilter = 'all';
+        state.pickerOpen = false;
+        persistSearchSets();
+        renderAll();
+      });
+      document.getElementById('pickerCreateBtn').addEventListener('click', () => openSetEditor(null, 'picker'));
+      document.getElementById('pickerManageBtn').addEventListener('click', () => {
+        state.pickerOpen = false;
+        state.manageOpen = true;
+        renderAll();
+      });
+      document.getElementById('editorBackBtn').addEventListener('click', () => {
+        state.editorOpen = false;
+        if (state.editorReturnTo === 'manage') state.manageOpen = true;
+        else if (state.editorReturnTo === 'picker') state.pickerOpen = true;
+        renderAll();
+      });
+      document.getElementById('editorNameInput').addEventListener('input', (e) => {
+        state.editorDraftName = e.target.value;
+        updateEditorCountsOnly();
+      });
+      document.getElementById('editorSaveTopBtn').addEventListener('click', saveSetEditor);
+      document.getElementById('editorSaveBottomBtn').addEventListener('click', saveSetEditor);
+      document.getElementById('editorRemoveAllMissingBtn').addEventListener('click', () => {
+        state.editorMissingIds = [];
+        renderSetEditor();
+      });
+      document.getElementById('editorMissingList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-missing]');
+        if (!btn) return;
+        state.editorMissingIds = state.editorMissingIds.filter(x => x !== btn.dataset.removeMissing);
+        renderSetEditor();
+      });
+      document.getElementById('editorDictGroups').addEventListener('click', (e) => {
+        const bulkBtn = e.target.closest('[data-bulk-cat]');
+        if (!bulkBtn) return;
+        const cat = bulkBtn.dataset.bulkCat;
+        const group = ((state.catalog && state.catalog.dictionaries) || []).filter(d => d.category === cat);
+        const allSelected = group.length > 0 && group.every(d => state.editorDraftIds.has(d.id));
+        group.forEach(d => {
+          if (allSelected) state.editorDraftIds.delete(d.id);
+          else state.editorDraftIds.add(d.id);
+        });
+        renderSetEditor();
+      });
+      document.getElementById('editorDictGroups').addEventListener('change', (e) => {
+        const cb = e.target.closest('input[data-editor-dict]');
+        if (!cb) return;
+        if (cb.checked) state.editorDraftIds.add(cb.dataset.editorDict);
+        else state.editorDraftIds.delete(cb.dataset.editorDict);
+        renderSetEditor();
+      });
+      document.getElementById('manageBackBtn').addEventListener('click', () => {
+        state.manageOpen = false;
+        renderAll();
+      });
+      document.getElementById('manageCreateBtn').addEventListener('click', () => openSetEditor(null, 'manage'));
+      document.getElementById('manageSetList').addEventListener('click', (e) => {
+        if (e.target.closest('#emptyManageCreateBtn')) { openSetEditor(null, 'manage'); return; }
+        const pinBtn = e.target.closest('[data-pin-set]');
+        if (pinBtn) {
+          const s = state.searchSets.find(x => x.id === pinBtn.dataset.pinSet);
+          if (s) { s.pinned = !s.pinned; persistSearchSets(); renderAll(); }
+          return;
+        }
+        const upBtn = e.target.closest('[data-move-up]');
+        if (upBtn) { moveSetInGroup(upBtn.dataset.moveUp, -1); return; }
+        const downBtn = e.target.closest('[data-move-down]');
+        if (downBtn) { moveSetInGroup(downBtn.dataset.moveDown, 1); return; }
+        const editBtn = e.target.closest('[data-edit-set]');
+        if (editBtn) { openSetEditor(editBtn.dataset.editSet, 'manage'); return; }
+        const renameBtn = e.target.closest('[data-rename-set]');
+        if (renameBtn) { openRenameSetModal(renameBtn.dataset.renameSet); return; }
+        const dupBtn = e.target.closest('[data-dup-set]');
+        if (dupBtn) {
+          if (state.searchSets.length >= MAX_SETS) {
+            showToast(`セットは最大${MAX_SETS}件までです`);
+            return;
+          }
+          const src = state.searchSets.find(x => x.id === dupBtn.dataset.dupSet);
+          if (!src) return;
+          const copy = { id: 'set_' + Date.now(), name: `${src.name}のコピー`, pinned: false, dictIds: [...src.dictIds] };
+          state.searchSets.push(copy);
+          persistSearchSets();
+          renderAll();
+          showToast(`「${copy.name}」を作成しました`);
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-set]');
+        if (delBtn) openDeleteSetModal(delBtn.dataset.delSet);
+      });
+      document.getElementById('exportSetsBtn').addEventListener('click', () => {
+        const payload = JSON.stringify({ version: 1, sets: state.searchSets }, null, 2);
+        try {
+          const blob = new Blob([payload], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'ndl-dict-hub-sets.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast(`${state.searchSets.length}件のセットを書き出しました`);
+        } catch (err) {
+          showToast('書き出しに失敗しました');
+        }
+      });
+      const importFileInput = document.getElementById('importFileInput');
+      document.getElementById('importSetsBtn').addEventListener('click', () => {
+        importFileInput.value = '';
+        importFileInput.click();
+      });
+      importFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.sets) ? parsed.sets : null);
+            if (!incoming) {
+              showToast('読み込めないファイル形式です');
+              return;
+            }
+            let added = 0;
+            incoming.forEach(item => {
+              if (state.searchSets.length >= MAX_SETS) return;
+              if (!item || typeof item.name !== 'string' || !Array.isArray(item.dictIds)) return;
+              state.searchSets.push({
+                id: 'set_' + Date.now() + '_' + added,
+                name: item.name.trim() || '名称未設定',
+                pinned: Boolean(item.pinned),
+                dictIds: item.dictIds.filter(x => typeof x === 'string')
+              });
+              added++;
+            });
+            persistSearchSets();
+            renderAll();
+            showToast(`${added}件のセットを読み込みました`);
+          } catch (err) {
+            showToast('ファイルの読み込みに失敗しました');
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
     function renderAll() {
       renderTabs();
       renderSingleBanner();
       renderCategories();
+      renderSetTrigger();
+      renderSetPicker();
+      renderSetEditor();
+      renderSetManage();
       renderRadicalPicker();
       renderFeedback();
       renderSampleWords();
