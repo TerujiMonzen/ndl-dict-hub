@@ -3991,7 +3991,7 @@ function searchDictionary(dictData, rawQuery) {
       return `p.${loc.page}${side ? ' ' + side : ''}${loc.column ? ' ' + loc.column + '段' : ''}`;
     }
 
-    function concItemHtml(it, theme, extraCls) {
+    function concItemHtml(it, theme, extraCls, btnsHtml) {
       const locs = Array.isArray(it.locations) ? it.locations : [];
       const chipFor = (l) => {
         const url = concLocUrl(l);
@@ -4039,6 +4039,7 @@ ${it.backrefs.map((t, i) => {
           ${headHtml}
           ${locsHtml}
         </div>
+        ${btnsHtml || ''}
         ${relHtml}
         ${backHtml}
       </div>`;
@@ -4054,7 +4055,7 @@ function saitoLocLabel(loc) {
       return `p.${loc.page}${side ? ' ' + side : ''}${loc.column ? ' ' + loc.column + '段' : ''}`;
     }
 
-function saitoItemHtml(it, theme, extraCls) {
+function saitoItemHtml(it, theme, extraCls, btnsHtml) {
       const locs = Array.isArray(it.locations) ? it.locations : [];
       const chipFor = (l) => {
         const url = saitoLocUrl(l);
@@ -4102,6 +4103,7 @@ ${it.backrefs.map((t, i) => {
           ${headHtml}
           ${locsHtml}
         </div>
+        ${btnsHtml || ''}
         ${relHtml}
         ${backHtml}
       </div>`;
@@ -4222,8 +4224,7 @@ ${it.backrefs.map((t, i) => {
             </div>` : '';
         return `${cardOpen(badge)}
             ${allItemsC.length ? `<div class="contains-area"><div class="space-y-2 divide-y divide-stone-100">
-              ${concItemHtml(allItemsC[0], theme)}
-              ${openBtns}
+              ${concItemHtml(allItemsC[0], theme, '', openBtns)}
               ${allItemsC.slice(1).map((it, i) => concItemHtml(it, theme, packedFoldCls(i + 1))).join('')}
             </div>${packedFoldBtn(allItemsC.length)}</div>` : ''}
             ${headHtml}
@@ -4366,8 +4367,7 @@ function renderSaitoCard(meta, raw, counters) {
             </div>` : '';
         return `${cardOpen(badge)}
             ${allItemsS.length ? `<div class="contains-area"><div class="space-y-2 divide-y divide-stone-100">
-              ${saitoItemHtml(allItemsS[0], theme)}
-              ${openBtns}
+              ${saitoItemHtml(allItemsS[0], theme, '', openBtns)}
               ${allItemsS.slice(1).map((it, i) => saitoItemHtml(it, theme, packedFoldCls(i + 1))).join('')}
             </div>${packedFoldBtn(allItemsS.length)}</div>` : ''}
             ${headHtml}
