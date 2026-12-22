@@ -5804,9 +5804,9 @@ function renderSaitoCard(meta, raw, counters) {
                 <div class="text-xs sm:text-[13px] font-medium ${checked ? 'text-slate-900' : 'text-stone-600'} leading-snug truncate">${escapeHtml(d.title)}</div>
                 <div class="flex items-center gap-1.5 mt-0.5">
                   <span class="inline-flex items-center gap-1 text-[10.5px] font-semibold" style="color:${color}"><span class="w-1.5 h-1.5 rounded-full" style="background:${color}"></span>${escapeHtml(cat)}</span>
+                  ${(!d.fulltextOnly && d.hasFullIndex) ? '<span class="text-[10.5px] font-semibold text-emerald-600 shrink-0 whitespace-nowrap">全</span>' : ''}
                   ${d.frames ? `<span class="text-[10.5px] text-stone-500 tabular-nums">${Number(d.frames).toLocaleString()}コマ</span>` : ''}
                   ${d.domain ? `<span class="text-[10.5px] text-stone-500">${escapeHtml(d.domain)}</span>` : ''}
-                  ${d.hasFullIndex ? '<span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-stone-100 text-stone-600">全見出し語対応</span>' : ''}
                 </div>
               </div>
             </label>
