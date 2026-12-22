@@ -729,7 +729,10 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
           </div>
           <div id="editorMissingList" class="space-y-1.5"></div>
         </div>
-        <div id="editorDictGroups" class="space-y-3"></div>
+        <div class="flex items-center justify-end">
+        <button type="button" id="editorSelectAllBtn" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-stone-200 bg-white hover:bg-stone-100 text-slate-700">すべて選択</button>
+      </div>
+      <div id="editorDictGroups" class="space-y-3"></div>
       </div>
     </div>
     <div class="bg-white border-t border-stone-200 shrink-0">
@@ -5737,6 +5740,11 @@ function renderSaitoCard(meta, raw, counters) {
       const bottom = document.getElementById('editorCountSummaryBottom');
       if (top) top.textContent = label;
       if (bottom) bottom.textContent = label;
+      const allIds = [];
+      Object.values(state.editorDraftDictOrder || {}).forEach(list => list.forEach(id => allIds.push(id)));
+      const allSelected = allIds.length > 0 && allIds.every(id => state.editorDraftIds.has(id));
+      const sab = document.getElementById('editorSelectAllBtn');
+      if (sab) sab.textContent = allSelected ? 'すべて解除' : 'すべて選択';
       const canSave = state.editorDraftName.trim().length > 0 && state.editorDraftIds.size > 0;
       const t = document.getElementById('editorSaveTopBtn');
       const b = document.getElementById('editorSaveBottomBtn');
@@ -6125,6 +6133,14 @@ function renderSaitoCard(meta, raw, counters) {
       });
       document.getElementById('editorSaveTopBtn').addEventListener('click', saveSetEditor);
       document.getElementById('editorSaveBottomBtn').addEventListener('click', saveSetEditor);
+      document.getElementById('editorSelectAllBtn').addEventListener('click', () => {
+        const allIds = [];
+        Object.values(state.editorDraftDictOrder || {}).forEach(list => list.forEach(id => allIds.push(id)));
+        const allSelected = allIds.length > 0 && allIds.every(id => state.editorDraftIds.has(id));
+        if (allSelected) state.editorDraftIds.clear();
+        else allIds.forEach(id => state.editorDraftIds.add(id));
+        renderSetEditor();
+      });
       document.getElementById('editorRemoveAllMissingBtn').addEventListener('click', () => {
         state.editorMissingIds = [];
         renderSetEditor();
