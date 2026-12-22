@@ -322,14 +322,32 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     }
   
     /* ===== 検索セット（2026-12-22追加、デザインはGeminiモックアップ準拠） ===== */
+    /* 検索セット：カテゴリドット色（ライト／ダーク自動追従） */
+    :root {
+      --set-dot-kokugo: #7E46A8; --set-dot-kogo: #9C6F49; --set-dot-kanwa: #18825B;
+      --set-dot-english: #D13B57; --set-dot-french: #2B7CC4; --set-dot-encyc: #1E3A8A;
+      --set-dot-ext: #0EA5E9; --set-dot-fallback: #78716C;
+    }
+    html.dark {
+      --set-dot-kokugo: #B88CE0; --set-dot-kogo: #C79A73; --set-dot-kanwa: #47C294;
+      --set-dot-english: #EB6B82; --set-dot-french: #5EB0F2; --set-dot-encyc: #6980CC;
+      --set-dot-ext: #38BDF8; --set-dot-fallback: #94A3B8;
+    }
     .set-trigger-all { background-color: #F5F4F0; border-color: #E2DFD9; color: #1C2430; }
     .set-trigger-all:hover { background-color: #ECEAE3; }
     html.dark .set-trigger-all { background-color: #1F2835; border-color: #2A3546; color: #E2E8F0; }
     html.dark .set-trigger-all:hover { background-color: #263142; }
-    .set-trigger-active { background-color: #F1F5F9; border-color: #334155; color: #0F172A; box-shadow: inset 3.5px 0 0 0 #0F172A; }
-    .set-trigger-active:hover { background-color: #E2E8F0; }
-    html.dark .set-trigger-active { background-color: #1E293B; border-color: #94A3B8; color: #F8FAFC; box-shadow: inset 3.5px 0 0 0 #E2E8F0; }
-    html.dark .set-trigger-active:hover { background-color: #263449; }
+    .set-trigger-active { background-color: #F1F5F9; border-color: #334155; color: #0F172A; box-shadow: inset 3.5px 0 0 0 #0F172A; --set-trigger-ring: #F1F5F9; }
+    .set-trigger-active:hover { background-color: #E2E8F0; --set-trigger-ring: #E2E8F0; }
+    html.dark .set-trigger-active { background-color: #1E293B; border-color: #94A3B8; color: #F8FAFC; box-shadow: inset 3.5px 0 0 0 #E2E8F0; --set-trigger-ring: #1E293B; }
+    html.dark .set-trigger-active:hover { background-color: #263449; --set-trigger-ring: #263449; }
+    .set-trigger-count-active { background-color: #0F172A; color: #FFFFFF; }
+    html.dark .set-trigger-count-active { background-color: #E2E8F0; color: #0F172A; }
+    .set-dots-inline { display: inline-flex; align-items: center; gap: 3px; }
+    .set-dots-inline .set-dot { width: 8px; height: 8px; border-radius: 9999px; flex-shrink: 0; }
+    .set-dots-overlap { display: inline-flex; align-items: center; }
+    .set-dots-overlap .set-dot { width: 9px; height: 9px; border-radius: 9999px; flex-shrink: 0; box-shadow: 0 0 0 1.5px var(--set-trigger-ring, #F1F5F9); }
+    .set-dots-overlap .set-dot + .set-dot { margin-left: -3px; }
     .set-sheet { background-color: #FAF8F4; }
     html.dark .set-sheet { background-color: #0F141B; }
     .missing-card { background-color: #FFFBEB; border-color: #FCD34D; color: #78350F; }
@@ -434,16 +452,12 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
         <!-- 検索セット：検索対象ボタン -->
         <div id="setTriggerWrap">
           <button id="openSetPickerBtn" type="button" aria-haspopup="dialog"
-            class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left set-trigger-all">
-            <div class="flex items-center gap-2 min-w-0 w-full">
-              <span class="text-[11px] font-semibold text-stone-500 shrink-0">検索対象：</span>
-              <span id="setTriggerName" class="text-xs sm:text-[13px] font-bold truncate flex-1 min-w-0">全辞典</span>
-              <span id="setTriggerCount" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-stone-200/80 text-stone-700 shrink-0 tabular-nums"></span>
-              <i data-lucide="chevron-down" class="w-4 h-4 text-stone-500 shrink-0"></i>
-            </div>
-            <div id="setTriggerDotsRow" class="hidden w-full pl-1">
-              <span id="setTriggerDots" class="inline-flex items-center gap-1"></span>
-            </div>
+            class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border text-left set-trigger-all">
+            <span id="setTriggerPrefix" class="text-[11px] font-semibold text-stone-500 shrink-0">検索対象：</span>
+            <span id="setTriggerDots" class="hidden set-dots-inline shrink-0" aria-hidden="true"></span>
+            <span id="setTriggerName" class="text-xs sm:text-[13px] font-bold truncate flex-1 min-w-0">全辞典</span>
+            <span id="setTriggerCount" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-stone-200/80 text-stone-700 shrink-0 tabular-nums"></span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-stone-500 shrink-0"></i>
           </button>
         </div>
 
@@ -3658,7 +3672,7 @@ function searchDictionary(dictData, rawQuery) {
       }
 
       const CAT_COLORS = { '国語・ことば': '#7E46A8', '古語': '#9C6F49', '漢和・漢字': '#18825B', '英語': '#D13B57', 'フランス語': '#2B7CC4', '百科事典': '#1E3A8A' };
-      const catColorOf = (meta) => meta.isExternal ? '#0ea5e9' : (CAT_COLORS[meta.category] || '#78716c');
+      const catColorOf = (meta) => meta.isExternal ? '#0ea5e9' : (CAT_COLORS[meta.category] || 'var(--set-dot-fallback)');
       const catLabelOf = (meta) => meta.isExternal ? '外部' : (meta.category || 'その他');
       let orderHtml = '';
       let prevCat = null;
@@ -5305,8 +5319,8 @@ function renderSaitoCard(meta, raw, counters) {
     const MAX_SETS = 100;
     const SET_CAT_ORDER = ['国語・ことば', '古語', '漢和・漢字', '英語', 'フランス語', '百科事典'];
     const SET_EXT_CAT = '外部辞典';
-    const SET_CAT_COLORS = { '国語・ことば': '#7E46A8', '古語': '#9C6F49', '漢和・漢字': '#18825B', '英語': '#D13B57', 'フランス語': '#2B7CC4', '百科事典': '#1E3A8A' };
-    const SET_EXT_COLOR = '#0EA5E9';
+    const SET_CAT_COLORS = { '国語・ことば': 'var(--set-dot-kokugo)', '古語': 'var(--set-dot-kogo)', '漢和・漢字': 'var(--set-dot-kanwa)', '英語': 'var(--set-dot-english)', 'フランス語': 'var(--set-dot-french)', '百科事典': 'var(--set-dot-encyc)' };
+    const SET_EXT_COLOR = 'var(--set-dot-ext)';
 
     function setDictById() {
       const map = {};
@@ -5379,13 +5393,13 @@ function renderSaitoCard(meta, raw, counters) {
       (dictIds || []).forEach(id => {
         const d = byId[id];
         if (!d) return;
-        const c = d.isExternal ? SET_EXT_COLOR : (SET_CAT_COLORS[d.category] || '#78716c');
+        const c = d.isExternal ? SET_EXT_COLOR : (SET_CAT_COLORS[d.category] || 'var(--set-dot-fallback)');
         if (!colors.includes(c)) colors.push(c);
       });
       return colors;
     }
     function renderSetDotsHtml(colors) {
-      return colors.map(c => `<span class="w-2 h-2 rounded-full shrink-0" style="background:${c}"></span>`).join('');
+      return colors.map(c => `<span class="set-dot w-2 h-2 rounded-full shrink-0" style="background:${c}"></span>`).join('');
     }
 
     function getOrderedSetsForDisplay() {
@@ -5568,19 +5582,18 @@ function renderSaitoCard(meta, raw, counters) {
       const wrap = document.getElementById('setTriggerWrap');
       const btn = document.getElementById('openSetPickerBtn');
       if (!wrap || !btn) return;
-      if (state.singleBookId || !state.catalog) {
-        wrap.classList.add('hidden');
-        return;
-      }
+      if (state.singleBookId || !state.catalog) { wrap.classList.add('hidden'); return; }
       wrap.classList.remove('hidden');
+      const prefixEl = document.getElementById('setTriggerPrefix');
       const dotsEl = document.getElementById('setTriggerDots');
-      const dotsRow = document.getElementById('setTriggerDotsRow');
       const nameEl = document.getElementById('setTriggerName');
       const countEl = document.getElementById('setTriggerCount');
       const activeSet = getActiveSearchSet();
       if (!activeSet) {
-        btn.className = 'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left set-trigger-all';
-        if (dotsRow) dotsRow.classList.add('hidden');
+        btn.className = 'w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border text-left set-trigger-all';
+        btn.removeAttribute('aria-label');
+        if (prefixEl) prefixEl.classList.remove('hidden');
+        dotsEl.className = 'hidden set-dots-inline shrink-0';
         dotsEl.innerHTML = '';
         nameEl.textContent = '全辞典';
         const all = (state.catalog.dictionaries || []);
@@ -5589,12 +5602,16 @@ function renderSaitoCard(meta, raw, counters) {
         countEl.textContent = visibleExt > 0 ? `${visibleCatalog}冊＋外部${visibleExt}` : `${visibleCatalog}冊`;
         countEl.className = 'text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-stone-200/80 text-stone-700 shrink-0 tabular-nums';
       } else {
-        btn.className = 'w-full flex flex-col gap-1.5 px-3 py-2.5 rounded-xl border text-left set-trigger-active';
-        dotsEl.innerHTML = renderSetDotsHtml(getSetCategoryDots(activeSet.dictIds, activeSet.categoryOrder));
-        if (dotsRow) dotsRow.classList.remove('hidden');
+        const dots = getSetCategoryDots(activeSet.dictIds, activeSet.categoryOrder);
+        const countText = formatSetCount(activeSet.dictIds);
+        btn.className = 'w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border text-left set-trigger-active';
+        btn.setAttribute('aria-label', `検索対象：${activeSet.name}（${countText}）`);
+        if (prefixEl) prefixEl.classList.add('hidden');
+        dotsEl.className = `${dots.length >= 4 ? 'set-dots-overlap' : 'set-dots-inline'} shrink-0`;
+        dotsEl.innerHTML = renderSetDotsHtml(dots);
         nameEl.textContent = activeSet.name;
-        countEl.textContent = formatSetCount(activeSet.dictIds);
-        countEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white shrink-0 tabular-nums';
+        countEl.textContent = countText;
+        countEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full set-trigger-count-active shrink-0 tabular-nums';
       }
     }
 
@@ -5761,7 +5778,7 @@ function renderSaitoCard(meta, raw, counters) {
         const members = state.editorDraftOrder.filter(id => byId[id] && catOf(byId[id]) === cat);
         const sel = members.filter(id => state.editorDraftIds.has(id)).length;
         const allSel = members.length > 0 && sel === members.length;
-        const color = cat === SET_EXT_CAT ? SET_EXT_COLOR : (SET_CAT_COLORS[cat] || '#78716c');
+        const color = cat === SET_EXT_CAT ? SET_EXT_COLOR : (SET_CAT_COLORS[cat] || 'var(--set-dot-fallback)');
         return `
           <button type="button" data-bulk-cat="${escapeHtml(cat)}"
             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-[11px] font-semibold ${allSel ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-stone-200'}">
@@ -5773,7 +5790,7 @@ function renderSaitoCard(meta, raw, counters) {
         const d = byId[id];
         if (!d) return '';
         const cat = catOf(d);
-        const color = d.isExternal ? SET_EXT_COLOR : (SET_CAT_COLORS[cat] || '#78716c');
+        const color = d.isExternal ? SET_EXT_COLOR : (SET_CAT_COLORS[cat] || 'var(--set-dot-fallback)');
         const checked = state.editorDraftIds.has(d.id);
         const isFirst = idx === 0;
         const isLast = idx === state.editorDraftOrder.length - 1;
@@ -5816,7 +5833,7 @@ function renderSaitoCard(meta, raw, counters) {
             ghost.classList.add('rounded-xl', 'border', 'border-stone-300', 'overflow-hidden');
             const color = (byId[item.dataset.dndId] && byId[item.dataset.dndId].isExternal)
               ? SET_EXT_COLOR
-              : (SET_CAT_COLORS[(byId[item.dataset.dndId] || {}).category] || '#78716c');
+              : (SET_CAT_COLORS[(byId[item.dataset.dndId] || {}).category] || 'var(--set-dot-fallback)');
             const accent = document.createElement('span');
             accent.className = 'absolute left-0 top-0 bottom-0 w-[3.5px]';
             accent.style.background = color;
