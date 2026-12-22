@@ -4481,15 +4481,17 @@ function renderSaitoCard(meta, raw, counters) {
           ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">関連コラム</span>'
           : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>';
         const extraHitsHtml = apiHits.length > 1
-          ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
+          ? `<div class="contains-area flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
               <span>他の該当：</span>
-              ${apiHits.slice(1, 4).map(h => {
+              ${apiHits.slice(1).map((h, i) => {
                 const hPid = h.pid || primaryPid;
                 const hUrl = `https://dl.ndl.go.jp/pid/${hPid}/1/${h.frame}`;
                 const hSide = h.side === 'L' ? '左' : (h.side === 'R' ? '右' : '');
                 const tag = h.entry_type === 'column' ? '[欄]' : '';
-                return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(tag + h.display)} (${h.frame}${hSide})</a>`;
+                const extraCls = i >= 10 ? ' contains-extra hidden' : '';
+                return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium${extraCls}">${escapeHtml(tag + h.display)} (${h.frame}${hSide})</a>`;
               }).join('')}
+              ${apiHits.length - 1 > 10 ? `<button type="button" class="contains-expand-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white/80 text-slate-700 hover:bg-stone-100 transition">すべて表示</button>` : ''}
             </div>`
           : '';
         const langInfoApi = getDictLangInfo(meta);
