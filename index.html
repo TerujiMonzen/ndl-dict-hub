@@ -3920,14 +3920,17 @@ ${it.backrefs.map((t, i) => {
         };
         const containsHtml = containsGroup(`「${escapeHtml(raw)}」で終わる見出し`, tailItems)
           + containsGroup(`「${escapeHtml(raw)}」を途中に含む見出し`, middleItems);
-        return `${cardOpen(badge)}
-            ${firstLoc ? `<div class="flex items-center gap-1.5">
+        const allItemsC = [...exactItems, ...andItems];
+        const openBtns = firstLoc ? `<div class="flex items-center gap-1.5">
               <a href="${escapeHtml(firstLoc)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
               <a href="${escapeHtml(firstLoc)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
-            </div>` : ''}
-            ${(exactItems.length || andItems.length) ? `<div class="contains-area"><div class="space-y-2 divide-y divide-stone-100">
-              ${[...exactItems, ...andItems].map((it, i) => concItemHtml(it, theme, packedFoldCls(i))).join('')}
-            </div>${packedFoldBtn(exactItems.length + andItems.length)}</div>` : ''}
+            </div>` : '';
+        return `${cardOpen(badge)}
+            ${allItemsC.length ? `<div class="contains-area"><div class="space-y-2 divide-y divide-stone-100">
+              ${concItemHtml(allItemsC[0], theme)}
+              ${openBtns}
+              ${allItemsC.slice(1).map((it, i) => concItemHtml(it, theme, packedFoldCls(i + 1))).join('')}
+            </div>${packedFoldBtn(allItemsC.length)}</div>` : openBtns}
             ${headHtml}
             ${containsHtml}
             ${countsHtml}
@@ -4058,14 +4061,17 @@ function renderSaitoCard(meta, raw, counters) {
         };
         const containsHtml = containsGroup(`「${escapeHtml(raw)}」で終わる見出し`, tailItems)
           + containsGroup(`「${escapeHtml(raw)}」を途中に含む見出し`, middleItems);
-        return `${cardOpen(badge)}
-            ${firstLoc ? `<div class="flex items-center gap-1.5">
+        const allItemsS = [...exactItems, ...andItems];
+        const openBtns = firstLoc ? `<div class="flex items-center gap-1.5">
               <a href="${escapeHtml(firstLoc)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
               <a href="${escapeHtml(firstLoc)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
-            </div>` : ''}
-            ${(exactItems.length || andItems.length) ? `<div class="contains-area"><div class="space-y-2 divide-y divide-stone-100">
-              ${[...exactItems, ...andItems].map((it, i) => saitoItemHtml(it, theme, packedFoldCls(i))).join('')}
-            </div>${packedFoldBtn(exactItems.length + andItems.length)}</div>` : ''}
+            </div>` : '';
+        return `${cardOpen(badge)}
+            ${allItemsS.length ? `<div class="contains-area"><div class="space-y-2 divide-y divide-stone-100">
+              ${saitoItemHtml(allItemsS[0], theme)}
+              ${openBtns}
+              ${allItemsS.slice(1).map((it, i) => saitoItemHtml(it, theme, packedFoldCls(i + 1))).join('')}
+            </div>${packedFoldBtn(allItemsS.length)}</div>` : openBtns}
             ${headHtml}
             ${containsHtml}
             ${countsHtml}
@@ -4199,19 +4205,26 @@ function renderSaitoCard(meta, raw, counters) {
         };
         const containsHtml = containsGroup(`「${escapeHtml(raw)}」で終わる見出し`, tailItems)
           + containsGroup(`「${escapeHtml(raw)}」を途中に含む見出し`, middleItems);
-        return `${cardOpen(badge)}
-            ${firstLoc ? `<div class="flex items-center gap-1.5">
+        const openBtns = firstLoc ? `<div class="flex items-center gap-1.5">
               <a href="${escapeHtml(firstLoc)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
               <a href="${escapeHtml(firstLoc)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
-            </div>` : ''}
+            </div>` : '';
+        const stubLeadB = (!ownExact.length && stubExact.length)
+          ? britItemHtml(stubExact[0], conv, theme, stubExact[0].matched_sub || null) + openBtns
+          : '';
+        const stubRestB = stubExact.slice(ownExact.length ? 0 : 1)
+          .map((it, i) => britItemHtml(it, conv, theme, it.matched_sub || null, packedFoldCls(i + (ownExact.length ? 0 : 1)))).join('');
+        return `${cardOpen(badge)}
             ${ownExact.length ? `<div class="contains-area"><div class="space-y-2 divide-y divide-stone-100">
-              ${ownExact.map((it, i) => britItemHtml(it, conv, theme, null, packedFoldCls(i))).join('')}
-            </div>${packedFoldBtn(ownExact.length)}</div>` : ''}
+              ${britItemHtml(ownExact[0], conv, theme)}
+              ${openBtns}
+              ${ownExact.slice(1).map((it, i) => britItemHtml(it, conv, theme, null, packedFoldCls(i + 1))).join('')}
+            </div>${packedFoldBtn(ownExact.length)}</div>` : (stubExact.length ? '' : openBtns)}
             ${headHtml}
             ${containsHtml}
             ${countsHtml}
             ${stubExact.length ? `<div class="contains-area"><div class="space-y-2 divide-y divide-stone-100">
-              ${stubExact.map((it, i) => britItemHtml(it, conv, theme, it.matched_sub || null, packedFoldCls(i))).join('')}
+              ${stubLeadB}${stubRestB}
             </div>${packedFoldBtn(stubExact.length)}</div>` : ''}
           </div>
         </article>`;
