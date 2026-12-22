@@ -3597,6 +3597,21 @@ function searchDictionary(dictData, rawQuery) {
       });
     }
 
+    // チップ列のループ：1組が表示幅に収まる画面では複製せず1組だけにする
+    // （広い画面で同じチップが2つ並んで見えるのを防ぐ。収まらない画面では従来どおり3組ループ）
+    function settleChipLoop(box, selector, oneSetHtml, activeIdx) {
+      box.innerHTML = oneSetHtml + oneSetHtml + oneSetHtml;
+      const w = chipStride(box, selector);
+      if (w > 0 && w <= box.clientWidth) {
+        box.innerHTML = oneSetHtml;
+        box.scrollLeft = 0;
+        box.dataset.loop = 'off';
+        return;
+      }
+      box.dataset.loop = 'on';
+      anchorChipsLeft(box, box.querySelectorAll(selector), activeIdx);
+    }
+
     function renderCategories() {
       const box = document.getElementById('categoryChips');
       if (state.singleBookId || !state.catalog) {
@@ -3627,9 +3642,7 @@ function searchDictionary(dictData, rawQuery) {
         const label = c === 'all' ? 'すべて' : (CAT_SHORT_LABELS[c] || c);
         return `<button type="button" data-cat="${escapeHtml(c)}" class="px-3 py-1 rounded-full border whitespace-nowrap shrink-0 ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'} font-medium transition">${escapeHtml(label)}</button>`;
       }).join('');
-      // ループ仕様（試しに引くと同じ）：同じ並びを3組仕込み、真ん中の組から始める
-      box.innerHTML = oneSet + oneSet + oneSet;
-      anchorChipsLeft(box, box.querySelectorAll('button[data-cat]'), ['all', ...cats].indexOf(state.categoryFilter));
+      settleChipLoop(box, 'button[data-cat]', oneSet, ['all', ...cats].indexOf(state.categoryFilter));
     }
 
     function renderOrderPanel() {
@@ -5147,9 +5160,7 @@ function renderSaitoCard(meta, raw, counters) {
         const dirKeys = ['all', ...CATEGORY_ORDER.filter(c => counts[c])];
         const oneSet = chip('all', 'すべて', allDicts.length, null)
           + CATEGORY_ORDER.filter(c => counts[c]).map(c => chip(c, c, counts[c], catColor(c))).join('');
-        // ループ仕様（他のチップ列と同じ）：同じ並びを3組仕込み、真ん中の組から始める
-        bar.innerHTML = oneSet + oneSet + oneSet;
-        anchorChipsLeft(bar, bar.querySelectorAll('button[data-dir-cat]'), dirKeys.indexOf(catFilter));
+        settleChipLoop(bar, 'button[data-dir-cat]', oneSet, dirKeys.indexOf(catFilter));
       }
 
       document.querySelectorAll('[data-dir-sort]').forEach(b => {
@@ -6705,6 +6716,7 @@ function renderSaitoCard(meta, raw, counters) {
     const categoryChipsEl = document.getElementById('categoryChips');
     if (categoryChipsEl) {
       categoryChipsEl.addEventListener('scroll', () => {
+        if (categoryChipsEl.dataset.loop === 'off') return;
         const w = chipStride(categoryChipsEl, 'button[data-cat]');
         if (w > 0) {
           if (categoryChipsEl.scrollLeft < w * 0.5) categoryChipsEl.scrollLeft += w;
@@ -6713,9 +6725,16 @@ function renderSaitoCard(meta, raw, counters) {
       });
     }
 
+    let chipLoopResizeTimer = null;
+    window.addEventListener('resize', () => {
+      if (chipLoopResizeTimer) clearTimeout(chipLoopResizeTimer);
+      chipLoopResizeTimer = setTimeout(() => { renderCategories(); renderDirectory(); }, 200);
+    });
+
     const directoryFilterBarEl = document.getElementById('directoryFilterBar');
     if (directoryFilterBarEl) {
       directoryFilterBarEl.addEventListener('scroll', () => {
+        if (directoryFilterBarEl.dataset.loop === 'off') return;
         const w = chipStride(directoryFilterBarEl, 'button[data-dir-cat]');
         if (w > 0) {
           if (directoryFilterBarEl.scrollLeft < w * 0.5) directoryFilterBarEl.scrollLeft += w;
