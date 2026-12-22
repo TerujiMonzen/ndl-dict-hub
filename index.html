@@ -2851,12 +2851,20 @@ function searchDictionary(dictData, rawQuery) {
       });
       const raw = state.query.trim();
 
-      const kanwaItems = sortWithinCategory(baseItems.filter(d => isKanwaDict(d)), raw);
-      const kogoItems = sortWithinCategory(baseItems.filter(d => isKogoDict(d)), raw);
-      const kanaItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !isKanwaDict(d) && !isKogoDict(d) && d.script === 'kana' && !isForeignLangDict(d) && d.category !== '百科事典'), raw);
-      const latinItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !isKanwaDict(d) && !isKogoDict(d) && (d.script === 'latin' || isForeignLangDict(d))), raw);
-      const encycItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && d.category === '百科事典'), raw);
-      const otherNdlItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !isKanwaDict(d) && !isKogoDict(d) && d.script !== 'kana' && d.script !== 'latin' && !isForeignLangDict(d)), raw);
+      const CAT_GROUP_DEFS = [
+        { key: 'kokugo', cat: '国語・ことば', badgeClass: 'bg-[#EFE7F7] text-[#7E46A8]', lineClass: 'bg-[#7E46A8]/30' },
+        { key: 'kogo', cat: '古語', badgeClass: 'kogo-badge', lineClass: 'kogo-line' },
+        { key: 'kanwa', cat: '漢和・漢字', badgeClass: 'bg-emerald-100 text-emerald-800', lineClass: 'bg-emerald-200/80' },
+        { key: 'eigo', cat: '英語', badgeClass: 'bg-[#FBE7EC] text-[#D13B57]', lineClass: 'bg-[#D13B57]/30' },
+        { key: 'french', cat: 'フランス語', badgeClass: 'bg-[#E3EFFA] text-[#2B7CC4]', lineClass: 'bg-[#2B7CC4]/30' },
+        { key: 'encyc', cat: '百科事典', badgeClass: 'bg-[#dbeafe] text-[#1E3A8A]', lineClass: 'bg-[#bfdbfe]/80' }
+      ];
+      const catItems = {};
+      CAT_GROUP_DEFS.forEach(def => {
+        catItems[def.key] = sortWithinCategory(baseItems.filter(d => !d.isExternal && d.category === def.cat), raw);
+      });
+      const knownCats = new Set(CAT_GROUP_DEFS.map(d => d.cat));
+      const otherNdlItems = sortWithinCategory(baseItems.filter(d => !d.isExternal && !knownCats.has(d.category)), raw);
       const extItems = baseItems.filter(d => d.isExternal);
 
       const foreignFirst = (
@@ -2866,37 +2874,27 @@ function searchDictionary(dictData, rawQuery) {
       );
       const singleKanjiFirst = Boolean(raw && /^[\u4E00-\u9FFF]$/.test(raw));
 
-      const kanaGroup = kanaItems.length ? { key: 'kana', label: '日本語辞典', badgeClass: 'bg-indigo-100 text-indigo-800', lineClass: 'bg-indigo-200/80', items: kanaItems } : null;
-      const kanwaGroup = kanwaItems.length ? { key: 'kanwa', label: '漢和辞典', badgeClass: 'bg-emerald-100 text-emerald-800', lineClass: 'bg-emerald-200/80', items: kanwaItems } : null;
-      const latinGroup = latinItems.length ? { key: 'latin', label: '外国語辞典', badgeClass: 'bg-rose-100 text-rose-800', lineClass: 'bg-rose-200/80', items: latinItems } : null;
-      const kogoGroup = kogoItems.length ? { key: 'kogo', label: '古語辞典', badgeClass: 'kogo-badge', lineClass: 'kogo-line', items: kogoItems } : null;
-      const encycGroup = encycItems.length ? { key: 'encyc', label: '百科事典', badgeClass: 'bg-[#dbeafe] text-[#1E3A8A]', lineClass: 'bg-[#bfdbfe]/80', items: encycItems } : null;
+      const groupOf = {};
+      CAT_GROUP_DEFS.forEach(def => {
+        if (catItems[def.key].length) {
+          groupOf[def.key] = { key: def.key, label: def.cat, badgeClass: def.badgeClass, lineClass: def.lineClass, items: catItems[def.key] };
+        }
+      });
+      const CAT_ORDER = ['kokugo', 'kogo', 'kanwa', 'eigo', 'french', 'encyc'];
 
       const groups = [];
       if (foreignFirst) {
-        if (latinGroup) groups.push(latinGroup);
-        if (kanaGroup) groups.push(kanaGroup);
-        if (kogoGroup) groups.push(kogoGroup);
-        if (kanwaGroup) groups.push(kanwaGroup);
-        if (encycGroup) groups.push(encycGroup);
+        ['eigo', 'french', 'kokugo', 'kogo', 'kanwa', 'encyc'].forEach(k => { if (groupOf[k]) groups.push(groupOf[k]); });
       } else if (singleKanjiFirst) {
-        if (kanwaGroup) groups.push(kanwaGroup);
-        if (kanaGroup) groups.push(kanaGroup);
-        if (kogoGroup) groups.push(kogoGroup);
-        if (latinGroup) groups.push(latinGroup);
-        if (encycGroup) groups.push(encycGroup);
+        ['kanwa', 'kokugo', 'kogo', 'eigo', 'french', 'encyc'].forEach(k => { if (groupOf[k]) groups.push(groupOf[k]); });
       } else if (state.hasCustomOrder) {
         // With a user-defined order, category blocks follow the position of
         // their earliest member in that order (so a dictionary moved to the
         // top pulls its whole category block up with it).
         const rank = g => Math.min(...g.items.map(d => { const i = state.dictOrder.indexOf(d.id); return i < 0 ? Number.MAX_SAFE_INTEGER : i; }));
-        [kanaGroup, kogoGroup, kanwaGroup, latinGroup, encycGroup].filter(Boolean).sort((a, b) => rank(a) - rank(b)).forEach(g => groups.push(g));
+        CAT_ORDER.map(k => groupOf[k]).filter(Boolean).sort((a, b) => rank(a) - rank(b)).forEach(g => groups.push(g));
       } else {
-        if (kanaGroup) groups.push(kanaGroup);
-        if (kogoGroup) groups.push(kogoGroup);
-        if (kanwaGroup) groups.push(kanwaGroup);
-        if (latinGroup) groups.push(latinGroup);
-        if (encycGroup) groups.push(encycGroup);
+        CAT_ORDER.forEach(k => { if (groupOf[k]) groups.push(groupOf[k]); });
       }
       if (otherNdlItems.length) groups.push({ key: 'other', label: 'その他の辞典', badgeClass: 'bg-stone-200 text-stone-700', lineClass: 'bg-stone-200/80', items: otherNdlItems });
       if (extItems.length) groups.push({ key: 'external', label: '外部辞典', badgeClass: 'bg-sky-100 text-sky-800', lineClass: 'bg-sky-200/80', items: extItems });
@@ -3085,20 +3083,17 @@ function searchDictionary(dictData, rawQuery) {
       const curIdx = switchList.findIndex(d => d.id === meta.id);
       const posLabel = curIdx >= 0 ? `${curIdx + 1} / ${switchList.length}` : '';
 
-      const kanwaOpts = switchList.filter(d => isKanwaDict(d));
-      const kogoOpts = switchList.filter(d => isKogoDict(d));
-      const jaOpts = switchList.filter(d => !isKanwaDict(d) && !isKogoDict(d) && d.script === 'kana' && !isForeignLangDict(d));
-      const latOpts = switchList.filter(d => !isKanwaDict(d) && !isKogoDict(d) && (d.script === 'latin' || isForeignLangDict(d)));
-      const otherOpts = switchList.filter(d => !isKanwaDict(d) && !isKogoDict(d) && d.script !== 'kana' && d.script !== 'latin');
+      const PICKER_CATS = ['国語・ことば', '古語', '漢和・漢字', '英語', 'フランス語', '百科事典'];
+      const otherOpts = switchList.filter(d => !PICKER_CATS.includes(d.category));
       const renderOpt = (d) => {
         const suffix = d.fulltextOnly ? '（全文のみ）' : '';
         return `<option value="${escapeHtml(d.id)}" ${d.id === meta.id ? 'selected' : ''}>${escapeHtml(d.title)}${suffix}</option>`;
       };
       const optGroupsHtml = [
-        jaOpts.length ? `<optgroup label="日本語辞典">${jaOpts.map(renderOpt).join('')}</optgroup>` : '',
-        kanwaOpts.length ? `<optgroup label="漢和辞典">${kanwaOpts.map(renderOpt).join('')}</optgroup>` : '',
-        kogoOpts.length ? `<optgroup label="古語辞典">${kogoOpts.map(renderOpt).join('')}</optgroup>` : '',
-        latOpts.length ? `<optgroup label="外国語辞典">${latOpts.map(renderOpt).join('')}</optgroup>` : '',
+        ...PICKER_CATS.map(cat => {
+          const opts = switchList.filter(d => d.category === cat);
+          return opts.length ? `<optgroup label="${cat}">${opts.map(renderOpt).join('')}</optgroup>` : '';
+        }),
         otherOpts.length ? `<optgroup label="その他">${otherOpts.map(renderOpt).join('')}</optgroup>` : ''
       ].join('');
 
