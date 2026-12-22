@@ -3665,7 +3665,9 @@ function searchDictionary(dictData, rawQuery) {
       const relHtml = (it.related && it.related.length)
         ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
             <span>参照：</span>
-            ${it.related.map(r => `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(r.target))}">${escapeHtml(refDisplay(r.target))}</button>`).join('')}
+            ${it.related.map(r => r.u
+              ? `<a href="${escapeHtml(r.u)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(refDisplay(r.target))}</a>`
+              : `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(r.target))}">${escapeHtml(refDisplay(r.target))}</button>`).join('')}
           </div>`
         : '';
       const readingHtml = (it.reading && it.reading !== it.headword)
