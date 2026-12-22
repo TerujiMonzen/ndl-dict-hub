@@ -3629,7 +3629,12 @@ function searchDictionary(dictData, rawQuery) {
         .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, '')
         .trim();
     }
-    function britItemHtml(it, conv, theme, promoteSub) {
+    // 単独辞典モードでは主リストを100件で畳む（2026-12-18決定）。横断では畳まない。
+    const packedFoldCls = (i) => (state.singleBookId && i >= 100) ? ' contains-extra hidden' : '';
+    const packedFoldBtn = (n) => (state.singleBookId && n > 100)
+      ? `<button type="button" class="contains-expand-btn mt-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white/80 text-slate-700 hover:bg-stone-100 transition">すべて表示</button>`
+      : '';
+    function britItemHtml(it, conv, theme, promoteSub, extraCls) {
       const locs = Array.isArray(it.locations) ? it.locations : [];
       const mains = locs.filter(l => l.kind !== 'sub');
       const subs = locs.filter(l => l.kind === 'sub');
@@ -3674,7 +3679,7 @@ function searchDictionary(dictData, rawQuery) {
       const locsHtml = mains.length
         ? `<span class="ml-auto flex flex-wrap items-center justify-end gap-1">${mains.map(l => chipFor(l, britLocLabel(l) + (l.note ? `（${l.note}）` : ''))).join('')}</span>`
         : '';
-      return `<div class="space-y-1">
+      return `<div class="space-y-1${extraCls || ''}">
         <div class="flex items-baseline gap-x-2 gap-y-1 flex-wrap">
           ${headHtml}
           ${locsHtml}
@@ -3694,7 +3699,7 @@ function searchDictionary(dictData, rawQuery) {
       return `p.${loc.page}${side ? ' ' + side : ''}${loc.column ? ' ' + loc.column + '段' : ''}`;
     }
 
-    function concItemHtml(it, theme) {
+    function concItemHtml(it, theme, extraCls) {
       const locs = Array.isArray(it.locations) ? it.locations : [];
       const chipFor = (l) => {
         const url = concLocUrl(l);
@@ -3737,7 +3742,7 @@ ${it.backrefs.map((t, i) => {
             ${it.backrefs.length > 5 ? `<button type="button" class="contains-expand-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">他${it.backrefs.length - 5}件</button>` : ''}
           </div>`
         : '';
-      return `<div class="space-y-1">
+      return `<div class="space-y-1${extraCls || ''}">
         <div class="flex items-baseline gap-x-2 gap-y-1 flex-wrap">
           ${headHtml}
           ${locsHtml}
@@ -3757,7 +3762,7 @@ function saitoLocLabel(loc) {
       return `p.${loc.page}${side ? ' ' + side : ''}${loc.column ? ' ' + loc.column + '段' : ''}`;
     }
 
-function saitoItemHtml(it, theme) {
+function saitoItemHtml(it, theme, extraCls) {
       const locs = Array.isArray(it.locations) ? it.locations : [];
       const chipFor = (l) => {
         const url = saitoLocUrl(l);
@@ -3800,7 +3805,7 @@ ${it.backrefs.map((t, i) => {
             ${it.backrefs.length > 5 ? `<button type="button" class="contains-expand-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">他${it.backrefs.length - 5}件</button>` : ''}
           </div>`
         : '';
-      return `<div class="space-y-1">
+      return `<div class="space-y-1${extraCls || ''}">
         <div class="flex items-baseline gap-x-2 gap-y-1 flex-wrap">
           ${headHtml}
           ${locsHtml}
@@ -3920,9 +3925,9 @@ ${it.backrefs.map((t, i) => {
               <a href="${escapeHtml(firstLoc)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
               <a href="${escapeHtml(firstLoc)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
             </div>` : ''}
-            ${(exactItems.length || andItems.length) ? `<div class="space-y-2 divide-y divide-stone-100">
-              ${[...exactItems, ...andItems].map(it => concItemHtml(it, theme)).join('')}
-            </div>` : ''}
+            ${(exactItems.length || andItems.length) ? `<div class="contains-area"><div class="space-y-2 divide-y divide-stone-100">
+              ${[...exactItems, ...andItems].map((it, i) => concItemHtml(it, theme, packedFoldCls(i))).join('')}
+            </div>${packedFoldBtn(exactItems.length + andItems.length)}</div>` : ''}
             ${headHtml}
             ${containsHtml}
             ${countsHtml}
@@ -4058,9 +4063,9 @@ function renderSaitoCard(meta, raw, counters) {
               <a href="${escapeHtml(firstLoc)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
               <a href="${escapeHtml(firstLoc)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
             </div>` : ''}
-            ${(exactItems.length || andItems.length) ? `<div class="space-y-2 divide-y divide-stone-100">
-              ${[...exactItems, ...andItems].map(it => saitoItemHtml(it, theme)).join('')}
-            </div>` : ''}
+            ${(exactItems.length || andItems.length) ? `<div class="contains-area"><div class="space-y-2 divide-y divide-stone-100">
+              ${[...exactItems, ...andItems].map((it, i) => saitoItemHtml(it, theme, packedFoldCls(i))).join('')}
+            </div>${packedFoldBtn(exactItems.length + andItems.length)}</div>` : ''}
             ${headHtml}
             ${containsHtml}
             ${countsHtml}
@@ -4199,15 +4204,15 @@ function renderSaitoCard(meta, raw, counters) {
               <a href="${escapeHtml(firstLoc)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
               <a href="${escapeHtml(firstLoc)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
             </div>` : ''}
-            ${ownExact.length ? `<div class="space-y-2 divide-y divide-stone-100">
-              ${ownExact.map(it => britItemHtml(it, conv, theme)).join('')}
-            </div>` : ''}
+            ${ownExact.length ? `<div class="contains-area"><div class="space-y-2 divide-y divide-stone-100">
+              ${ownExact.map((it, i) => britItemHtml(it, conv, theme, null, packedFoldCls(i))).join('')}
+            </div>${packedFoldBtn(ownExact.length)}</div>` : ''}
             ${headHtml}
             ${containsHtml}
             ${countsHtml}
-            ${stubExact.length ? `<div class="space-y-2 divide-y divide-stone-100">
-              ${stubExact.map(it => britItemHtml(it, conv, theme, it.matched_sub || null)).join('')}
-            </div>` : ''}
+            ${stubExact.length ? `<div class="contains-area"><div class="space-y-2 divide-y divide-stone-100">
+              ${stubExact.map((it, i) => britItemHtml(it, conv, theme, it.matched_sub || null, packedFoldCls(i))).join('')}
+            </div>${packedFoldBtn(stubExact.length)}</div>` : ''}
           </div>
         </article>`;
       }
