@@ -395,6 +395,19 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     .wlsp-para + .wlsp-para { border-top:1px solid #ECEEF2; }
     html.dark .wlsp-para + .wlsp-para { border-top-color:#2A313B; }
     .wlsp-para-cur { border-left:3px solid #64748B; padding-left:10px; margin-left:-13px; }
+    /* ===== 意味の近い語（日本語WordNet）。チップ等は .wlsp-* を共用 ===== */
+    .wnja-head { display:flex; align-items:flex-start; gap:6px; margin-bottom:8px; text-align:left; }
+    .wnja-pos { flex-shrink:0; margin-top:1px; font-size:10px; font-weight:700; line-height:1; padding:3px 4px; border-radius:4px; border:1px solid #D8DCE2; color:#57606A; }
+    .wnja-gloss { font-size:12.5px; font-weight:600; line-height:1.55; color:#1F2328; overflow-wrap:anywhere; }
+    .wnja-lemma { font-weight:800; margin-right:6px; }
+    .wlsp-acc-head .wnja-head { flex:1; min-width:0; margin:0; padding:4px 8px 4px 0; }
+    .wlsp-acc-head:not(.wlsp-open) .wnja-gloss { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+    .wlsp-acc-head.wlsp-open { margin-bottom:6px; }
+    .wnja-src { color:#646B73; }
+    #wlspSheetTitle.wnja-sheet-title { white-space:normal; font-size:14px; line-height:1.4; }
+    html.dark .wnja-pos { border-color:#3A434F; color:#B6BFC9; }
+    html.dark .wnja-gloss { color:#E6E9EC; }
+    html.dark .wnja-src { color:#9AA4B0; }
 </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -1658,6 +1671,7 @@ function searchDictionary(dictData, rawQuery) {
     const THEME_KEY = 'ndl_dict_hub_theme_v1';
     const FONTSIZE_KEY = 'ndl_dict_hub_fontsize_v1';
     const WLSP_DICT_ID = '__ext_wlsp__';
+    const WNJA_DICT_ID = '__ext_wnja__';
     const WLSP_PREF_KEY = 'ndl_dict_hub_wlsp_v1';
     const WLSP_MIGRATED_KEY = 'ndl_dict_hub_wlsp_migrated_v1';
     const EXTERNAL_DICTS = [
@@ -1671,6 +1685,12 @@ function searchDictionary(dictData, rawQuery) {
         id: WLSP_DICT_ID,
         title: '語の周辺',
         subtitle: '分類語彙表',
+        isExternal: true
+      },
+      {
+        id: WNJA_DICT_ID,
+        title: '意味の近い語',
+        subtitle: '日本語WordNet',
         isExternal: true
       }
     ];
@@ -3843,6 +3863,7 @@ function searchDictionary(dictData, rawQuery) {
 
     function renderExternalCard(meta, raw) {
       if (meta.id === WLSP_DICT_ID) return renderWlspCardHtml(meta, raw);
+      if (meta.id === WNJA_DICT_ID) return renderWnjaCardHtml(meta, raw);
       if (meta.id !== '__ext_kotobank__') return '';
       const mode = state.queryMode;
       const isJaSingle = mode === 'kana' || mode === 'kanji';
@@ -5232,7 +5253,7 @@ function renderSaitoCard(meta, raw, counters) {
 
       const ndlHits = counters.headwordHits + counters.fulltextHits;
       const totalHits = ndlHits + counters.extHits;
-      countEl.textContent = state.singleBookId ? (counters.entryHits > 0 ? `${counters.entryHits}件` : '') : (totalHits > 0 ? `${totalHits}冊` : '');
+      countEl.textContent = state.singleBookId ? (counters.entryHits > 0 ? `${counters.entryHits}件` : '') : (totalHits > 0 ? [ndlHits ? `${ndlHits}冊` : '', counters.extHits ? `外部${counters.extHits}件` : ''].filter(Boolean).join('＋') : '');
 
       const emptyText = state.hiddenDictIds.size > 0
         ? '該当する辞典がありません（「表示・並び替え」で非表示になっている辞典がないか確認してください）。'
@@ -5249,6 +5270,7 @@ function renderSaitoCard(meta, raw, counters) {
         state.autoHistoryTimer = null;
       }
       wlspApplyCapsInCard();
+      wnjaApplyCapsInCard();
       syncStickyBar();
     }
 
@@ -7676,6 +7698,11 @@ function renderSaitoCard(meta, raw, counters) {
           btn.dataset.wlspReading = holder.dataset.wlspReading;
         }
         wrap.appendChild(btn);
+        const shown = chips.filter(c => c.style.display !== 'none');
+        while (btn.offsetTop > limitTop && shown.length > 1) {
+          shown.pop().style.display = 'none';
+          btn.textContent = `…ほか${++hidden}語`;
+        }
       }
     }
 
@@ -7792,6 +7819,7 @@ function renderSaitoCard(meta, raw, counters) {
       const ov = document.getElementById('wlspSheetOverlay');
       if (!cd || !ov) return;
       document.getElementById('wlspSheetTitle').textContent = cd.n;
+      document.getElementById('wlspSheetTitle').classList.remove('wnja-sheet-title');
       document.getElementById('wlspSheetCount').textContent = `全${cd.t}語`;
       document.getElementById('wlspSheetSrc').innerHTML = WLSP_SRC_HTML;
       const occ = { body, reading };
@@ -7850,6 +7878,192 @@ function renderSaitoCard(meta, raw, counters) {
     window.addEventListener('resize', () => {
       if (wlspResizeTimer) clearTimeout(wlspResizeTimer);
       wlspResizeTimer = setTimeout(() => { wlspApplyCapsInCard(); }, 200);
+    });
+
+    // ===== 意味の近い語（日本語WordNet 2.1） =====
+    const WNJA_VER = '2.1-1';        // data/wnja_*.json を作り直したら必ず上げる
+    const WNJA_HEAD_MAX = 8;         // 見出しを最初に並べる数
+    const WNJA_POS = { n: '名', v: '動', a: '形', r: '副', x: '他', u: '他' };
+    const WNJA_SRC_HTML = '出典：<a href="https://bond-lab.github.io/wnja/" target="_blank" rel="noopener">日本語ワードネット（2.1版）© 2009-2011 NICT, 2012-2015 Francis Bond and 2016-2024 Francis Bond, Takayuki Kuribayashi</a>／<a href="./data/wnja_LICENSE.txt" target="_blank" rel="noopener">ライセンス</a>';
+    let wnjaIndex = null;
+    let wnjaGroups = null;
+    let wnjaLoadPromise = null;
+    let wnjaLoadFailed = false;
+    let wnjaShown = { term: '', occs: [], multi: false };
+
+    function wnjaLoad() {
+      if (!wnjaLoadPromise) {
+        const get = name => fetch(`./data/${name}.json?v=${WNJA_VER}`, { cache: 'force-cache' })
+          .then(r => (r.ok ? r.json() : null)).catch(() => null);
+        wnjaLoadPromise = Promise.all([get('wnja_index'), get('wnja_groups')]).then(([idx, grp]) => {
+          if (idx && grp) { wnjaIndex = idx; wnjaGroups = grp.g; wnjaLoadFailed = false; }
+          else { wnjaLoadFailed = true; wnjaLoadPromise = null; }
+        });
+      }
+      return wnjaLoadPromise;
+    }
+
+    // 戻り値: null＝収録なし、[]＝収録はあるが別の語がない
+    function wnjaMatches(q) {
+      const I = wnjaIndex;
+      const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+      let lemmas = [];
+      let reading = '';
+      if (has(I.w, q)) lemmas = [q];
+      else if (has(I.a, q)) lemmas = I.a[q];
+      else if (/^[ぁ-んァ-ヶー]+$/.test(q)) {
+        reading = wlspKanaToHira(q);
+        lemmas = has(I.r, reading) ? I.r[reading] : (has(I.w, reading) ? [reading] : []);
+      }
+      if (!lemmas.length) return null;
+      const out = [];
+      const seen = new Set();
+      lemmas.forEach(lemma => {
+        const allow = reading && has(I.h, lemma) ? I.h[lemma][reading] : null;
+        (I.w[lemma] || []).forEach(gid => {
+          if ((allow && !allow.includes(gid)) || seen.has(gid)) return;
+          seen.add(gid);
+          out.push({ gid, lemma });
+        });
+      });
+      return out;
+    }
+
+    // 「-冊」「決して...ない」のような表記は、記号を除いた形で引き直す
+    function wnjaQuery(word) {
+      return word.split(/\.\.\.|…/)[0].replace(/^[-～〜]+|[-～〜]+$/g, '').trim() || word;
+    }
+
+    function wnjaChipsHtml(occ) {
+      return wnjaGroups[occ.gid][2].map(w => (w === occ.lemma
+        ? `<span class="wlsp-chip wlsp-current">${escapeHtml(w)}</span>`
+        : `<button type="button" class="wlsp-chip" data-wlsp-word="${escapeHtml(wnjaQuery(w))}">${escapeHtml(w)}</button>`)).join('');
+    }
+
+    function wnjaHeadHtml(occ, multi) {
+      const [pos, gloss, words] = wnjaGroups[occ.gid];
+      const other = words.find(w => w !== occ.lemma) || occ.lemma;
+      const text = gloss || `「${other}」などの組`;
+      const lemma = multi ? `<span class="wnja-lemma">${escapeHtml(occ.lemma)}</span>` : '';
+      return `<span class="wnja-head"><span class="wnja-pos">${WNJA_POS[pos] || '他'}</span><span class="wnja-gloss">${lemma}${escapeHtml(text)}</span></span>`;
+    }
+
+    function renderWnjaCardHtml(meta, raw) {
+      const q = (raw || '').trim();
+      if (!q) return '';
+      const cardClass = 'md:col-span-2 bg-white rounded-xl border border-sky-200/90 border-l-4 border-l-sky-500 shadow-sm px-3.5 py-3 flex flex-col gap-2';
+      const title = `<h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>`;
+      const plain = msg => `<article id="dictcard-${WNJA_DICT_ID}" data-wnja-card="true" class="${cardClass}">${title}<p class="wlsp-empty">${msg}</p></article>`;
+
+      if (!wnjaIndex) {
+        if (wnjaLoadFailed) { wnjaLoadFailed = false; return plain('データを読み込めませんでした'); }
+        wnjaLoad().then(updateWnjaCardInPlace);
+        return plain('読み込み中…');
+      }
+
+      const term = (state.termInfos && state.termInfos.length) ? (state.termInfos[0].raw || q) : q;
+      const occs = wnjaMatches(term);
+      if (occs === null) return plain('『日本語WordNet』に収録がありません');
+      if (!occs.length) return plain('『日本語WordNet』に、同じ組の別の語はありません');
+
+      const n = occs.length;
+      const multi = new Set(occs.map(o => o.lemma)).size > 1;
+      wnjaShown = { term, occs, multi };
+
+      const blocks = occs.map((occ, i) => {
+        const chips = `<div class="wlsp-chips" data-wnja-chips>${wnjaChipsHtml(occ)}</div>`;
+        if (n < 4) return `<div class="wlsp-block" data-wnja-i="${i}">${wnjaHeadHtml(occ, multi)}${chips}</div>`;
+        return `<div class="wlsp-block${i >= WNJA_HEAD_MAX ? ' hidden' : ''}" data-wnja-i="${i}"><button type="button" class="wlsp-acc-head" data-wnja-acc aria-expanded="false">${wnjaHeadHtml(occ, multi)}<i data-lucide="chevron-down" class="wlsp-chev w-4 h-4"></i></button><div class="hidden" data-wnja-body>${chips}</div></div>`;
+      }).join('');
+      const rest = n >= 4 && n > WNJA_HEAD_MAX
+        ? `<button type="button" class="wlsp-all" data-wnja-rest>ほかの意味${n - WNJA_HEAD_MAX}件を表示 ›</button>` : '';
+
+      return `
+        <article id="dictcard-${WNJA_DICT_ID}" data-wnja-card="true" data-wnja-count="${n}" class="${cardClass}">
+          <div class="space-y-0.5">${title}<p class="wlsp-card-hint">語を押すとその語で再検索します</p></div>
+          <div>${blocks}${rest}</div>
+          <div class="wlsp-src wnja-src">${WNJA_SRC_HTML}</div>
+        </article>
+      `;
+    }
+
+    function wnjaApplyCapsInCard() {
+      const card = document.querySelector('[data-wnja-card="true"]');
+      const n = card ? Number(card.dataset.wnjaCount) || 0 : 0;
+      if (!n) return;
+      requestAnimationFrame(() => {
+        card.querySelectorAll('[data-wnja-chips]').forEach(wrap => {
+          if (wrap.closest('.hidden')) return;
+          wlspApplyCap(wrap, wlspCapRows(n >= 4 ? 1 : n));
+        });
+      });
+    }
+
+    function updateWnjaCardInPlace() {
+      const oldCard = document.querySelector('[data-wnja-card="true"]');
+      const meta = EXTERNAL_DICTS.find(d => d.id === WNJA_DICT_ID);
+      if (!oldCard || !meta) return;
+      const tmp = document.createElement('div');
+      tmp.innerHTML = renderWnjaCardHtml(meta, state.query).trim();
+      if (!tmp.firstElementChild) return;
+      oldCard.replaceWith(tmp.firstElementChild);
+      if (window.lucide) window.lucide.createIcons();
+      wnjaApplyCapsInCard();
+    }
+
+    // 全語シートは「語の周辺」の枠を共用し、検索語の全部の組を並べる
+    function openWnjaSheet(at) {
+      const ov = document.getElementById('wlspSheetOverlay');
+      const { term, occs, multi } = wnjaShown;
+      if (!ov || !occs.length) return;
+      const titleEl = document.getElementById('wlspSheetTitle');
+      titleEl.textContent = `「${term}」の意味の近い語`;
+      titleEl.classList.add('wnja-sheet-title');
+      const total = new Set(occs.flatMap(o => wnjaGroups[o.gid][2].filter(w => w !== o.lemma))).size;
+      document.getElementById('wlspSheetCount').textContent = `全${total}語`;
+      document.getElementById('wlspSheetSrc').innerHTML = WNJA_SRC_HTML;
+      const bodyEl = document.getElementById('wlspSheetBody');
+      bodyEl.innerHTML = occs.map((occ, i) => `<div class="wlsp-para${i === at ? ' wlsp-para-cur' : ''}">${wnjaHeadHtml(occ, multi)}<div class="wlsp-chips">${wnjaChipsHtml(occ)}</div></div>`).join('');
+      ov.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        const cur = bodyEl.querySelector('.wlsp-para-cur');
+        if (cur) bodyEl.scrollTop += cur.getBoundingClientRect().top - bodyEl.getBoundingClientRect().top - 4;
+      });
+    }
+
+    if (resultsGridEl) {
+      resultsGridEl.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-wnja-card="true"]');
+        if (!card) return;
+        const head = e.target.closest('[data-wnja-acc]');
+        if (head) {
+          const body = head.nextElementSibling;
+          const opening = body.classList.contains('hidden');
+          body.classList.toggle('hidden', !opening);
+          head.classList.toggle('wlsp-open', opening);
+          head.setAttribute('aria-expanded', String(opening));
+          if (opening) requestAnimationFrame(() => wlspApplyCap(body.querySelector('[data-wnja-chips]'), wlspCapRows(1)));
+          return;
+        }
+        const rest = e.target.closest('[data-wnja-rest]');
+        if (rest) {
+          card.querySelectorAll('.wlsp-block.hidden').forEach(b => b.classList.remove('hidden'));
+          rest.remove();
+          return;
+        }
+        if (e.target.closest('.wlsp-more')) {
+          openWnjaSheet(Number(e.target.closest('[data-wnja-i]').dataset.wnjaI));
+          return;
+        }
+        const chip = e.target.closest('[data-wlsp-word]');
+        if (chip) wlspSearchWord(chip.dataset.wlspWord);
+      });
+    }
+
+    let wnjaResizeTimer = null;
+    window.addEventListener('resize', () => {
+      if (wnjaResizeTimer) clearTimeout(wnjaResizeTimer);
+      wnjaResizeTimer = setTimeout(wnjaApplyCapsInCard, 200);
     });
 
     initData();
