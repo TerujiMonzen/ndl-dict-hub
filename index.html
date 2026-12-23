@@ -359,12 +359,11 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     .dnd-handle { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
     .dnd-handle:active { cursor: grabbing; }
     /* ===== 語の周辺（分類語彙表） ===== */
-    .wlsp-section { background:#F6F7F8; border:1px solid #E2E5E9; border-radius:12px; padding:12px 14px; }
-    html.dark .wlsp-section { background:#1D232B; border-color:#333B46; }
-    .wlsp-head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
-    .wlsp-title { font-size:11px; font-weight:700; color:#646B73; letter-spacing:.02em; }
-    html.dark .wlsp-title { color:#9AA3AD; }
-    .wlsp-clsname { font-size:13.5px; font-weight:700; color:#1F2328; }
+    .wlsp-card-hint { font-size:11px; line-height:1.45; color:#64748B; }
+    html.dark .wlsp-card-hint { color:#94A3B8; }
+    .wlsp-empty { font-size:12.5px; line-height:1.5; color:#64748B; }
+    html.dark .wlsp-empty { color:#94A3B8; }
+    .wlsp-clsname { font-size:13px; font-weight:700; color:#1F2328; }
     html.dark .wlsp-clsname { color:#E6E9EC; }
     .wlsp-block + .wlsp-block { border-top:1px solid #E2E5E9; margin-top:10px; padding-top:10px; }
     html.dark .wlsp-block + .wlsp-block { border-top-color:#333B46; }
@@ -388,14 +387,10 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     .wlsp-acc-head { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:40px; background:none; border:none; cursor:pointer; padding:4px 0; text-align:left; }
     .wlsp-acc-head .wlsp-chev { transition:transform .18s; color:#646B73; flex-shrink:0; }
     .wlsp-acc-head.wlsp-open .wlsp-chev { transform:rotate(180deg); }
-    .wlsp-switch { position:relative; width:38px; height:22px; border-radius:9999px; background:#D6D3D1; transition:background .18s; flex-shrink:0; border:none; cursor:pointer; padding:0; }
-    .wlsp-switch .wlsp-knob { position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:9999px; background:#FFFFFF; transition:left .18s; box-shadow:0 1px 2px rgba(0,0,0,.25); }
-    .wlsp-switch.wlsp-on { background:#1C1917; }
-    html.dark .wlsp-switch.wlsp-on { background:#E7E5E4; }
-    .wlsp-switch.wlsp-on .wlsp-knob { left:19px; }
-    html.dark .wlsp-switch.wlsp-on .wlsp-knob { background:#1C1917; }
     .wlsp-sheet { background:#FFFFFF; color:#1F2328; }
     html.dark .wlsp-sheet { background:#171C22; color:#E6E9EC; }
+    .wlsp-sheet-hint { font-size:11px; line-height:1.45; color:#64748B; padding:6px 16px; border-bottom:1px solid #ECEEF2; background:#F8FAFC; flex-shrink:0; }
+    html.dark .wlsp-sheet-hint { color:#94A3B8; border-bottom-color:#2A313B; background:#1D232B; }
     .wlsp-para { padding:10px 0; }
     .wlsp-para + .wlsp-para { border-top:1px solid #ECEEF2; }
     html.dark .wlsp-para + .wlsp-para { border-top-color:#2A313B; }
@@ -448,12 +443,6 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
                 <button type="button" data-fsize-opt="md" class="appearance-opt px-1.5 py-1.5 whitespace-nowrap text-xs font-medium rounded-xl border transition">標準</button>
                 <button type="button" data-fsize-opt="lg" class="appearance-opt px-1.5 py-1.5 whitespace-nowrap text-xs font-medium rounded-xl border transition">大きめ</button>
                 <button type="button" data-fsize-opt="xl" class="appearance-opt px-1.5 py-1.5 whitespace-nowrap text-xs font-medium rounded-xl border transition">特大</button>
-              </div>
-            </div>
-            <div class="pt-2.5 border-t border-stone-100">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-bold text-stone-500">語の周辺を表示</span>
-                <button type="button" id="wlspToggleBtn" role="switch" aria-checked="true" aria-label="語の周辺を表示" class="wlsp-switch wlsp-on"><span class="wlsp-knob"></span></button>
               </div>
             </div>
           </div>
@@ -605,7 +594,6 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
           </div>
           <div id="orderList" class="space-y-1.5"></div>
         </div>
-        <div id="wlspMount"></div>
         <div id="resultsGrid" class="space-y-5"></div>
       </section>
 
@@ -887,6 +875,7 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
         <span id="wlspSheetCount" class="text-xs text-stone-500 shrink-0"></span>
         <button type="button" id="wlspSheetClose" class="px-2.5 py-1 text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-800 rounded-lg shrink-0 transition">とじる</button>
       </div>
+      <div class="wlsp-sheet-hint">語を押すとその語で再検索します</div>
       <div id="wlspSheetBody" class="overflow-y-auto px-4 py-1 relative"></div>
       <div id="wlspSheetSrc" class="px-4 py-2.5 border-t border-stone-200 dark:border-stone-700 text-[10px] leading-relaxed text-stone-400 shrink-0"></div>
     </div>
@@ -1668,12 +1657,21 @@ function searchDictionary(dictData, rawQuery) {
     const HIDDEN_KEY = 'ndl_dict_hub_hidden_v1';
     const THEME_KEY = 'ndl_dict_hub_theme_v1';
     const FONTSIZE_KEY = 'ndl_dict_hub_fontsize_v1';
+    const WLSP_DICT_ID = '__ext_wlsp__';
+    const WLSP_PREF_KEY = 'ndl_dict_hub_wlsp_v1';
+    const WLSP_MIGRATED_KEY = 'ndl_dict_hub_wlsp_migrated_v1';
     const EXTERNAL_DICTS = [
       {
         id: '__ext_kotobank__',
         title: 'コトバンク',
         isExternal: true,
         domain: 'kotobank.jp'
+      },
+      {
+        id: WLSP_DICT_ID,
+        title: '語の周辺',
+        subtitle: '分類語彙表',
+        isExternal: true
       }
     ];
     const state = {
@@ -2358,6 +2356,14 @@ function searchDictionary(dictData, rawQuery) {
               if (typeof id === 'string' && id) state.hiddenDictIds.add(id);
             });
           }
+        }
+        if (!localStorage.getItem(WLSP_MIGRATED_KEY)) {
+          if (localStorage.getItem(WLSP_PREF_KEY) === '0') {
+            state.hiddenDictIds.add(WLSP_DICT_ID);
+            saveHiddenDicts();
+          }
+          localStorage.removeItem(WLSP_PREF_KEY);
+          localStorage.setItem(WLSP_MIGRATED_KEY, '1');
         }
       } catch (e) {}
     }
@@ -3205,21 +3211,32 @@ function searchDictionary(dictData, rawQuery) {
         blocks.sort((a, b) => blockRank(a) - blockRank(b));
         return blocks;
       }
+      const otherGroup = otherNdlItems.length
+        ? { key: 'other', label: 'その他の辞典', badgeClass: 'bg-stone-200 text-stone-700', lineClass: 'bg-stone-200/80', items: otherNdlItems }
+        : null;
+      const extGroup = extItems.length
+        ? { key: 'external', label: '外部辞典', badgeClass: 'bg-sky-100 text-sky-800', lineClass: 'bg-sky-200/80', items: extItems }
+        : null;
+
       if (foreignFirst) {
         ['eigo', 'french', 'kokugo', 'kogo', 'kanwa', 'encyc'].forEach(k => { if (groupOf[k]) groups.push(groupOf[k]); });
+        if (otherGroup) groups.push(otherGroup);
+        if (extGroup) groups.push(extGroup);
       } else if (singleKanjiFirst) {
         ['kanwa', 'kokugo', 'kogo', 'eigo', 'french', 'encyc'].forEach(k => { if (groupOf[k]) groups.push(groupOf[k]); });
+        if (otherGroup) groups.push(otherGroup);
+        if (extGroup) groups.push(extGroup);
       } else if (state.hasCustomOrder) {
-        // With a user-defined order, category blocks follow the position of
-        // their earliest member in that order (so a dictionary moved to the
-        // top pulls its whole category block up with it).
         const rank = g => Math.min(...g.items.map(d => { const i = state.dictOrder.indexOf(d.id); return i < 0 ? Number.MAX_SAFE_INTEGER : i; }));
-        CAT_ORDER.map(k => groupOf[k]).filter(Boolean).sort((a, b) => rank(a) - rank(b)).forEach(g => groups.push(g));
+        const sortable = CAT_ORDER.map(k => groupOf[k]).filter(Boolean);
+        if (otherGroup) sortable.push(otherGroup);
+        if (extGroup) sortable.push(extGroup);
+        sortable.sort((a, b) => rank(a) - rank(b)).forEach(g => groups.push(g));
       } else {
         CAT_ORDER.forEach(k => { if (groupOf[k]) groups.push(groupOf[k]); });
+        if (otherGroup) groups.push(otherGroup);
+        if (extGroup) groups.push(extGroup);
       }
-      if (otherNdlItems.length) groups.push({ key: 'other', label: 'その他の辞典', badgeClass: 'bg-stone-200 text-stone-700', lineClass: 'bg-stone-200/80', items: otherNdlItems });
-      if (extItems.length) groups.push({ key: 'external', label: '外部辞典', badgeClass: 'bg-sky-100 text-sky-800', lineClass: 'bg-sky-200/80', items: extItems });
       return groups;
     }
 
@@ -3774,15 +3791,19 @@ function searchDictionary(dictData, rawQuery) {
           <div class="flex items-center gap-2 px-1 ${prevCat === null ? 'pt-0.5' : 'pt-3'} pb-0.5 select-none">
             <span class="w-2 h-2 rounded-full shrink-0" style="background:${catColorOf(meta)}"></span>
             <span class="text-[11.5px] font-bold tracking-wide text-stone-500">${escapeHtml(catLabel)}</span>
-            <span class="text-[11px] text-stone-400 tabular-nums">${run}冊</span>
+            <span class="text-[11px] text-stone-400 tabular-nums">${meta.isExternal ? `${run}件` : `${run}冊`}</span>
             <span class="flex-1 h-px bg-stone-200"></span>
           </div>`;
           prevCat = catLabel;
         }
         const isHidden = state.hiddenDictIds.has(meta.id);
         const metaParts = [`#${idx + 1}`];
-        if (meta.isExternal) metaParts.push('外部');
-        else if (meta.frames) metaParts.push(`${Number(meta.frames).toLocaleString('ja-JP')}コマ`);
+        if (meta.isExternal) {
+          metaParts.push('外部');
+          if (meta.subtitle) metaParts.push(meta.subtitle);
+        } else if (meta.frames) {
+          metaParts.push(`${Number(meta.frames).toLocaleString('ja-JP')}コマ`);
+        }
         const tags = [];
         if (!meta.isExternal && meta.hasFullIndex) tags.push('<span class="text-emerald-600 font-semibold">全</span>');
         if (meta.fulltextOnly) tags.push('<span class="text-amber-600 font-medium">作業中</span>');
@@ -3821,6 +3842,7 @@ function searchDictionary(dictData, rawQuery) {
     }
 
     function renderExternalCard(meta, raw) {
+      if (meta.id === WLSP_DICT_ID) return renderWlspCardHtml(meta, raw);
       if (meta.id !== '__ext_kotobank__') return '';
       const mode = state.queryMode;
       const isJaSingle = mode === 'kana' || mode === 'kanji';
@@ -5161,13 +5183,12 @@ function renderSaitoCard(meta, raw, counters) {
       const hasRadicalQuery = Boolean(state.radicalQuery && state.radicalQuery.radical);
       if (!raw && !hasRadicalQuery) {
         countEl.textContent = extTargetCount > 0
-          ? `対象辞典：${ndlTargetCount}冊＋外部${extTargetCount}`
+          ? `対象辞典：${ndlTargetCount}冊＋外部${extTargetCount}件`
           : `対象辞典：${ndlTargetCount}冊`;
         const kanwaSingle = !!(state.singleBookId && isKanwaDict((state.catalog && state.catalog.dictionaries || []).find(d => d.id === state.singleBookId)));
         grid.innerHTML = kanwaSingle
           ? '<div class="bg-white border border-dashed border-stone-300 rounded-2xl p-6 text-center text-sm text-stone-500">検索語句を入力するか、「部首・残画数で引く」を選ぶと該当コマへの直リンクが表示されます。</div>'
           : '<div class="bg-white border border-dashed border-stone-300 rounded-2xl p-6 text-center text-sm text-stone-500">検索語句を入力すると該当コマへの直リンクが表示されます。</div>';
-        renderWlspSection();
         syncStickyBar();
         return;
       }
@@ -5199,7 +5220,7 @@ function renderSaitoCard(meta, raw, counters) {
           <div class="space-y-2">
             <div class="flex items-center gap-2">
               <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${group.badgeClass || 'bg-stone-200 text-stone-700'}">${escapeHtml(group.label)}</span>
-              <span class="text-[11px] text-stone-400">${cards.length}冊</span>
+              <span class="text-[11px] text-stone-400">${group.key === 'external' ? `${cards.length}件` : `${cards.length}冊`}</span>
               <div class="flex-1 h-px ${group.lineClass || 'bg-stone-200/80'}"></div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -5227,7 +5248,7 @@ function renderSaitoCard(meta, raw, counters) {
         clearTimeout(state.autoHistoryTimer);
         state.autoHistoryTimer = null;
       }
-      renderWlspSection();
+      wlspApplyCapsInCard();
       syncStickyBar();
     }
 
@@ -5496,8 +5517,8 @@ function renderSaitoCard(meta, raw, counters) {
 
     function formatSetCount(dictIds) {
       const { catalogIds, extIds } = splitSetDictIds(dictIds);
-      if (catalogIds.length > 0 && extIds.length > 0) return `${catalogIds.length}冊＋外部${extIds.length}`;
-      if (extIds.length > 0) return `外部${extIds.length}`;
+      if (catalogIds.length > 0 && extIds.length > 0) return `${catalogIds.length}冊＋外部${extIds.length}件`;
+      if (extIds.length > 0) return `外部${extIds.length}件`;
       return `${catalogIds.length}冊`;
     }
 
@@ -5714,7 +5735,7 @@ function renderSaitoCard(meta, raw, counters) {
         const all = (state.catalog.dictionaries || []);
         const visibleCatalog = all.filter(d => !state.hiddenDictIds.has(d.id)).length;
         const visibleExt = EXTERNAL_DICTS.filter(d => !state.hiddenDictIds.has(d.id)).length;
-        countEl.textContent = visibleExt > 0 ? `${visibleCatalog}冊＋外部${visibleExt}` : `${visibleCatalog}冊`;
+        countEl.textContent = visibleExt > 0 ? `${visibleCatalog}冊＋外部${visibleExt}件` : `${visibleCatalog}冊`;
         countEl.className = 'text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-stone-200/80 text-stone-700 shrink-0 tabular-nums';
       } else {
         const dots = getSetCategoryDots(activeSet.dictIds, activeSet.categoryOrder);
@@ -5759,7 +5780,7 @@ function renderSaitoCard(meta, raw, counters) {
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
                   <span class="text-sm font-bold text-slate-900">全辞典</span>
-                  <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-stone-200/80 text-stone-700 tabular-nums">${visibleExt > 0 ? `${visibleCatalog}冊＋外部${visibleExt}` : `${visibleCatalog}冊`}</span>
+                  <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-stone-200/80 text-stone-700 tabular-nums">${visibleExt > 0 ? `${visibleCatalog}冊＋外部${visibleExt}件` : `${visibleCatalog}冊`}</span>
                 </div>
               </div>
               ${isAllActive ? '<i data-lucide="check" class="w-4 h-4 text-slate-900 shrink-0"></i>' : ''}
@@ -5997,6 +6018,7 @@ function renderSaitoCard(meta, raw, counters) {
                   ${(!d.fulltextOnly && d.hasFullIndex) ? '<span class="text-[10.5px] font-semibold text-emerald-600 shrink-0 whitespace-nowrap">全</span>' : ''}
                   ${d.frames ? `<span class="text-[10.5px] text-stone-500 tabular-nums">${Number(d.frames).toLocaleString()}コマ</span>` : ''}
                   ${d.domain ? `<span class="text-[10.5px] text-stone-500">${escapeHtml(d.domain)}</span>` : ''}
+                  ${d.subtitle ? `<span class="text-[10.5px] text-stone-500">${escapeHtml(d.subtitle)}</span>` : ''}
                 </div>
               </div>
             </label>
@@ -7578,16 +7600,11 @@ function renderSaitoCard(meta, raw, counters) {
     });
 
     // ===== 語の周辺（分類語彙表 WLSP） =====
-    const WLSP_PREF_KEY = 'ndl_dict_hub_wlsp_v1';
     const WLSP_SRC_HTML = '出典：<a href="https://clrd.ninjal.ac.jp/goihyo.html" target="_blank" rel="noopener">国立国語研究所（2004）『分類語彙表増補改訂版データベース』(ver.1.0)</a>／<a href="https://creativecommons.org/licenses/by-nc-sa/3.0/deed.ja" target="_blank" rel="noopener">CC BY-NC-SA 3.0</a>';
     let wlspIndex = null;
     let wlspClasses = null;
     let wlspLoadPromise = null;
-    const wlspEnabled = () => { try { return localStorage.getItem(WLSP_PREF_KEY) !== '0'; } catch (e) { return true; } };
-    function wlspBlocked() {
-      const q = (state.query || '').trim();
-      return !wlspEnabled() || !q || (state.termInfos && state.termInfos.length > 1) || !!(state.radicalQuery && state.radicalQuery.radical);
-    }
+
     function wlspLoad() {
       if (wlspIndex && wlspClasses) return Promise.resolve(true);
       if (!wlspLoadPromise) {
@@ -7602,9 +7619,10 @@ function renderSaitoCard(meta, raw, counters) {
       }
       return wlspLoadPromise;
     }
+
     const wlspKanaToHira = s => s.replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
     function wlspMatches(q) {
-      if (!wlspIndex) return [];
+      if (!wlspIndex || !q) return [];
       const out = [];
       if (wlspIndex.w[q]) {
         wlspIndex.w[q].forEach(o => out.push({ body: q, cls: o[0], para: o[1], reading: o[2] }));
@@ -7617,17 +7635,20 @@ function renderSaitoCard(meta, raw, counters) {
       }
       return out;
     }
+
     function wlspChipHtml(word, occ) {
       const isCur = word[1] === occ.body && word[2] === occ.reading;
       if (isCur) return `<span class="wlsp-chip wlsp-current">${escapeHtml(word[0])}</span>`;
       return `<button type="button" class="wlsp-chip" data-wlsp-word="${escapeHtml(word[1])}">${escapeHtml(word[0])}</button>`;
     }
+
     function wlspCapRows(blockCount) {
       const pc = window.innerWidth >= 768;
       if (blockCount <= 1) return pc ? 4 : 8;
       if (blockCount === 2) return pc ? 2 : 3;
       return 2;
     }
+
     function wlspApplyCap(wrap, capRows) {
       if (!wrap) return;
       const chips = Array.from(wrap.querySelectorAll('.wlsp-chip'));
@@ -7657,23 +7678,38 @@ function renderSaitoCard(meta, raw, counters) {
         wrap.appendChild(btn);
       }
     }
-    function renderWlspSection() {
-      const mount = document.getElementById('wlspMount');
-      if (!mount) return;
-      if (wlspBlocked()) { mount.innerHTML = ''; return; }
+
+    function renderWlspCardHtml(meta, raw) {
+      const q = (raw || '').trim();
+      if (!q) return '';
+      const cardClass = 'md:col-span-2 bg-white rounded-xl border border-sky-200/90 border-l-4 border-l-sky-500 shadow-sm px-3.5 py-3 flex flex-col gap-2';
+
       if (!wlspIndex || !wlspClasses) {
-        wlspLoad().then(ok => { if (ok) renderWlspSectionPaint(); });
-        return;
+        wlspLoad().then(ok => { if (ok) updateWlspCardInPlace(); });
+        return `
+          <article id="dictcard-${WLSP_DICT_ID}" data-wlsp-card="true" class="${cardClass}">
+            <div class="flex items-baseline gap-2 flex-wrap">
+              <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
+            </div>
+            <p class="wlsp-empty">読み込み中…</p>
+          </article>
+        `;
       }
-      renderWlspSectionPaint();
-    }
-    function renderWlspSectionPaint() {
-      const mount = document.getElementById('wlspMount');
-      if (!mount) return;
-      if (wlspBlocked() || !wlspIndex || !wlspClasses) { mount.innerHTML = ''; return; }
-      const q = (state.query || '').trim();
-      const occs = wlspMatches(q);
-      if (!occs.length) { mount.innerHTML = ''; return; }
+
+      const isMulti = Boolean(state.termInfos && state.termInfos.length > 1);
+      const occs = isMulti ? [] : wlspMatches(q);
+
+      if (!occs.length) {
+        return `
+          <article id="dictcard-${WLSP_DICT_ID}" data-wlsp-card="true" class="${cardClass}">
+            <div class="flex items-baseline gap-2 flex-wrap">
+              <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
+            </div>
+            <p class="wlsp-empty">『分類語彙表』に収録がありません</p>
+          </article>
+        `;
+      }
+
       const n = occs.length;
       const accordion = n >= 4;
       const blocksHtml = occs.map((occ, i) => {
@@ -7689,10 +7725,29 @@ function renderSaitoCard(meta, raw, counters) {
         return `<div class="wlsp-block" data-wlsp-cls="${escapeHtml(occ.cls)}" data-wlsp-para="${occ.para}" data-wlsp-body="${escapeHtml(occ.body)}" data-wlsp-reading="${escapeHtml(occ.reading)}">${head}<div data-wlsp-blockbody>${inner}</div></div>`;
       }).join('');
       const singleName = n === 1 && wlspClasses[occs[0].cls] ? wlspClasses[occs[0].cls].n : '';
-      mount.innerHTML = `<section class="wlsp-section"><div class="wlsp-head"><span class="wlsp-title">語の周辺</span>${singleName ? `<span class="wlsp-clsname">${escapeHtml(singleName)}</span>` : ''}</div>${blocksHtml}<div class="wlsp-src">${WLSP_SRC_HTML}</div></section>`;
-      if (window.lucide) window.lucide.createIcons();
+
+      return `
+        <article id="dictcard-${WLSP_DICT_ID}" data-wlsp-card="true" data-wlsp-count="${n}" class="${cardClass}">
+          <div class="space-y-0.5">
+            <div class="flex items-baseline gap-2 flex-wrap">
+              <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
+              ${singleName ? `<span class="wlsp-clsname">${escapeHtml(singleName)}</span>` : ''}
+            </div>
+            <p class="wlsp-card-hint">語を押すとその語で再検索します</p>
+          </div>
+          <div>${blocksHtml}</div>
+          <div class="wlsp-src">${WLSP_SRC_HTML}</div>
+        </article>
+      `;
+    }
+
+    function wlspApplyCapsInCard() {
+      const card = document.querySelector('[data-wlsp-card="true"]');
+      if (!card) return;
+      const n = Number(card.dataset.wlspCount) || 0;
+      if (!n) return;
       requestAnimationFrame(() => {
-        mount.querySelectorAll('[data-wlsp-chips]').forEach(wrap => {
+        card.querySelectorAll('[data-wlsp-chips]').forEach(wrap => {
           const block = wrap.closest('[data-wlsp-cls]');
           const isAcc = block && block.querySelector('.wlsp-acc-body');
           const cap = isAcc ? wlspCapRows(1) : wlspCapRows(n);
@@ -7701,6 +7756,24 @@ function renderSaitoCard(meta, raw, counters) {
         });
       });
     }
+
+    function updateWlspCardInPlace() {
+      const oldCard = document.querySelector('[data-wlsp-card="true"]');
+      if (!oldCard) return;
+      const meta = EXTERNAL_DICTS.find(d => d.id === WLSP_DICT_ID);
+      if (!meta) return;
+      const html = renderWlspCardHtml(meta, state.query);
+      if (!html) return;
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html.trim();
+      const nextCard = tmp.firstElementChild;
+      if (nextCard) {
+        oldCard.replaceWith(nextCard);
+        if (window.lucide) window.lucide.createIcons();
+        wlspApplyCapsInCard();
+      }
+    }
+
     function wlspSearchWord(word) {
       state.query = word;
       queryInput.value = word;
@@ -7708,10 +7781,12 @@ function renderSaitoCard(meta, raw, counters) {
       updateBookmarkCurrentBtn();
       resolveQueryAndRender().then(() => fetchFullHeadwordMatches());
     }
+
     function closeWlspSheet() {
       const ov = document.getElementById('wlspSheetOverlay');
       if (ov) ov.classList.add('hidden');
     }
+
     function openWlspSheet(cls, para, body, reading) {
       const cd = wlspClasses && wlspClasses[cls];
       const ov = document.getElementById('wlspSheetOverlay');
@@ -7731,12 +7806,15 @@ function renderSaitoCard(meta, raw, counters) {
         }
       });
     }
-    const wlspMountEl = document.getElementById('wlspMount');
-    if (wlspMountEl) {
-      wlspMountEl.addEventListener('click', (e) => {
+
+    // #resultsGrid の既存クリックハンドラ（7546行付近）へ以下を統合する
+    if (resultsGridEl) {
+      resultsGridEl.addEventListener('click', (e) => {
+        const wlspCard = e.target.closest('[data-wlsp-card="true"]');
+        if (!wlspCard) return;
         const accHead = e.target.closest('[data-wlsp-acc]');
         if (accHead) {
-          const body = wlspMountEl.querySelector(`[data-wlsp-acc-body="${accHead.dataset.wlspAcc}"]`);
+          const body = wlspCard.querySelector(`[data-wlsp-acc-body="${accHead.dataset.wlspAcc}"]`);
           if (body) {
             const opening = body.classList.contains('hidden');
             body.classList.toggle('hidden');
@@ -7757,6 +7835,7 @@ function renderSaitoCard(meta, raw, counters) {
         if (chip) wlspSearchWord(chip.dataset.wlspWord);
       });
     }
+
     const wlspSheetOverlayEl = document.getElementById('wlspSheetOverlay');
     if (wlspSheetOverlayEl) {
       wlspSheetOverlayEl.addEventListener('click', (e) => {
@@ -7766,25 +7845,11 @@ function renderSaitoCard(meta, raw, counters) {
       document.getElementById('wlspSheetBackdrop').addEventListener('click', closeWlspSheet);
       document.getElementById('wlspSheetClose').addEventListener('click', closeWlspSheet);
     }
-    const wlspToggleBtn = document.getElementById('wlspToggleBtn');
-    function syncWlspToggle() {
-      if (!wlspToggleBtn) return;
-      const on = wlspEnabled();
-      wlspToggleBtn.setAttribute('aria-checked', on ? 'true' : 'false');
-      wlspToggleBtn.classList.toggle('wlsp-on', on);
-    }
-    if (wlspToggleBtn) {
-      wlspToggleBtn.addEventListener('click', () => {
-        try { localStorage.setItem(WLSP_PREF_KEY, wlspEnabled() ? '0' : '1'); } catch (e) {}
-        syncWlspToggle();
-        renderWlspSection();
-      });
-    }
-    syncWlspToggle();
+
     let wlspResizeTimer = null;
     window.addEventListener('resize', () => {
       if (wlspResizeTimer) clearTimeout(wlspResizeTimer);
-      wlspResizeTimer = setTimeout(() => { if (document.getElementById('wlspMount') && document.getElementById('wlspMount').innerHTML) renderWlspSectionPaint(); }, 200);
+      wlspResizeTimer = setTimeout(() => { wlspApplyCapsInCard(); }, 200);
     });
 
     initData();
