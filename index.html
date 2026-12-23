@@ -2145,7 +2145,7 @@ function searchDictionary(dictData, rawQuery) {
       }, 3000);
     }
 
-    const CATEGORY_ORDER = ['国語・ことば', '古語', '漢和・漢字', '英語', 'フランス語', '百科事典'];
+    const CATEGORY_ORDER = ['国語・ことば', '古語', '漢和・漢字', '英語', 'フランス語', '事典'];
     function defaultSortedDictIds(dicts) {
       const rank = c => { const i = CATEGORY_ORDER.indexOf(c); return i < 0 ? CATEGORY_ORDER.length : i; };
       return [...(dicts || [])]
@@ -2363,11 +2363,11 @@ function searchDictionary(dictData, rawQuery) {
 
     function getDictLangInfo(meta) {
       if (!meta || meta.isExternal) return null;
-      if (meta.category === '百科事典') {
+      if (meta.category === '事典') {
         return {
           code: 'encyc',
-          label: '百科事典',
-          shortLabel: '百科',
+          label: '事典',
+          shortLabel: '事典',
           badgeClass: 'bg-[#dbeafe] text-[#1E3A8A] border border-[#bfdbfe]'
         };
       }
@@ -3095,7 +3095,7 @@ function searchDictionary(dictData, rawQuery) {
         { key: 'kanwa', cat: '漢和・漢字', badgeClass: 'bg-emerald-100 text-emerald-800', lineClass: 'bg-emerald-200/80' },
         { key: 'eigo', cat: '英語', badgeClass: 'bg-[#FBE7EC] text-[#D13B57]', lineClass: 'bg-[#D13B57]/30' },
         { key: 'french', cat: 'フランス語', badgeClass: 'bg-[#E3EFFA] text-[#2B7CC4]', lineClass: 'bg-[#2B7CC4]/30' },
-        { key: 'encyc', cat: '百科事典', badgeClass: 'bg-[#dbeafe] text-[#1E3A8A]', lineClass: 'bg-[#bfdbfe]/80' }
+        { key: 'encyc', cat: '事典', badgeClass: 'bg-[#dbeafe] text-[#1E3A8A]', lineClass: 'bg-[#bfdbfe]/80' }
       ];
       const setOrderIdx = activeSet ? (id) => activeSet.dictIds.indexOf(id) : null;
       const catItems = {};
@@ -3312,7 +3312,7 @@ function searchDictionary(dictData, rawQuery) {
 
       const isKanwa = isKanwaDict(meta);
       const isKogo = isKogoDict(meta);
-      const isEncyc = meta.category === '百科事典';
+      const isEncyc = meta.category === '事典';
       const isFr = meta.category === 'フランス語';
       const isJa = !isKanwa && !isKogo && meta.script === 'kana' && !isForeignLangDict(meta);
       const isLat = !isKanwa && !isKogo && !isFr && (meta.script === 'latin' || isForeignLangDict(meta));
@@ -3349,7 +3349,7 @@ function searchDictionary(dictData, rawQuery) {
       const curIdx = switchList.findIndex(d => d.id === meta.id);
       const posLabel = curIdx >= 0 ? `${curIdx + 1} / ${switchList.length}` : '';
 
-      const PICKER_CATS = ['国語・ことば', '古語', '漢和・漢字', '英語', 'フランス語', '百科事典'];
+      const PICKER_CATS = ['国語・ことば', '古語', '漢和・漢字', '英語', 'フランス語', '事典'];
       const otherOpts = switchList.filter(d => !PICKER_CATS.includes(d.category));
       const renderOpt = (d) => {
         const suffix = d.fulltextOnly ? '（全文のみ）' : '';
@@ -3697,7 +3697,7 @@ function searchDictionary(dictData, rawQuery) {
         showAllBtn.classList.toggle('hidden', hiddenCount === 0);
       }
 
-      const CAT_COLORS = { '国語・ことば': '#7E46A8', '古語': '#9C6F49', '漢和・漢字': '#18825B', '英語': '#D13B57', 'フランス語': '#2B7CC4', '百科事典': '#1E3A8A' };
+      const CAT_COLORS = { '国語・ことば': '#7E46A8', '古語': '#9C6F49', '漢和・漢字': '#18825B', '英語': '#D13B57', 'フランス語': '#2B7CC4', '事典': '#1E3A8A' };
       const catColorOf = (meta) => meta.isExternal ? '#0ea5e9' : (CAT_COLORS[meta.category] || 'var(--set-dot-fallback)');
       const catLabelOf = (meta) => meta.isExternal ? '外部' : (meta.category || 'その他');
       let orderHtml = '';
@@ -3837,7 +3837,7 @@ function searchDictionary(dictData, rawQuery) {
           subBtn: 'bg-rose-50/70 hover:bg-rose-100 text-rose-900'
         };
       }
-      if (meta && meta.category === '百科事典') {
+      if (meta && meta.category === '事典') {
         return {
           cardBorder: 'border-[#bfdbfe]/90 border-l-4 border-l-[#1E3A8A]',
           primaryBtn: 'bg-[#1E3A8A] hover:bg-[#1d4ed8] text-white',
@@ -5171,7 +5171,7 @@ function renderSaitoCard(meta, raw, counters) {
       document.getElementById('dictTotalBadge').textContent = `全${allDicts.length}冊`;
       const catFilter = state.directoryCategory || 'all';
       const sortMode = state.directorySort || 'category';
-      const CAT_COLORS = { '国語・ことば': '#7E46A8', '古語': '#9C6F49', '漢和・漢字': '#18825B', '英語': '#D13B57', 'フランス語': '#2B7CC4', '百科事典': '#1E3A8A' };
+      const CAT_COLORS = { '国語・ことば': '#7E46A8', '古語': '#9C6F49', '漢和・漢字': '#18825B', '英語': '#D13B57', 'フランス語': '#2B7CC4', '事典': '#1E3A8A' };
       const catColor = c => CAT_COLORS[c] || '#78716c';
       const catRank = c => { const i = CATEGORY_ORDER.indexOf(c); return i < 0 ? CATEGORY_ORDER.length : i; };
 
@@ -5367,9 +5367,9 @@ function renderSaitoCard(meta, raw, counters) {
     // ===== 検索セット（ユーザー定義の検索対象セット） =====
     const SETS_KEY = 'ndl_dict_hub_search_sets_v1';
     const MAX_SETS = 100;
-    const SET_CAT_ORDER = ['国語・ことば', '古語', '漢和・漢字', '英語', 'フランス語', '百科事典'];
+    const SET_CAT_ORDER = ['国語・ことば', '古語', '漢和・漢字', '英語', 'フランス語', '事典'];
     const SET_EXT_CAT = '外部辞典';
-    const SET_CAT_COLORS = { '国語・ことば': 'var(--set-dot-kokugo)', '古語': 'var(--set-dot-kogo)', '漢和・漢字': 'var(--set-dot-kanwa)', '英語': 'var(--set-dot-english)', 'フランス語': 'var(--set-dot-french)', '百科事典': 'var(--set-dot-encyc)' };
+    const SET_CAT_COLORS = { '国語・ことば': 'var(--set-dot-kokugo)', '古語': 'var(--set-dot-kogo)', '漢和・漢字': 'var(--set-dot-kanwa)', '英語': 'var(--set-dot-english)', 'フランス語': 'var(--set-dot-french)', '事典': 'var(--set-dot-encyc)' };
     const SET_EXT_COLOR = 'var(--set-dot-ext)';
 
     function setDictById() {
