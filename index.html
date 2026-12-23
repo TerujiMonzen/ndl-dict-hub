@@ -358,6 +358,48 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     html.dark .dnd-ghost { box-shadow: 0 14px 32px -6px rgba(0, 0, 0, 0.65), 0 4px 12px -4px rgba(0, 0, 0, 0.45); }
     .dnd-handle { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
     .dnd-handle:active { cursor: grabbing; }
+    /* ===== 語の周辺（分類語彙表） ===== */
+    .wlsp-section { background:#F6F7F8; border:1px solid #E2E5E9; border-radius:12px; padding:12px 14px; }
+    html.dark .wlsp-section { background:#1D232B; border-color:#333B46; }
+    .wlsp-head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+    .wlsp-title { font-size:11px; font-weight:700; color:#646B73; letter-spacing:.02em; }
+    html.dark .wlsp-title { color:#9AA3AD; }
+    .wlsp-clsname { font-size:13.5px; font-weight:700; color:#1F2328; }
+    html.dark .wlsp-clsname { color:#E6E9EC; }
+    .wlsp-block + .wlsp-block { border-top:1px solid #E2E5E9; margin-top:10px; padding-top:10px; }
+    html.dark .wlsp-block + .wlsp-block { border-top-color:#333B46; }
+    .wlsp-chips { display:flex; flex-wrap:wrap; gap:6px; row-gap:7px; }
+    .wlsp-chip { display:inline-flex; align-items:center; background:#FFFFFF; border:1px solid #D8DCE2; color:#2B3138; border-radius:9999px; padding:4px 9px; font-size:12.5px; line-height:1.2; font-weight:500; cursor:pointer; transition:background .15s; }
+    html.dark .wlsp-chip { background:#262D36; border-color:#3A434F; color:#D7DCE2; }
+    .wlsp-chip:hover { background:#EDF1F5; }
+    html.dark .wlsp-chip:hover { background:#313A45; }
+    .wlsp-chip.wlsp-current { background:#EEF2F6; border-color:#64748B; color:#1F2328; font-weight:700; cursor:default; }
+    html.dark .wlsp-chip.wlsp-current { background:#313A45; border-color:#94A3B8; color:#F1F5F9; }
+    .wlsp-all { display:inline-flex; align-items:center; gap:2px; margin-top:9px; font-size:12px; font-weight:600; color:#475569; cursor:pointer; background:none; border:none; padding:2px 0; }
+    .wlsp-all:hover { color:#0F172A; }
+    html.dark .wlsp-all { color:#A8B2BE; }
+    html.dark .wlsp-all:hover { color:#E6E9EC; }
+    .wlsp-more { display:inline-flex; align-items:center; font-size:12px; font-weight:600; color:#64748B; cursor:pointer; background:none; border:none; padding:4px 2px; }
+    .wlsp-more:hover { color:#0F172A; }
+    html.dark .wlsp-more { color:#94A3B8; }
+    .wlsp-src { border-top:1px solid #E2E5E9; margin-top:10px; padding-top:8px; font-size:10px; line-height:1.5; color:#8A9199; }
+    html.dark .wlsp-src { border-top-color:#333B46; color:#7C8590; }
+    .wlsp-src a { text-decoration:underline; text-underline-offset:2px; }
+    .wlsp-acc-head { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:40px; background:none; border:none; cursor:pointer; padding:4px 0; text-align:left; }
+    .wlsp-acc-head .wlsp-chev { transition:transform .18s; color:#646B73; flex-shrink:0; }
+    .wlsp-acc-head.wlsp-open .wlsp-chev { transform:rotate(180deg); }
+    .wlsp-switch { position:relative; width:38px; height:22px; border-radius:9999px; background:#D6D3D1; transition:background .18s; flex-shrink:0; border:none; cursor:pointer; padding:0; }
+    .wlsp-switch .wlsp-knob { position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:9999px; background:#FFFFFF; transition:left .18s; box-shadow:0 1px 2px rgba(0,0,0,.25); }
+    .wlsp-switch.wlsp-on { background:#1C1917; }
+    html.dark .wlsp-switch.wlsp-on { background:#E7E5E4; }
+    .wlsp-switch.wlsp-on .wlsp-knob { left:19px; }
+    html.dark .wlsp-switch.wlsp-on .wlsp-knob { background:#1C1917; }
+    .wlsp-sheet { background:#FFFFFF; color:#1F2328; }
+    html.dark .wlsp-sheet { background:#171C22; color:#E6E9EC; }
+    .wlsp-para { padding:10px 0; }
+    .wlsp-para + .wlsp-para { border-top:1px solid #ECEEF2; }
+    html.dark .wlsp-para + .wlsp-para { border-top-color:#2A313B; }
+    .wlsp-para-cur { border-left:3px solid #64748B; padding-left:10px; margin-left:-13px; }
 </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -406,6 +448,12 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
                 <button type="button" data-fsize-opt="md" class="appearance-opt px-1.5 py-1.5 whitespace-nowrap text-xs font-medium rounded-xl border transition">標準</button>
                 <button type="button" data-fsize-opt="lg" class="appearance-opt px-1.5 py-1.5 whitespace-nowrap text-xs font-medium rounded-xl border transition">大きめ</button>
                 <button type="button" data-fsize-opt="xl" class="appearance-opt px-1.5 py-1.5 whitespace-nowrap text-xs font-medium rounded-xl border transition">特大</button>
+              </div>
+            </div>
+            <div class="pt-2.5 border-t border-stone-100">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-stone-500">語の周辺を表示</span>
+                <button type="button" id="wlspToggleBtn" role="switch" aria-checked="true" aria-label="語の周辺を表示" class="wlsp-switch wlsp-on"><span class="wlsp-knob"></span></button>
               </div>
             </div>
           </div>
@@ -557,6 +605,7 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
           </div>
           <div id="orderList" class="space-y-1.5"></div>
         </div>
+        <div id="wlspMount"></div>
         <div id="resultsGrid" class="space-y-5"></div>
       </section>
 
@@ -828,6 +877,20 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
   </div>
 
 
+
+  <!-- 語の周辺：全語シート -->
+  <div id="wlspSheetOverlay" class="hidden fixed inset-0 z-40 flex flex-col justify-end sm:justify-center sm:items-center bg-slate-950/50">
+    <div id="wlspSheetBackdrop" class="absolute inset-0"></div>
+    <div class="wlsp-sheet relative w-full max-w-[640px] max-h-[85vh] sm:max-h-[80vh] flex flex-col rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-2xl">
+      <div class="flex items-center gap-2 px-4 py-3 border-b border-stone-200 dark:border-stone-700 shrink-0">
+        <span id="wlspSheetTitle" class="text-[15px] font-bold flex-1 min-w-0 truncate"></span>
+        <span id="wlspSheetCount" class="text-xs text-stone-500 shrink-0"></span>
+        <button type="button" id="wlspSheetClose" class="px-2.5 py-1 text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-800 rounded-lg shrink-0 transition">とじる</button>
+      </div>
+      <div id="wlspSheetBody" class="overflow-y-auto px-4 py-1 relative"></div>
+      <div id="wlspSheetSrc" class="px-4 py-2.5 border-t border-stone-200 dark:border-stone-700 text-[10px] leading-relaxed text-stone-400 shrink-0"></div>
+    </div>
+  </div>
 
   <div id="toastBox" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
   <button id="toTopBtn" type="button" class="hidden fixed bottom-5 right-5 z-40 px-3 py-1.5 text-[11px] font-semibold rounded-full border border-stone-300 bg-white/90 text-slate-600 shadow hover:bg-stone-100 transition">先頭へ</button>
@@ -5104,6 +5167,7 @@ function renderSaitoCard(meta, raw, counters) {
         grid.innerHTML = kanwaSingle
           ? '<div class="bg-white border border-dashed border-stone-300 rounded-2xl p-6 text-center text-sm text-stone-500">検索語句を入力するか、「部首・残画数で引く」を選ぶと該当コマへの直リンクが表示されます。</div>'
           : '<div class="bg-white border border-dashed border-stone-300 rounded-2xl p-6 text-center text-sm text-stone-500">検索語句を入力すると該当コマへの直リンクが表示されます。</div>';
+        renderWlspSection();
         syncStickyBar();
         return;
       }
@@ -5163,6 +5227,7 @@ function renderSaitoCard(meta, raw, counters) {
         clearTimeout(state.autoHistoryTimer);
         state.autoHistoryTimer = null;
       }
+      renderWlspSection();
       syncStickyBar();
     }
 
@@ -7510,6 +7575,216 @@ function renderSaitoCard(meta, raw, counters) {
       }
       renderAll();
       if (nextQ) resolveQueryAndRender();
+    });
+
+    // ===== 語の周辺（分類語彙表 WLSP） =====
+    const WLSP_PREF_KEY = 'ndl_dict_hub_wlsp_v1';
+    const WLSP_SRC_HTML = '出典：<a href="https://clrd.ninjal.ac.jp/goihyo.html" target="_blank" rel="noopener">国立国語研究所（2004）『分類語彙表増補改訂版データベース』(ver.1.0)</a>／<a href="https://creativecommons.org/licenses/by-nc-sa/3.0/deed.ja" target="_blank" rel="noopener">CC BY-NC-SA 3.0</a>';
+    let wlspIndex = null;
+    let wlspClasses = null;
+    let wlspLoadPromise = null;
+    const wlspEnabled = () => { try { return localStorage.getItem(WLSP_PREF_KEY) !== '0'; } catch (e) { return true; } };
+    function wlspBlocked() {
+      const q = (state.query || '').trim();
+      return !wlspEnabled() || !q || (state.termInfos && state.termInfos.length > 1) || !!(state.radicalQuery && state.radicalQuery.radical);
+    }
+    function wlspLoad() {
+      if (wlspIndex && wlspClasses) return Promise.resolve(true);
+      if (!wlspLoadPromise) {
+        wlspLoadPromise = Promise.all([
+          fetch('./data/wlsp_index.json', { cache: 'force-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+          fetch('./data/wlsp_classes.json', { cache: 'force-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+        ]).then(([idx, cls]) => {
+          if (idx && cls) { wlspIndex = idx; wlspClasses = cls; return true; }
+          wlspLoadPromise = null;
+          return false;
+        });
+      }
+      return wlspLoadPromise;
+    }
+    const wlspKanaToHira = s => s.replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+    function wlspMatches(q) {
+      if (!wlspIndex) return [];
+      const out = [];
+      if (wlspIndex.w[q]) {
+        wlspIndex.w[q].forEach(o => out.push({ body: q, cls: o[0], para: o[1], reading: o[2] }));
+      }
+      if (!out.length && /^[ぁ-んァ-ヶー]+$/.test(q)) {
+        const hira = wlspKanaToHira(q);
+        (wlspIndex.r[hira] || []).forEach(body => {
+          (wlspIndex.w[body] || []).filter(o => o[2] === hira).forEach(o => out.push({ body, cls: o[0], para: o[1], reading: o[2] }));
+        });
+      }
+      return out;
+    }
+    function wlspChipHtml(word, occ) {
+      const isCur = word[1] === occ.body && word[2] === occ.reading;
+      if (isCur) return `<span class="wlsp-chip wlsp-current">${escapeHtml(word[0])}</span>`;
+      return `<button type="button" class="wlsp-chip" data-wlsp-word="${escapeHtml(word[1])}">${escapeHtml(word[0])}</button>`;
+    }
+    function wlspCapRows(blockCount) {
+      const pc = window.innerWidth >= 768;
+      if (blockCount <= 1) return pc ? 4 : 8;
+      if (blockCount === 2) return pc ? 2 : 3;
+      return 2;
+    }
+    function wlspApplyCap(wrap, capRows) {
+      if (!wrap) return;
+      const chips = Array.from(wrap.querySelectorAll('.wlsp-chip'));
+      const old = wrap.querySelector('.wlsp-more');
+      if (old) old.remove();
+      chips.forEach(c => { c.style.display = ''; });
+      if (!chips.length) return;
+      const tops = [];
+      chips.forEach(c => { if (!tops.includes(c.offsetTop)) tops.push(c.offsetTop); });
+      tops.sort((a, b) => a - b);
+      if (tops.length <= capRows) return;
+      const limitTop = tops[capRows - 1];
+      let hidden = 0;
+      chips.forEach(c => { if (c.offsetTop > limitTop) { c.style.display = 'none'; hidden++; } });
+      if (hidden > 0) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'wlsp-more';
+        btn.textContent = `…ほか${hidden}語`;
+        const holder = wrap.closest('[data-wlsp-cls]');
+        if (holder) {
+          btn.dataset.wlspCls = holder.dataset.wlspCls;
+          btn.dataset.wlspPara = holder.dataset.wlspPara;
+          btn.dataset.wlspBody = holder.dataset.wlspBody;
+          btn.dataset.wlspReading = holder.dataset.wlspReading;
+        }
+        wrap.appendChild(btn);
+      }
+    }
+    function renderWlspSection() {
+      const mount = document.getElementById('wlspMount');
+      if (!mount) return;
+      if (wlspBlocked()) { mount.innerHTML = ''; return; }
+      if (!wlspIndex || !wlspClasses) {
+        wlspLoad().then(ok => { if (ok) renderWlspSectionPaint(); });
+        return;
+      }
+      renderWlspSectionPaint();
+    }
+    function renderWlspSectionPaint() {
+      const mount = document.getElementById('wlspMount');
+      if (!mount) return;
+      if (wlspBlocked() || !wlspIndex || !wlspClasses) { mount.innerHTML = ''; return; }
+      const q = (state.query || '').trim();
+      const occs = wlspMatches(q);
+      if (!occs.length) { mount.innerHTML = ''; return; }
+      const n = occs.length;
+      const accordion = n >= 4;
+      const blocksHtml = occs.map((occ, i) => {
+        const cd = wlspClasses[occ.cls];
+        if (!cd) return '';
+        const words = cd.ps[occ.para] || [];
+        const chips = words.map(w => wlspChipHtml(w, occ)).join('');
+        const inner = `<div class="wlsp-chips" data-wlsp-chips>${chips}</div><button type="button" class="wlsp-all" data-wlsp-cls="${escapeHtml(occ.cls)}" data-wlsp-para="${occ.para}" data-wlsp-body="${escapeHtml(occ.body)}" data-wlsp-reading="${escapeHtml(occ.reading)}">全${cd.t}語を見る ›</button>`;
+        if (accordion) {
+          return `<div class="wlsp-block" data-wlsp-cls="${escapeHtml(occ.cls)}" data-wlsp-para="${occ.para}" data-wlsp-body="${escapeHtml(occ.body)}" data-wlsp-reading="${escapeHtml(occ.reading)}"><button type="button" class="wlsp-acc-head" data-wlsp-acc="${i}"><span class="wlsp-clsname">${escapeHtml(cd.n)}</span><i data-lucide="chevron-down" class="wlsp-chev w-4 h-4"></i></button><div class="wlsp-acc-body hidden" data-wlsp-acc-body="${i}">${inner}</div></div>`;
+        }
+        const head = n === 1 ? '' : `<div class="wlsp-clsname" style="margin-bottom:8px">${escapeHtml(cd.n)}</div>`;
+        return `<div class="wlsp-block" data-wlsp-cls="${escapeHtml(occ.cls)}" data-wlsp-para="${occ.para}" data-wlsp-body="${escapeHtml(occ.body)}" data-wlsp-reading="${escapeHtml(occ.reading)}">${head}<div data-wlsp-blockbody>${inner}</div></div>`;
+      }).join('');
+      const singleName = n === 1 && wlspClasses[occs[0].cls] ? wlspClasses[occs[0].cls].n : '';
+      mount.innerHTML = `<section class="wlsp-section"><div class="wlsp-head"><span class="wlsp-title">語の周辺</span>${singleName ? `<span class="wlsp-clsname">${escapeHtml(singleName)}</span>` : ''}</div>${blocksHtml}<div class="wlsp-src">${WLSP_SRC_HTML}</div></section>`;
+      if (window.lucide) window.lucide.createIcons();
+      requestAnimationFrame(() => {
+        mount.querySelectorAll('[data-wlsp-chips]').forEach(wrap => {
+          const block = wrap.closest('[data-wlsp-cls]');
+          const isAcc = block && block.querySelector('.wlsp-acc-body');
+          const cap = isAcc ? wlspCapRows(1) : wlspCapRows(n);
+          if (!isAcc || !wrap.closest('.wlsp-acc-body')) wlspApplyCap(wrap, cap);
+          else if (!wrap.closest('.wlsp-acc-body').classList.contains('hidden')) wlspApplyCap(wrap, cap);
+        });
+      });
+    }
+    function wlspSearchWord(word) {
+      state.query = word;
+      queryInput.value = word;
+      document.getElementById('clearBtn').classList.toggle('hidden', !state.query);
+      updateBookmarkCurrentBtn();
+      resolveQueryAndRender().then(() => fetchFullHeadwordMatches());
+    }
+    function closeWlspSheet() {
+      const ov = document.getElementById('wlspSheetOverlay');
+      if (ov) ov.classList.add('hidden');
+    }
+    function openWlspSheet(cls, para, body, reading) {
+      const cd = wlspClasses && wlspClasses[cls];
+      const ov = document.getElementById('wlspSheetOverlay');
+      if (!cd || !ov) return;
+      document.getElementById('wlspSheetTitle').textContent = cd.n;
+      document.getElementById('wlspSheetCount').textContent = `全${cd.t}語`;
+      document.getElementById('wlspSheetSrc').innerHTML = WLSP_SRC_HTML;
+      const occ = { body, reading };
+      const bodyEl = document.getElementById('wlspSheetBody');
+      bodyEl.innerHTML = cd.ps.map((words, i) => `<div class="wlsp-para${i === para ? ' wlsp-para-cur' : ''}" data-wlsp-para="${i}"><div class="wlsp-chips">${words.map(w => wlspChipHtml(w, occ)).join('')}</div></div>`).join('');
+      ov.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        const cur = bodyEl.querySelector('.wlsp-para-cur');
+        if (cur) {
+          const delta = cur.getBoundingClientRect().top - bodyEl.getBoundingClientRect().top;
+          bodyEl.scrollTop += delta - 4;
+        }
+      });
+    }
+    const wlspMountEl = document.getElementById('wlspMount');
+    if (wlspMountEl) {
+      wlspMountEl.addEventListener('click', (e) => {
+        const accHead = e.target.closest('[data-wlsp-acc]');
+        if (accHead) {
+          const body = wlspMountEl.querySelector(`[data-wlsp-acc-body="${accHead.dataset.wlspAcc}"]`);
+          if (body) {
+            const opening = body.classList.contains('hidden');
+            body.classList.toggle('hidden');
+            accHead.classList.toggle('wlsp-open', opening);
+            if (opening) {
+              const wrap = body.querySelector('[data-wlsp-chips]');
+              if (wrap) requestAnimationFrame(() => wlspApplyCap(wrap, wlspCapRows(1)));
+            }
+          }
+          return;
+        }
+        const allBtn = e.target.closest('.wlsp-all, .wlsp-more');
+        if (allBtn) {
+          openWlspSheet(allBtn.dataset.wlspCls, Number(allBtn.dataset.wlspPara) || 0, allBtn.dataset.wlspBody || '', allBtn.dataset.wlspReading || '');
+          return;
+        }
+        const chip = e.target.closest('[data-wlsp-word]');
+        if (chip) wlspSearchWord(chip.dataset.wlspWord);
+      });
+    }
+    const wlspSheetOverlayEl = document.getElementById('wlspSheetOverlay');
+    if (wlspSheetOverlayEl) {
+      wlspSheetOverlayEl.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-wlsp-word]');
+        if (chip) { closeWlspSheet(); wlspSearchWord(chip.dataset.wlspWord); }
+      });
+      document.getElementById('wlspSheetBackdrop').addEventListener('click', closeWlspSheet);
+      document.getElementById('wlspSheetClose').addEventListener('click', closeWlspSheet);
+    }
+    const wlspToggleBtn = document.getElementById('wlspToggleBtn');
+    function syncWlspToggle() {
+      if (!wlspToggleBtn) return;
+      const on = wlspEnabled();
+      wlspToggleBtn.setAttribute('aria-checked', on ? 'true' : 'false');
+      wlspToggleBtn.classList.toggle('wlsp-on', on);
+    }
+    if (wlspToggleBtn) {
+      wlspToggleBtn.addEventListener('click', () => {
+        try { localStorage.setItem(WLSP_PREF_KEY, wlspEnabled() ? '0' : '1'); } catch (e) {}
+        syncWlspToggle();
+        renderWlspSection();
+      });
+    }
+    syncWlspToggle();
+    let wlspResizeTimer = null;
+    window.addEventListener('resize', () => {
+      if (wlspResizeTimer) clearTimeout(wlspResizeTimer);
+      wlspResizeTimer = setTimeout(() => { if (document.getElementById('wlspMount') && document.getElementById('wlspMount').innerHTML) renderWlspSectionPaint(); }, 200);
     });
 
     initData();
