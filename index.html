@@ -5276,7 +5276,7 @@ function renderSaitoCard(meta, raw, counters) {
 
     function renderDirectory() {
       const allDicts = (state.catalog && state.catalog.dictionaries) || [];
-      document.getElementById('dictTotalBadge').textContent = `全${allDicts.length}冊`;
+      document.getElementById('dictTotalBadge').textContent = `全${allDicts.length}冊＋外部${EXTERNAL_DICTS.length}件`;
       const catFilter = state.directoryCategory || 'all';
       const sortMode = state.directorySort || 'category';
       const CAT_COLORS = { '国語・ことば': '#7E46A8', '古語': '#9C6F49', '漢和・漢字': '#18825B', '英語': '#D13B57', 'フランス語': '#2B7CC4', '事典': '#1E3A8A' };
@@ -5314,7 +5314,7 @@ function renderSaitoCard(meta, raw, counters) {
       const countEl = document.getElementById('directoryCountText');
       if (countEl) {
         countEl.innerHTML = catFilter === 'all'
-          ? `全 <strong class="text-slate-900 font-semibold">${items.length}</strong> 冊`
+          ? `全 <strong class="text-slate-900 font-semibold">${items.length}</strong> 冊＋外部${EXTERNAL_DICTS.length}件`
           : `${escapeHtml(catFilter)} <strong class="text-slate-900 font-semibold">${items.length}</strong> 冊`;
       }
 
@@ -5355,6 +5355,22 @@ function renderSaitoCard(meta, raw, counters) {
             </span>
           </button>`;
       });
+      if (catFilter === 'all') {
+        html += `<div class="flex items-center gap-2 px-1 pt-3.5 pb-0.5 select-none"><span class="w-2 h-2 rounded-full shrink-0" style="background:#0EA5E9"></span><span class="text-[11.5px] font-bold tracking-wide text-stone-500">外部</span><span class="text-[11px] text-stone-400 tabular-nums">${EXTERNAL_DICTS.length}件</span><span class="flex-1 h-px bg-stone-200"></span></div>`;
+        EXTERNAL_DICTS.forEach(d => {
+          const sub = d.subtitle || d.domain || '';
+          html += `
+          <div class="relative w-full text-left flex items-center gap-2.5 pl-3 pr-2 py-2 rounded-[9px] bg-white border border-stone-200 overflow-hidden">
+            <span class="absolute left-0 top-0 bottom-0 w-[3px]" style="background:#0EA5E9"></span>
+            <span class="flex-1 min-w-0 flex flex-col gap-0.5">
+              <span class="flex items-center gap-1.5 min-w-0">
+                <span class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(d.title)}</span>
+              </span>
+              ${sub ? `<span class="text-[11.5px] text-stone-500 truncate">${escapeHtml(sub)}</span>` : ''}
+            </span>
+          </div>`;
+        });
+      }
       document.getElementById('directoryList').innerHTML = html;
     }
 
