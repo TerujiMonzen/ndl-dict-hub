@@ -3958,6 +3958,20 @@ function searchDictionary(dictData, rawQuery) {
               : `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(r.target))}">${escapeHtml(refDisplay(r.target))}</button>`).join('')}
           </div>`
         : '';
+      const relDispSetB = new Set((it.related || []).map(r => refDisplay(r.target)));
+      const backListB = (it.backrefs || []).filter(b => b && b.t && !relDispSetB.has(refDisplay(b.t)));
+      const backHtml = backListB.length
+        ? `<div class="contains-area flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
+            <span>参照元：</span>
+            ${backListB.map((b, i) => {
+              const extra = i >= 5 ? ' contains-extra hidden' : '';
+              return b.u
+                ? `<a href="${escapeHtml(b.u)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link${extra} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(refDisplay(b.t))}</a>`
+                : `<button type="button" class="single-term-btn${extra} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(b.t))}">${escapeHtml(refDisplay(b.t))}</button>`;
+            }).join('')}
+            ${backListB.length > 5 ? `<button type="button" class="contains-expand-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">他${backListB.length - 5}件</button>` : ''}
+          </div>`
+        : '';
       const readingHtml = (it.reading && it.reading !== it.headword)
         ? `<span class="text-[11px] font-medium text-stone-400">${escapeHtml(it.reading)}</span>`
         : '';
@@ -3978,6 +3992,7 @@ function searchDictionary(dictData, rawQuery) {
         ${btnsHtml || ''}
         ${subHtml}
         ${relHtml}
+        ${backHtml}
       </div>`;
     }
 
