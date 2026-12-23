@@ -7696,8 +7696,8 @@ function renderSaitoCard(meta, raw, counters) {
         `;
       }
 
-      const isMulti = Boolean(state.termInfos && state.termInfos.length > 1);
-      const occs = isMulti ? [] : wlspMatches(q);
+      const firstTerm = (state.termInfos && state.termInfos.length) ? (state.termInfos[0].raw || q) : q;
+      const occs = wlspMatches(firstTerm);
 
       if (!occs.length) {
         return `
