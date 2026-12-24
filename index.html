@@ -6784,8 +6784,10 @@ function renderSaitoCard(meta, raw, counters) {
           if (expanded) {
             if (!expandBtn.dataset.label) expandBtn.dataset.label = expandBtn.textContent;
             expandBtn.textContent = 'たたむ';
-          } else if (expandBtn.dataset.label) {
-            expandBtn.textContent = expandBtn.dataset.label;
+          } else {
+            if (expandBtn.dataset.label) expandBtn.textContent = expandBtn.dataset.label;
+            const card = area.closest('article');
+            if (card) requestAnimationFrame(() => card.scrollIntoView({ block: 'end', behavior: 'auto' }));
           }
         }
         return;
