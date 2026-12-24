@@ -371,7 +371,6 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     .sem-list .wlsp-chips:empty { display:none; }
     .sem-list .wnja-head:has(+ .wlsp-chips:empty) { margin-bottom:0; }
     .wlsp-blockhead { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; column-gap:10px; margin-bottom:8px; }
-    .wlsp-blockhead .wlsp-all { margin-top:0; }
     @media (min-width:768px) {
       .sem-list > .wlsp-block { display:grid; grid-template-columns:minmax(0,20rem) minmax(0,1fr); column-gap:16px; align-items:start; }
       .sem-list .wnja-head, .sem-list .wlsp-blockhead { margin-bottom:0; }
@@ -383,10 +382,6 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     html.dark .wlsp-chip:hover { background:#313A45; }
     .wlsp-chip.wlsp-current { background:#EEF2F6; border-color:#64748B; color:#1F2328; font-weight:700; cursor:default; }
     html.dark .wlsp-chip.wlsp-current { background:#313A45; border-color:#94A3B8; color:#F1F5F9; }
-    .wlsp-all { display:inline-flex; align-items:center; gap:2px; margin-top:9px; font-size:12px; font-weight:600; color:#475569; cursor:pointer; background:none; border:none; padding:2px 0; }
-    .wlsp-all:hover { color:#0F172A; }
-    html.dark .wlsp-all { color:#A8B2BE; }
-    html.dark .wlsp-all:hover { color:#E6E9EC; }
     .wlsp-more { display:inline-flex; align-items:center; font-size:12px; font-weight:600; color:#64748B; cursor:pointer; background:none; border:none; padding:4px 2px; }
     .wlsp-more:hover { color:#0F172A; }
     html.dark .wlsp-more { color:#94A3B8; }
@@ -402,11 +397,14 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     .ext-bulk-bar { display:flex; justify-content:flex-end; gap:16px; padding:0 2px; margin:-3px 0; }
     .ext-bulk-bar[hidden] { display:none; }
     .ext-bulk-btn { font-size:12px; font-weight:600; color:#64748B; background:none; border:none; cursor:pointer; padding:3px 2px; line-height:1.4; }
+    .ext-bulk-btn { position:relative; }
+    .ext-bulk-btn::after { content:''; position:absolute; left:0; right:0; top:-6px; bottom:-6px; }
     .ext-bulk-btn:hover:not(:disabled) { color:#0F172A; }
     .ext-bulk-btn:disabled { opacity:.4; cursor:default; }
     html.dark .ext-bulk-btn { color:#94A3B8; }
     html.dark .ext-bulk-btn:hover:not(:disabled) { color:#F1F5F9; }
     .wn-wordnet-head .wnja-gloss.has-more { cursor:pointer; }
+    .wn-wordnet-head .wnja-gloss.has-more:focus-visible { outline:2px solid #2B7CC4; outline-offset:2px; border-radius:2px; }
     .wn-wordnet-head .wnja-gloss.gloss-clamped { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
     .wn-wordnet-head .wnja-gloss.has-more::after { content:''; display:inline-block; width:7px; height:7px; margin-left:5px; border-right:1.6px solid currentColor; border-bottom:1.6px solid currentColor; transform:rotate(45deg) translateY(-1px); transition:transform .15s ease; }
     .wn-wordnet-head .wnja-gloss.has-more.gloss-open::after { transform:rotate(-135deg) translateY(-1px); }
@@ -417,14 +415,6 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     .wlsp-acc-head { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:40px; background:none; border:none; cursor:pointer; padding:4px 0; text-align:left; }
     .wlsp-acc-head .wlsp-chev { transition:transform .18s; color:#646B73; flex-shrink:0; }
     .wlsp-acc-head.wlsp-open .wlsp-chev { transform:rotate(180deg); }
-    .wlsp-sheet { background:#FFFFFF; color:#1F2328; }
-    html.dark .wlsp-sheet { background:#171C22; color:#E6E9EC; }
-    .wlsp-sheet-hint { font-size:11px; line-height:1.45; color:#64748B; padding:6px 16px; border-bottom:1px solid #ECEEF2; background:#F8FAFC; flex-shrink:0; }
-    html.dark .wlsp-sheet-hint { color:#94A3B8; border-bottom-color:#2A313B; background:#1D232B; }
-    .wlsp-para { padding:10px 0; }
-    .wlsp-para + .wlsp-para { border-top:1px solid #ECEEF2; }
-    html.dark .wlsp-para + .wlsp-para { border-top-color:#2A313B; }
-    .wlsp-para-cur { border-left:3px solid #64748B; padding-left:10px; margin-left:-13px; }
     /* ===== 意味の近い語（日本語WordNet）。チップ等は .wlsp-* を共用 ===== */
     .wnja-head { display:flex; align-items:flex-start; gap:6px; margin-bottom:8px; text-align:left; }
     .wnja-pos { flex-shrink:0; margin-top:1px; font-size:10px; font-weight:700; line-height:1; padding:3px 4px; border-radius:4px; border:1px solid #D8DCE2; color:#57606A; }
@@ -434,7 +424,6 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     .wlsp-acc-head:not(.wlsp-open) .wnja-gloss { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
     .wlsp-acc-head.wlsp-open { margin-bottom:6px; }
     .wnja-src { color:#646B73; }
-    #wlspSheetTitle.wnja-sheet-title { white-space:normal; font-size:14px; line-height:1.4; }
     html.dark .wnja-pos { border-color:#3A434F; color:#B6BFC9; }
     html.dark .wnja-gloss { color:#E6E9EC; }
     html.dark .wnja-src { color:#9AA4B0; }
@@ -909,21 +898,6 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
   </div>
 
 
-
-  <!-- 語の周辺：全語シート -->
-  <div id="wlspSheetOverlay" class="hidden fixed inset-0 z-40 flex flex-col justify-end sm:justify-center sm:items-center bg-slate-950/50">
-    <div id="wlspSheetBackdrop" class="absolute inset-0"></div>
-    <div class="wlsp-sheet relative w-full max-w-[640px] max-h-[85vh] sm:max-h-[80vh] flex flex-col rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-2xl">
-      <div class="flex items-center gap-2 px-4 py-3 border-b border-stone-200 dark:border-stone-700 shrink-0">
-        <span id="wlspSheetTitle" class="text-[15px] font-bold flex-1 min-w-0 truncate"></span>
-        <span id="wlspSheetCount" class="text-xs text-stone-500 shrink-0"></span>
-        <button type="button" id="wlspSheetClose" class="px-2.5 py-1 text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-800 rounded-lg shrink-0 transition">とじる</button>
-      </div>
-      <div class="wlsp-sheet-hint">語を押すとその語で再検索します</div>
-      <div id="wlspSheetBody" class="overflow-y-auto px-4 py-1 relative"></div>
-      <div id="wlspSheetSrc" class="px-4 py-2.5 border-t border-stone-200 dark:border-stone-700 text-[10px] leading-relaxed text-stone-400 shrink-0"></div>
-    </div>
-  </div>
 
   <div id="toastBox" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
   <button id="toTopBtn" type="button" class="hidden fixed bottom-5 right-5 z-40 px-3 py-1.5 text-[11px] font-semibold rounded-full border border-stone-300 bg-white/90 text-slate-600 shadow hover:bg-stone-100 transition">先頭へ</button>
@@ -7857,8 +7831,14 @@ function renderSaitoCard(meta, raw, counters) {
         const lh = parseFloat(getComputedStyle(g).lineHeight) || 17.4;
         if (g.scrollHeight > lh * 3 + 2) {
           g.classList.add('has-more', 'gloss-clamped');
+          g.setAttribute('tabindex', '0');
+          g.setAttribute('role', 'button');
+          g.setAttribute('aria-expanded', 'false');
         } else {
           g.classList.remove('has-more');
+          g.removeAttribute('tabindex');
+          g.removeAttribute('role');
+          g.removeAttribute('aria-expanded');
         }
       });
     }
@@ -7867,6 +7847,7 @@ function renderSaitoCard(meta, raw, counters) {
       if (!g || !g.classList.contains('has-more')) return;
       const open = g.classList.toggle('gloss-open');
       g.classList.toggle('gloss-clamped', !open);
+      g.setAttribute('aria-expanded', String(open));
       const card = g.closest('article');
       if (card) extSyncBulkBar(card);
     }
@@ -8039,31 +8020,7 @@ function renderSaitoCard(meta, raw, counters) {
       resolveQueryAndRender().then(() => fetchFullHeadwordMatches());
     }
 
-    function closeWlspSheet() {
-      const ov = document.getElementById('wlspSheetOverlay');
-      if (ov) ov.classList.add('hidden');
-    }
 
-    function openWlspSheet(cls, para, body, reading) {
-      const cd = wlspClasses && wlspClasses[cls];
-      const ov = document.getElementById('wlspSheetOverlay');
-      if (!cd || !ov) return;
-      document.getElementById('wlspSheetTitle').textContent = cd.n;
-      document.getElementById('wlspSheetTitle').classList.remove('wnja-sheet-title');
-      document.getElementById('wlspSheetCount').textContent = `全${cd.t}語`;
-      document.getElementById('wlspSheetSrc').innerHTML = WLSP_SRC_HTML;
-      const occ = { body, reading };
-      const bodyEl = document.getElementById('wlspSheetBody');
-      bodyEl.innerHTML = cd.ps.map((words, i) => `<div class="wlsp-para${i === para ? ' wlsp-para-cur' : ''}" data-wlsp-para="${i}"><div class="wlsp-chips">${words.map(w => wlspChipHtml(w, occ)).join('')}</div></div>`).join('');
-      ov.classList.remove('hidden');
-      requestAnimationFrame(() => {
-        const cur = bodyEl.querySelector('.wlsp-para-cur');
-        if (cur) {
-          const delta = cur.getBoundingClientRect().top - bodyEl.getBoundingClientRect().top;
-          bodyEl.scrollTop += delta - 4;
-        }
-      });
-    }
 
     // #resultsGrid の既存クリックハンドラ（7546行付近）へ以下を統合する
     if (resultsGridEl) {
@@ -8087,24 +8044,9 @@ function renderSaitoCard(meta, raw, counters) {
         if (e.target.closest('[data-wlsp-card="true"]') && extHandleBulkClick(e)) return;
         const moreBtn = e.target.closest('.wlsp-more');
         if (moreBtn) { wlspToggleMore(moreBtn); return; }
-        const allBtn = e.target.closest('.wlsp-all');
-        if (allBtn) {
-          openWlspSheet(allBtn.dataset.wlspCls, Number(allBtn.dataset.wlspPara) || 0, allBtn.dataset.wlspBody || '', allBtn.dataset.wlspReading || '');
-          return;
-        }
         const chip = e.target.closest('[data-wlsp-word]');
         if (chip) wlspSearchWord(chip.dataset.wlspWord);
       });
-    }
-
-    const wlspSheetOverlayEl = document.getElementById('wlspSheetOverlay');
-    if (wlspSheetOverlayEl) {
-      wlspSheetOverlayEl.addEventListener('click', (e) => {
-        const chip = e.target.closest('[data-wlsp-word]');
-        if (chip) { closeWlspSheet(); wlspSearchWord(chip.dataset.wlspWord); }
-      });
-      document.getElementById('wlspSheetBackdrop').addEventListener('click', closeWlspSheet);
-      document.getElementById('wlspSheetClose').addEventListener('click', closeWlspSheet);
     }
 
     let wlspResizeTimer = null;
@@ -8242,24 +8184,6 @@ function renderSaitoCard(meta, raw, counters) {
     }
 
     // 全語シートは「語の周辺」の枠を共用し、検索語の全部の組を並べる
-    function openWnjaSheet(at) {
-      const ov = document.getElementById('wlspSheetOverlay');
-      const { term, occs, multi } = wnjaShown;
-      if (!ov || !occs.length) return;
-      const titleEl = document.getElementById('wlspSheetTitle');
-      titleEl.textContent = `意味の近い語：${term}`;
-      titleEl.classList.add('wnja-sheet-title');
-      const total = occs.reduce((s, o) => s + wnjaGroups[o.gid][2].length, 0);
-      document.getElementById('wlspSheetCount').textContent = `${occs.length}つの意味・${total}項目`;
-      document.getElementById('wlspSheetSrc').innerHTML = WNJA_SRC_HTML;
-      const bodyEl = document.getElementById('wlspSheetBody');
-      bodyEl.innerHTML = occs.map((occ, i) => `<div class="wlsp-para${i === at ? ' wlsp-para-cur' : ''}">${wnjaHeadHtml(occ, multi)}<div class="wlsp-chips">${wnjaChipsHtml(occ)}</div></div>`).join('');
-      ov.classList.remove('hidden');
-      requestAnimationFrame(() => {
-        const cur = bodyEl.querySelector('.wlsp-para-cur');
-        if (cur) bodyEl.scrollTop += cur.getBoundingClientRect().top - bodyEl.getBoundingClientRect().top - 4;
-      });
-    }
 
     if (resultsGridEl) {
       resultsGridEl.addEventListener('click', (e) => {
@@ -8288,6 +8212,16 @@ function renderSaitoCard(meta, raw, counters) {
         if (wnjaGloss) { wnToggleGloss(wnjaGloss); return; }
         const chip = e.target.closest('[data-wlsp-word]');
         if (chip) wlspSearchWord(chip.dataset.wlspWord);
+      });
+    }
+
+    if (resultsGridEl) {
+      resultsGridEl.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const g = e.target.closest('.wnja-gloss.has-more');
+        if (!g) return;
+        e.preventDefault();
+        wnToggleGloss(g);
       });
     }
 
@@ -8421,18 +8355,6 @@ function renderSaitoCard(meta, raw, counters) {
       }
     }
 
-    function openWlantSheet() {
-      const ov = document.getElementById('wlspSheetOverlay');
-      if (!ov || !wlantShown.words.length) return;
-      const titleEl = document.getElementById('wlspSheetTitle');
-      titleEl.textContent = `「${wlantShown.term}」の反対語`;
-      titleEl.classList.remove('wnja-sheet-title');
-      document.getElementById('wlspSheetCount').textContent = `全${wlantShown.words.length}語`;
-      document.getElementById('wlspSheetSrc').innerHTML = WLANT_SRC_HTML;
-      const bodyEl = document.getElementById('wlspSheetBody');
-      bodyEl.innerHTML = `<div class="wlsp-para wlsp-para-cur"><div class="wlsp-chips">${wlantChipsHtml(wlantShown.words)}</div></div>`;
-      ov.classList.remove('hidden');
-    }
 
     if (resultsGridEl) {
       resultsGridEl.addEventListener('click', (e) => {
@@ -8572,24 +8494,6 @@ function renderSaitoCard(meta, raw, counters) {
     }
 
     // 全語シートは「語の周辺」の枠を共用し、検索語の全部のグループを並べる
-    function openSudachiSheet(at) {
-      const ov = document.getElementById('wlspSheetOverlay');
-      const { term, occs, multi } = sudachiShown;
-      if (!ov || !occs.length) return;
-      const titleEl = document.getElementById('wlspSheetTitle');
-      titleEl.textContent = `言い換え・別名：${term}`;
-      titleEl.classList.add('wnja-sheet-title');
-      const total = occs.reduce((s, o) => s + sudachiGroups[o.gid][2].length, 0);
-      document.getElementById('wlspSheetCount').textContent = `${occs.length}グループ・${total}項目`;
-      document.getElementById('wlspSheetSrc').innerHTML = SUDACHI_SRC_HTML;
-      const bodyEl = document.getElementById('wlspSheetBody');
-      bodyEl.innerHTML = occs.map((occ, i) => `<div class="wlsp-para${i === at ? ' wlsp-para-cur' : ''}">${sudachiHeadHtml(occ, multi)}<div class="wlsp-chips">${sudachiChipsHtml(occ)}</div></div>`).join('');
-      ov.classList.remove('hidden');
-      requestAnimationFrame(() => {
-        const cur = bodyEl.querySelector('.wlsp-para-cur');
-        if (cur) bodyEl.scrollTop += cur.getBoundingClientRect().top - bodyEl.getBoundingClientRect().top - 4;
-      });
-    }
 
     if (resultsGridEl) {
       resultsGridEl.addEventListener('click', (e) => {
@@ -8752,10 +8656,11 @@ function renderSaitoCard(meta, raw, counters) {
       const n = card ? Number(card.dataset.wnenCount) || 0 : 0;
       if (!card) return;
       requestAnimationFrame(() => {
-        card.querySelectorAll('[data-wnen-chips]').forEach(wrap => {
+        const wraps = card.querySelectorAll('[data-wnen-chips]');
+        const cap = wlspCapRows(wraps.length);
+        wraps.forEach(wrap => {
           if (wrap.closest('.hidden')) return;
-          const inAnt = !!wrap.closest('[data-wnen-ant]');
-          wlspApplyCap(wrap, inAnt ? (window.innerWidth >= 768 ? 1 : 2) : wlspCapRows(n));
+          wlspApplyCap(wrap, cap);
         });
         wnApplyGlossClamps(card);
         extSyncBulkBar(card);
@@ -8775,26 +8680,6 @@ function renderSaitoCard(meta, raw, counters) {
     }
 
     // 全語シートは「語の周辺」の枠を共用し、検索語の全部の組を並べる
-    function openWnenSheet(at) {
-      const ov = document.getElementById('wlspSheetOverlay');
-      const { term, blocks, ants } = wnenShown;
-      if (!ov || !blocks.length) return;
-      const titleEl = document.getElementById('wlspSheetTitle');
-      titleEl.textContent = `英語の意味の近い語：${term}`;
-      titleEl.classList.add('wnja-sheet-title');
-      const total = blocks.reduce((s, b) => s + b.words.length, 0);
-      document.getElementById('wlspSheetCount').textContent = `${blocks.length}つの意味・${total}項目` + (ants.length ? `・対義語${ants.length}語` : '');
-      document.getElementById('wlspSheetSrc').innerHTML = WNEN_SRC_HTML;
-      const bodyEl = document.getElementById('wlspSheetBody');
-      const curKey = wnenIsLatin(term) ? term.toLowerCase() : null;
-      bodyEl.innerHTML = blocks.map((block, i) => `<div class="wlsp-para${i === at ? ' wlsp-para-cur' : ''}">${wnenHeadHtml(block)}<div class="wlsp-chips">${wnenChipsHtml(block, curKey)}</div></div>`).join('')
-        + (ants.length ? `<div class="wlsp-para${at === blocks.length ? ' wlsp-para-cur' : ''}">${wnenAntBlockHtml(ants, blocks.length)}</div>` : '');
-      ov.classList.remove('hidden');
-      requestAnimationFrame(() => {
-        const cur = bodyEl.querySelector('.wlsp-para-cur');
-        if (cur) bodyEl.scrollTop += cur.getBoundingClientRect().top - bodyEl.getBoundingClientRect().top - 4;
-      });
-    }
 
     if (resultsGridEl) {
       resultsGridEl.addEventListener('click', (e) => {
