@@ -594,7 +594,8 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
         <div id="stickyBar" class="fixed inset-x-0 top-2.5 z-30 pointer-events-none" aria-hidden="true">
           <div class="max-w-5xl mx-auto px-4 sm:px-6">
             <div id="stickyBarPill" class="pointer-events-auto -mx-1 px-2 py-1.5 rounded-lg flex items-center gap-2">
-              <span id="stickyQuery" title="タップで検索ボックスへ戻る" class="text-sm font-bold text-slate-900 truncate min-w-0 flex-1 cursor-pointer">検索結果</span>
+              <span id="stickyQuery" title="タップで編集" class="text-sm font-bold text-slate-900 truncate min-w-0 flex-1 cursor-pointer">検索結果</span>
+              <input id="stickyEditInput" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" class="hidden text-sm font-bold text-slate-900 bg-transparent outline-none min-w-0 flex-1" />
               <span id="stickyCount" class="text-xs text-stone-500 shrink-0 whitespace-nowrap"></span>
               <button id="stickyCopyBtn" type="button" title="この検索結果のURLをコピー" class="inline-flex items-center justify-center w-7 h-7 bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 rounded-lg shrink-0 transition">
                 <i data-lucide="link" class="w-3.5 h-3.5"></i>
@@ -7559,12 +7560,60 @@ function renderSaitoCard(meta, raw, counters) {
       updateStickyBar();
     }
     const stickyQueryEl = document.getElementById('stickyQuery');
-    if (stickyQueryEl) {
+    const stickyEditInput = document.getElementById('stickyEditInput');
+    if (stickyQueryEl && stickyEditInput) {
+      let stickyEditing = false;
+      let stickyComposing = false;
+      const stickyCountEl = document.getElementById('stickyCount');
+      const stickyCopyBtnEl = document.getElementById('stickyCopyBtn');
+      const setStickyChromeHidden = (hide) => {
+        if (stickyCountEl) stickyCountEl.classList.toggle('hidden', hide);
+        if (stickyCopyBtnEl) stickyCopyBtnEl.classList.toggle('hidden', hide);
+      };
+      const exitStickyEdit = () => {
+        if (!stickyEditing) return;
+        stickyEditing = false;
+        stickyEditInput.classList.add('hidden');
+        stickyQueryEl.classList.remove('hidden');
+        setStickyChromeHidden(false);
+        syncStickyBar();
+      };
+      const commitStickyEdit = () => {
+        const v = String(stickyEditInput.value || '').trim();
+        if (!v) { exitStickyEdit(); return; }
+        const form = document.getElementById('searchForm');
+        const qi = document.getElementById('queryInput');
+        exitStickyEdit();
+        if (qi) qi.value = v;
+        if (form && form.requestSubmit) form.requestSubmit();
+        else if (qi) { state.query = v; resolveQueryAndRender(); }
+      };
       stickyQueryEl.addEventListener('click', () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        const inp = document.getElementById('queryInput');
-        if (inp) setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }, 350);
+        if (stickyEditing) return;
+        stickyEditing = true;
+        stickyEditInput.value = state.query || '';
+        stickyQueryEl.classList.add('hidden');
+        setStickyChromeHidden(true);
+        stickyEditInput.classList.remove('hidden');
+        try { stickyEditInput.focus({ preventScroll: true }); } catch (e) { stickyEditInput.focus(); }
+        try { stickyEditInput.select(); } catch (e) {}
       });
+      stickyEditInput.addEventListener('compositionstart', () => { stickyComposing = true; state.isComposing = true; state.lastImeKana = ''; });
+      stickyEditInput.addEventListener('compositionupdate', (e) => {
+        const txt = String(e.data || '').trim();
+        if (txt && /^[ぁ-んァ-ヶーｰ]+$/.test(txt)) state.lastImeKana = toHiragana(txt);
+      });
+      stickyEditInput.addEventListener('compositionend', () => {
+        stickyComposing = false;
+        state.isComposing = false;
+        const finalTxt = String(stickyEditInput.value || '').trim();
+        if (finalTxt && /[一-鿿々]/.test(finalTxt) && state.lastImeKana) state.imeReadingMap.set(finalTxt, state.lastImeKana);
+      });
+      stickyEditInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !stickyComposing && !e.isComposing) { e.preventDefault(); commitStickyEdit(); }
+        else if (e.key === 'Escape') { e.preventDefault(); exitStickyEdit(); try { stickyEditInput.blur(); } catch (err) {} }
+      });
+      stickyEditInput.addEventListener('blur', () => { if (stickyEditing) exitStickyEdit(); });
     }
     const stickyCopyBtn = document.getElementById('stickyCopyBtn');
     if (stickyCopyBtn) {
