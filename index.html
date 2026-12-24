@@ -399,6 +399,13 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     .wlsp-more-chev { display:inline-block; width:7px; height:7px; margin-left:5px; border-right:1.6px solid currentColor; border-bottom:1.6px solid currentColor; transform:rotate(45deg) translateY(-1px); transition:transform .15s ease; }
     .wlsp-more[aria-expanded="true"] .wlsp-more-chev { transform:rotate(-135deg) translateY(-1px); }
     .wlsp-chips-extra { margin-top:6px; }
+    .ext-bulk-bar { display:flex; justify-content:flex-end; gap:16px; padding:0 2px; }
+    .ext-bulk-bar[hidden] { display:none; }
+    .ext-bulk-btn { font-size:12px; font-weight:600; color:#64748B; background:none; border:none; cursor:pointer; min-height:36px; padding:0 2px; }
+    .ext-bulk-btn:hover:not(:disabled) { color:#0F172A; }
+    .ext-bulk-btn:disabled { opacity:.4; cursor:default; }
+    html.dark .ext-bulk-btn { color:#94A3B8; }
+    html.dark .ext-bulk-btn:hover:not(:disabled) { color:#F1F5F9; }
     .wn-wordnet-head .wnja-gloss.has-more { cursor:pointer; }
     .wn-wordnet-head .wnja-gloss.gloss-clamped { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
     .wn-wordnet-head .wnja-gloss.has-more::after { content:''; display:inline-block; width:7px; height:7px; margin-left:5px; border-right:1.6px solid currentColor; border-bottom:1.6px solid currentColor; transform:rotate(45deg) translateY(-1px); transition:transform .15s ease; }
@@ -7860,22 +7867,73 @@ function renderSaitoCard(meta, raw, counters) {
       if (!g || !g.classList.contains('has-more')) return;
       const open = g.classList.toggle('gloss-open');
       g.classList.toggle('gloss-clamped', !open);
+      const card = g.closest('article');
+      if (card) extSyncBulkBar(card);
+    }
+
+    function wlspSetWrapExpanded(wrap, open) {
+      const btn = wrap.querySelector('.wlsp-more');
+      if (open) {
+        const extra = wlspExtraOf(wrap);
+        if (!extra || !btn) return;
+        wrap.dataset.expanded = 'true';
+        extra.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        btn.firstChild.nodeValue = '閉じる';
+      } else {
+        if (wrap.dataset.expanded !== 'true') return;
+        wrap.dataset.expanded = 'false';
+        wlspApplyCap(wrap, Number(wrap.dataset.capRows) || 2);
+      }
     }
 
     function wlspToggleMore(btn) {
       const wrap = btn.closest('.wlsp-chips');
       if (!wrap) return;
-      const extra = wlspExtraOf(wrap);
-      if (wrap.dataset.expanded === 'true') {
-        wrap.dataset.expanded = 'false';
-        btn.setAttribute('aria-expanded', 'false');
-        wlspApplyCap(wrap, Number(wrap.dataset.capRows) || 2);
-      } else {
-        if (!extra) return;
-        wrap.dataset.expanded = 'true';
-        extra.hidden = false;
-        btn.setAttribute('aria-expanded', 'true');
-      }
+      wlspSetWrapExpanded(wrap, wrap.dataset.expanded !== 'true');
+      const card = btn.closest('article');
+      if (card) extSyncBulkBar(card);
+    }
+
+    function extCardFoldables(card) {
+      const wraps = Array.from(card.querySelectorAll('.wlsp-chips')).filter(w => w.querySelector('.wlsp-more'));
+      const glosses = Array.from(card.querySelectorAll('.wnja-gloss.has-more'));
+      return { wraps, glosses };
+    }
+
+    function extSyncBulkBar(card) {
+      if (!card) return;
+      const bar = card.querySelector('[data-bulk-bar]');
+      if (!bar) return;
+      const { wraps, glosses } = extCardFoldables(card);
+      const total = wraps.length + glosses.length;
+      if (total < 2) { bar.hidden = true; return; }
+      bar.hidden = false;
+      const open = wraps.filter(w => w.dataset.expanded === 'true').length
+        + glosses.filter(g => g.classList.contains('gloss-open')).length;
+      const openBtn = bar.querySelector('[data-bulk="open"]');
+      const closeBtn = bar.querySelector('[data-bulk="close"]');
+      if (openBtn) openBtn.disabled = open >= total;
+      if (closeBtn) closeBtn.disabled = open === 0;
+    }
+
+    function extBulkToggle(card, open) {
+      const { wraps, glosses } = extCardFoldables(card);
+      wraps.forEach(w => wlspSetWrapExpanded(w, open));
+      glosses.forEach(g => {
+        g.classList.toggle('gloss-open', open);
+        g.classList.toggle('gloss-clamped', !open);
+      });
+      extSyncBulkBar(card);
+    }
+
+    function extHandleBulkClick(e) {
+      const btn = e.target.closest('[data-bulk]');
+      if (!btn || btn.disabled) return false;
+      const card = btn.closest('article');
+      if (!card) return false;
+      extBulkToggle(card, btn.dataset.bulk === 'open');
+      return true;
     }
 
     function renderWlspCardHtml(meta, raw) {
@@ -7927,6 +7985,7 @@ function renderSaitoCard(meta, raw, counters) {
             <p class="wlsp-card-hint">語を押すとその語で再検索します</p>
           </div>
           <div class="${n >= 2 ? 'sem-list' : ''}">${blocksHtml}</div>
+          <div class="ext-bulk-bar" data-bulk-bar hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
           <div class="wlsp-src">${WLSP_SRC_HTML}</div>
         </article>
       `;
@@ -7941,6 +8000,7 @@ function renderSaitoCard(meta, raw, counters) {
         card.querySelectorAll('[data-wlsp-chips]').forEach(wrap => {
           wlspApplyCap(wrap, wlspCapRows(n));
         });
+        extSyncBulkBar(card);
       });
     }
 
@@ -8014,6 +8074,7 @@ function renderSaitoCard(meta, raw, counters) {
           }
           return;
         }
+        if (e.target.closest('[data-wlsp-card="true"]') && extHandleBulkClick(e)) return;
         const moreBtn = e.target.closest('.wlsp-more');
         if (moreBtn) { wlspToggleMore(moreBtn); return; }
         const allBtn = e.target.closest('.wlsp-all');
@@ -8138,6 +8199,7 @@ function renderSaitoCard(meta, raw, counters) {
         <article id="dictcard-${WNJA_DICT_ID}" data-wnja-card="true" data-wnja-count="${n}" class="${cardClass}">
           <div class="ext-card-header">${title}<p class="wlsp-card-hint">語を押すとその語で再検索します</p></div>
           <div class="sem-list">${blocks}</div>
+          <div class="ext-bulk-bar" data-bulk-bar hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
           <div class="wlsp-src wnja-src">${WNJA_SRC_HTML}</div>
         </article>
       `;
@@ -8152,6 +8214,7 @@ function renderSaitoCard(meta, raw, counters) {
           wlspApplyCap(wrap, wlspCapRows(n));
         });
         wnApplyGlossClamps(card);
+        extSyncBulkBar(card);
       });
     }
 
@@ -8191,6 +8254,7 @@ function renderSaitoCard(meta, raw, counters) {
       resultsGridEl.addEventListener('click', (e) => {
         const card = e.target.closest('[data-wnja-card="true"]');
         if (!card) return;
+        if (extHandleBulkClick(e)) return;
         const head = e.target.closest('[data-wnja-acc]');
         if (head) {
           const body = head.nextElementSibling;
@@ -8306,6 +8370,7 @@ function renderSaitoCard(meta, raw, counters) {
           <div class="wlsp-block" data-wlant-block>
             <div class="wlsp-chips" data-wlant-chips>${wlantChipsHtml(words)}</div>
           </div>
+          <div class="ext-bulk-bar" data-bulk-bar hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
           <div class="wlsp-src">${WLANT_SRC_HTML}</div>
         </article>
       `;
@@ -8323,6 +8388,7 @@ function renderSaitoCard(meta, raw, counters) {
       if (!card) return;
       requestAnimationFrame(() => {
         card.querySelectorAll('[data-wlant-chips]').forEach(w => wlantApplyCap(w));
+        extSyncBulkBar(card);
       });
     }
 
@@ -8360,6 +8426,7 @@ function renderSaitoCard(meta, raw, counters) {
       resultsGridEl.addEventListener('click', (e) => {
         const card = e.target.closest('[data-wlant-card="true"]');
         if (!card) return;
+        if (extHandleBulkClick(e)) return;
         const wlantMore = e.target.closest('[data-wlant-more]');
         if (wlantMore) { wlspToggleMore(wlantMore); return; }
         const chip = e.target.closest('[data-wlsp-word]');
@@ -8460,6 +8527,7 @@ function renderSaitoCard(meta, raw, counters) {
         <article id="dictcard-${SUDACHI_DICT_ID}" data-sudachi-card="true" data-sudachi-count="${n}" class="${cardClass}">
           <div class="ext-card-header">${title}<p class="wlsp-card-hint">語を押すとその語で再検索します</p></div>
           <div class="sem-list">${blocks}</div>
+          <div class="ext-bulk-bar" data-bulk-bar hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
           <div class="wlsp-src wnja-src">${SUDACHI_SRC_HTML}</div>
         </article>
       `;
@@ -8474,6 +8542,7 @@ function renderSaitoCard(meta, raw, counters) {
           if (wrap.closest('.hidden')) return;
           wlspApplyCap(wrap, wlspCapRows(n));
         });
+        extSyncBulkBar(card);
       });
     }
 
@@ -8513,6 +8582,7 @@ function renderSaitoCard(meta, raw, counters) {
       resultsGridEl.addEventListener('click', (e) => {
         const card = e.target.closest('[data-sudachi-card="true"]');
         if (!card) return;
+        if (extHandleBulkClick(e)) return;
         const accHead = e.target.closest('[data-sudachi-acc]');
         if (accHead) {
           const block = accHead.closest('[data-sudachi-i]');
@@ -8657,6 +8727,7 @@ function renderSaitoCard(meta, raw, counters) {
         <article id="dictcard-${WNEN_DICT_ID}" data-wnen-card="true" data-wnen-count="${n}" class="${cardClass}">
           <div class="ext-card-header">${title}<p class="wlsp-card-hint">語を押すとその語で再検索します</p></div>
           <div class="sem-list">${blocks}${antHtml}</div>
+          <div class="ext-bulk-bar" data-bulk-bar hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
           <div class="wlsp-src wnja-src">${WNEN_SRC_HTML}</div>
         </article>
       `;
@@ -8673,6 +8744,7 @@ function renderSaitoCard(meta, raw, counters) {
           wlspApplyCap(wrap, inAnt ? (window.innerWidth >= 768 ? 1 : 2) : wlspCapRows(n));
         });
         wnApplyGlossClamps(card);
+        extSyncBulkBar(card);
       });
     }
 
@@ -8714,6 +8786,7 @@ function renderSaitoCard(meta, raw, counters) {
       resultsGridEl.addEventListener('click', (e) => {
         const card = e.target.closest('[data-wnen-card="true"]');
         if (!card) return;
+        if (extHandleBulkClick(e)) return;
         const accHead = e.target.closest('[data-wnen-acc]');
         if (accHead) {
           const block = accHead.closest('[data-wnen-i]');
