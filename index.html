@@ -7908,7 +7908,7 @@ function renderSaitoCard(meta, raw, counters) {
       if (!barTop && !barBottom) return;
       const { wraps, glosses } = extCardFoldables(card);
       const total = wraps.length + glosses.length;
-      if (total < 2) {
+      if (total < 1) {
         if (barTop) barTop.hidden = true;
         if (barBottom) barBottom.hidden = true;
         return;
