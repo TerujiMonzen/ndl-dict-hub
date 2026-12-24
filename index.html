@@ -1710,7 +1710,7 @@ function searchDictionary(dictData, rawQuery) {
       },
       {
         id: WNEN_DICT_ID,
-        title: '英語の近い語',
+        title: '英語の意味の近い語',
         subtitle: 'Open English Wordnet',
         isExternal: true
       }
@@ -8463,7 +8463,7 @@ function renderSaitoCard(meta, raw, counters) {
       sudachiResizeTimer = setTimeout(sudachiApplyCapsInCard, 200);
     });
 
-    // ===== 英語の近い語（Open English Wordnet 2026） =====
+    // ===== 英語の意味の近い語（Open English Wordnet 2026） =====
     const WNEN_VER = '1';        // data/wnen_*.json を作り直したら必ず上げる
     const WNEN_HEAD_MAX = 8;     // 見出しを最初に並べる数
     const WNEN_POS = { n: '名', v: '動', a: '形', r: '副' };
@@ -8618,7 +8618,7 @@ function renderSaitoCard(meta, raw, counters) {
       const { term, blocks, ants } = wnenShown;
       if (!ov || !blocks.length) return;
       const titleEl = document.getElementById('wlspSheetTitle');
-      titleEl.textContent = `「${term}」の英語の近い語`;
+      titleEl.textContent = `「${term}」の英語の意味の近い語`;
       titleEl.classList.add('wnja-sheet-title');
       const total = new Set(blocks.flatMap(b => b.words)).size + ants.length;
       document.getElementById('wlspSheetCount').textContent = `全${total}語`;
