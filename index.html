@@ -2802,6 +2802,29 @@ function searchDictionary(dictData, rawQuery) {
       if (window.lucide) window.lucide.createIcons();
     }
 
+    function langPairLabels() {
+      return {
+        en: { search: '日英検索', match: '日英一致', wa: '英和', name: '英語' },
+        fr: { search: '日仏検索', match: '日仏一致', wa: '仏和', name: 'フランス語' },
+        es: { search: '日西検索', match: '日西一致', wa: '西和', name: 'スペイン語' },
+        de: { search: '日独検索', match: '日独一致', wa: '独和', name: 'ドイツ語' }
+      };
+    }
+    // 対象辞典群のラテン文字系言語が1種類だけならその言語ペアを、複数・判定不能なら null を返す
+    function targetLangPair() {
+      const labels = langPairLabels();
+      const langs = new Set();
+      getTargetDictionaries().forEach(d => {
+        const l = String(d.lang || '').toLowerCase();
+        if (labels[l]) langs.add(l);
+      });
+      return langs.size === 1 ? labels[[...langs][0]] : null;
+    }
+    // カード側：その辞典自身の言語ペア（対象外言語なら null）
+    function dictLangPair(meta) {
+      return langPairLabels()[String((meta && meta.lang) || '').toLowerCase()] || null;
+    }
+
     function renderFeedback() {
       const box = document.getElementById('queryFeedback');
       const raw = state.query.trim();
@@ -2825,8 +2848,9 @@ function searchDictionary(dictData, rawQuery) {
           const r = (t.readings && t.readings[0] && t.readings[0] !== t.raw) ? `（${t.readings[0]}）` : '';
           return `「${escapeHtml(t.raw)}」${escapeHtml(r)}`;
         }).join(' ＋ ');
-        const semantics = (jaCount > 0 && latinCount > 0)
-          ? '日英検索'
+        const pairForBar = targetLangPair();
+        const semantics = (jaCount > 0 && latinCount > 0 && pairForBar)
+          ? pairForBar.search
           : '複数語検索';
         box.className = 'p-2.5 rounded-xl bg-stone-100 border border-stone-200 text-xs text-stone-700 flex items-start gap-2';
         box.innerHTML = `<i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-stone-500"></i><span>${termLabel}　${semantics}${state.validationMsg ? `<br><span class="text-amber-800">${escapeHtml(state.validationMsg)}</span>` : ''}</span>`;
@@ -2840,8 +2864,9 @@ function searchDictionary(dictData, rawQuery) {
           const active = r === state.resolvedKana;
           return `<button type="button" data-reading="${escapeHtml(r)}" class="reading-pill px-2.5 py-0.5 rounded-full text-xs font-semibold border ${active ? 'bg-indigo-700 text-white border-indigo-700' : 'bg-white text-indigo-800 border-indigo-300 hover:bg-indigo-100'}">${escapeHtml(r)}</button>`;
         }).join('');
+        const pairForReading = targetLangPair();
         const extraBilingual = state.queryMode === 'bilingual_split' && state.resolvedLatin
-          ? `<span class="text-indigo-700">／ 英和は「${escapeHtml(state.resolvedLatin)}」で検索中</span>`
+          ? `<span class="text-indigo-700">／ ${pairForReading ? `${pairForReading.wa}は` : 'もう一方は'}「${escapeHtml(state.resolvedLatin)}」で検索中</span>`
           : '<span class="text-indigo-700">で検索中</span>';
         box.className = 'p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950 flex flex-wrap items-center gap-2';
         box.innerHTML = `
@@ -2854,8 +2879,9 @@ function searchDictionary(dictData, rawQuery) {
       }
 
       if (state.queryMode === 'bilingual_split' && state.resolvedKana && state.resolvedLatin) {
+        const pairForSplit = targetLangPair();
         box.className = 'p-2.5 rounded-xl bg-stone-100 border border-stone-200 text-xs text-stone-700 flex items-start gap-2';
-        box.innerHTML = `<i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-stone-500"></i><span>「${escapeHtml(state.resolvedKana)}」＋「${escapeHtml(state.resolvedLatin)}」　日英検索</span>`;
+        box.innerHTML = `<i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-stone-500"></i><span>「${escapeHtml(state.resolvedKana)}」＋「${escapeHtml(state.resolvedLatin)}」${pairForSplit ? `　${pairForSplit.search}` : ''}</span>`;
         return;
       }
 
@@ -4913,10 +4939,13 @@ function renderSaitoCard(meta, raw, counters) {
 
         // はさみうち: 辞典のデータ構造に応じた2段階（確定一致／同ページ候補）
         const hsInfo = (mt.hasamiuchi && mt.hasamiuchi[meta.id]) || null;
+        const cardPair = dictLangPair(meta);
+        const biMatchLabel = cardPair ? cardPair.match : '二言語一致';
+        const biLangName = cardPair ? cardPair.name : '英語';
         const expandBtnHtml = (n) => n > 10
           ? `<button type="button" class="contains-expand-btn mt-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white/80 text-slate-700 hover:bg-stone-100 transition">すべて表示</button>` : '';
         const biSectionHtml = biExactHits.length ? `<div class="contains-area space-y-1">
-            <div class="text-[11px] text-stone-500 font-semibold">${hsInfo ? `日英一致 ${hsInfo.count}件（英語 ${hsInfo.enCount} / 日本語 ${hsInfo.jaCount}）` : `日英一致（${biExactHits.length}件）`}</div>
+            <div class="text-[11px] text-stone-500 font-semibold">${hsInfo ? `${biMatchLabel} ${hsInfo.count}件（${biLangName} ${hsInfo.enCount} / 日本語 ${hsInfo.jaCount}）` : `${biMatchLabel}（${biExactHits.length}件）`}</div>
             <div class="contains-list text-[11px] text-slate-700">
               ${biExactHits.map(itemLink).join('')}
             </div>
@@ -4984,7 +5013,7 @@ function renderSaitoCard(meta, raw, counters) {
         const mtBadge = phraseHits.length
           ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">フレーズ一致あり</span>'
           : biExactHits.length
-            ? '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold shrink-0">日英一致</span>'
+            ? `<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold shrink-0">${biMatchLabel}</span>`
             : pageCandHits.length
               ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-dashed border-amber-400 text-[10px] font-semibold shrink-0">同ページ候補</span>'
           : andHits.length
