@@ -4345,9 +4345,21 @@ ${backList.map((t, i) => {
       if (searched && (exactItems.length || andItems.length || headItems.length || tailItems.length || middleItems.length)) {
         counters.headwordHits++;
         if (counts) counters.entryHits += (counts.exact || 0) + (counts.head || 0) + (counts.tail || 0) + (counts.middle_distinct || 0) + (isMulti ? (counts.and || 0) : 0);
-        const badge = (exactItems.length || andItems.length)
-          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>'
-          : '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">部分一致あり</span>';
+        // 二言語はさみうち（日本語＋外国語の2語）で絞り込まれた結果では、
+        // 汎用カードと同じ二言語一致バッジを「立項あり」より優先して出す。
+        // Worker 側 bilingualFilter は2語・日英（日仏）混在のときだけ適用され、
+        // そのとき frontend の queryMode は bilingual_split で実効2語になる。
+        const effTokensC = raw.split(/[\s　]+/).filter(Boolean).flatMap(t => {
+          const parts = splitMixedToken(t);
+          return parts && parts.length > 1 ? parts : [t];
+        });
+        const isBilingualNarrowed = state.queryMode === 'bilingual_split' && effTokensC.length === 2 && exactItems.length > 0;
+        const biPairC = dictLangPair(meta);
+        const badge = isBilingualNarrowed
+          ? `<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold shrink-0">${biPairC ? biPairC.match : '二言語一致'}</span>`
+          : (exactItems.length || andItems.length)
+            ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">部分一致あり</span>';
         const firstLoc = (() => {
           for (const it of [...exactItems, ...headItems]) {
             const pick = (it.locations || [])[0];
@@ -4489,9 +4501,21 @@ function renderSaitoCard(meta, raw, counters) {
       if (searched && (exactItems.length || andItems.length || headItems.length || tailItems.length || middleItems.length)) {
         counters.headwordHits++;
         if (counts) counters.entryHits += (counts.exact || 0) + (counts.head || 0) + (counts.tail || 0) + (counts.middle_distinct || 0) + (isMulti ? (counts.and || 0) : 0);
-        const badge = (exactItems.length || andItems.length)
-          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>'
-          : '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">部分一致あり</span>';
+        // 二言語はさみうち（日本語＋外国語の2語）で絞り込まれた結果では、
+        // 汎用カードと同じ二言語一致バッジを「立項あり」より優先して出す。
+        // Worker 側 bilingualFilter は2語・日英混在のときだけ適用され、
+        // そのとき frontend の queryMode は bilingual_split で実効2語になる。
+        const effTokensS = raw.split(/[\s　]+/).filter(Boolean).flatMap(t => {
+          const parts = splitMixedToken(t);
+          return parts && parts.length > 1 ? parts : [t];
+        });
+        const isBilingualNarrowed = state.queryMode === 'bilingual_split' && effTokensS.length === 2 && exactItems.length > 0;
+        const biPairS = dictLangPair(meta);
+        const badge = isBilingualNarrowed
+          ? `<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold shrink-0">${biPairS ? biPairS.match : '二言語一致'}</span>`
+          : (exactItems.length || andItems.length)
+            ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">部分一致あり</span>';
         const firstLoc = (() => {
           for (const it of [...exactItems, ...headItems]) {
             const pick = (it.locations || [])[0];
