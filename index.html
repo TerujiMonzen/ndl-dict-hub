@@ -7890,8 +7890,8 @@ function renderSaitoCard(meta, raw, counters) {
     function wlspToggleMore(btn) {
       const wrap = btn.closest('.wlsp-chips');
       if (!wrap) return;
-      wlspSetWrapExpanded(wrap, wrap.dataset.expanded !== 'true');
       const card = btn.closest('article');
+      wlspSetWrapExpanded(wrap, wrap.dataset.expanded !== 'true');
       if (card) extSyncBulkBar(card);
     }
 
