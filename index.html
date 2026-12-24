@@ -4709,6 +4709,88 @@ function renderSaitoCard(meta, raw, counters) {
       </article>`;
     }
 
+    // ===== フランス語ことわざ辞典：参照／参照元（静的 backrefs） =====
+    // D1 汎用検索の item には参照が付かないため、静的ファイル
+    // (data/french_kotowaza_backrefs.json) を1回だけ読み込んでキャッシュし、
+    // item.meta の entry 番号で related / backrefs を付与する。描画は
+    // コンコルド・斎藤和英と同一の「参照：」「参照元：」行を使う。
+    let kotowazaBackrefs = null;
+    let kotowazaBackrefsPromise = null;
+    function kotowazaBackrefsLoad() {
+      if (kotowazaBackrefs) return Promise.resolve(true);
+      if (!kotowazaBackrefsPromise) {
+        kotowazaBackrefsPromise = fetch('./data/french_kotowaza_backrefs.json', { cache: 'force-cache' })
+          .then(r => (r.ok ? r.json() : null))
+          .then(d => {
+            if (d && d.related && d.backrefs) { kotowazaBackrefs = d; return true; }
+            kotowazaBackrefsPromise = null;
+            return false;
+          })
+          .catch(() => { kotowazaBackrefsPromise = null; return false; });
+      }
+      return kotowazaBackrefsPromise;
+    }
+    function kotowazaEntryNo(h) {
+      const m = /(?:^|;)entry:(\d+)/.exec(String((h && h.meta) || ''));
+      return m ? m[1] : '';
+    }
+    function attachKotowazaRefs(h) {
+      if (!h || h.related || h.backrefs || !kotowazaBackrefs) return;
+      const no = kotowazaEntryNo(h);
+      if (!no) return;
+      const rel = kotowazaBackrefs.related[no];
+      const back = kotowazaBackrefs.backrefs[no];
+      if (rel && rel.length) h.related = rel;
+      if (back && back.length) h.backrefs = back;
+    }
+    function refRowsHtml(it, theme) {
+      const relHtml = (it.related && it.related.length)
+        ? `<div class="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
+            <span>参照：</span>
+            ${it.related.map(t => {
+              const txt = (t && typeof t === 'object') ? t.t : t;
+              const url = (t && typeof t === 'object') ? t.u : null;
+              return url
+                ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(refDisplay(txt))}</a>`
+                : `<button type="button" class="single-term-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(txt))}">${escapeHtml(refDisplay(txt))}</button>`;
+            }).join('')}
+          </div>`
+        : '';
+      const relDispSet = new Set((it.related || []).map(t => refDisplay((t && typeof t === 'object') ? t.t : t)));
+      const backList = (it.backrefs || []).filter(t => !relDispSet.has(refDisplay((t && typeof t === 'object') ? t.t : t)));
+      const backHtml = backList.length
+        ? `<div class="contains-area flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
+            <span>参照元：</span>
+            ${backList.map((t, i) => {
+              const txt = (t && typeof t === 'object') ? t.t : t;
+              const url = (t && typeof t === 'object') ? t.u : null;
+              const extra = i >= 5 ? ' contains-extra hidden' : '';
+              return url
+                ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link${extra} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">${escapeHtml(refDisplay(txt))}</a>`
+                : `<button type="button" class="single-term-btn${extra} px-1.5 py-0.5 rounded ${theme.subBtn} font-medium" data-single-term="${escapeHtml(refQuery(txt))}">${escapeHtml(refDisplay(txt))}</button>`;
+            }).join('')}
+            ${backList.length > 5 ? `<button type="button" class="contains-expand-btn px-1.5 py-0.5 rounded ${theme.subBtn} font-medium">他${backList.length - 5}件</button>` : ''}
+          </div>`
+        : '';
+      return relHtml + backHtml;
+    }
+    function updateKotowazaCardInPlace() {
+      const oldCard = document.getElementById('dictcard-french_kotowaza');
+      if (!oldCard) return;
+      const meta = ((state.catalog && state.catalog.dictionaries) || []).find(d => d.id === 'french_kotowaza');
+      if (!meta) return;
+      const counters = { headwordHits: 0, fulltextHits: 0, extHits: 0, entryHits: 0 };
+      const html = renderNdlCard(meta, state.query.trim(), counters);
+      if (!html) return;
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html.replace('<article', '<article id="dictcard-french_kotowaza"').trim();
+      const nextCard = tmp.firstElementChild;
+      if (nextCard) {
+        oldCard.replaceWith(nextCard);
+        if (window.lucide) window.lucide.createIcons();
+      }
+    }
+
     function renderNdlCard(meta, raw, counters) {
       if (meta.id === 'britannica') return renderBritannicaCard(meta, raw, counters);
       if (meta.id === 'concorde') return renderConcordeCard(meta, raw, counters);
@@ -4732,6 +4814,14 @@ function renderSaitoCard(meta, raw, counters) {
       const apiHits = rawApiHits.length > 1
         ? [...rawApiHits.filter(h => h.entry_type !== 'mention'), ...rawApiHits.filter(h => h.entry_type === 'mention')]
         : rawApiHits;
+      // フランス語ことわざ辞典のみ：静的 backrefs を読み込み、item に参照を付与する
+      if (meta.id === 'french_kotowaza' && isApiQueried) {
+        if (kotowazaBackrefs) {
+          apiHits.forEach(attachKotowazaRefs);
+        } else if (apiHits.length > 0 || (state.apiMultiterm && (state.apiMultiterm.items || []).some(it => it.dict_id === meta.id))) {
+          kotowazaBackrefsLoad().then(ok => { if (ok) updateKotowazaCardInPlace(); });
+        }
+      }
 
       const fallbackPid = (vols[0] && vols[0].pid) || meta.pid || '';
         const containsInfo = isApiQueried ? (state.apiContainsByDict[meta.id] || null) : null;
@@ -4782,6 +4872,7 @@ function renderSaitoCard(meta, raw, counters) {
         counters.headwordHits++;
         const mt = state.apiMultiterm;
         const mtItems = (mt.items || []).filter(it => it.dict_id === meta.id);
+        if (meta.id === 'french_kotowaza') mtItems.forEach(attachKotowazaRefs);
         const seenSig = new Set();
         const dedupeSection = (arr) => arr.filter(it => {
           const sig = `${it.pid || fallbackPid}|${it.frame}|${it.display}`;
@@ -4882,6 +4973,7 @@ function renderSaitoCard(meta, raw, counters) {
           : '';
 
         const primary = allHits[0] || null;
+        const primaryRefsHtml = (meta.id === 'french_kotowaza' && primary) ? refRowsHtml(primary, theme) : '';
         const primaryPid = primary ? (primary.pid || fallbackPid) : fallbackPid;
         const primaryUrl = primary
           ? `https://dl.ndl.go.jp/pid/${primaryPid}/1/${primary.frame}`
@@ -4940,6 +5032,7 @@ function renderSaitoCard(meta, raw, counters) {
                 </a>
                 <a href="${escapeHtml(fullTextUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
               </div>
+              ${primaryRefsHtml}
               ${sectionHtml('フレーズ完全一致', phraseHits)}
               ${biSectionHtml}
               ${candSectionHtml}
@@ -4957,6 +5050,7 @@ function renderSaitoCard(meta, raw, counters) {
         counters.headwordHits++;
         counters.entryHits += apiHits.length;
         const primary = apiHits[0];
+        const primaryRefsHtml = meta.id === 'french_kotowaza' ? refRowsHtml(primary, theme) : '';
         const primaryPid = primary.pid || (vols[0] && vols[0].pid) || meta.pid || '';
         const primaryUrl = `https://dl.ndl.go.jp/pid/${primaryPid}/1/${primary.frame}`;
         const fullTextUrl = `${primaryUrl}?keyword=${encodeURIComponent(raw)}`;
@@ -5012,6 +5106,7 @@ function renderSaitoCard(meta, raw, counters) {
                 </a>
                 <a href="${escapeHtml(fullTextUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
               </div>
+              ${primaryRefsHtml}
               ${containsHtml || extraHitsHtml}
             </div>
           </article>
