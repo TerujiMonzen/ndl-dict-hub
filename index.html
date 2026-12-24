@@ -7983,9 +7983,8 @@ function renderSaitoCard(meta, raw, counters) {
         if (!cd) return '';
         const words = cd.ps[occ.para] || [];
         const chips = words.map(w => wlspChipHtml(w, occ)).join('');
-        const allAttrs = `data-wlsp-cls="${escapeHtml(occ.cls)}" data-wlsp-para="${occ.para}" data-wlsp-body="${escapeHtml(occ.body)}" data-wlsp-reading="${escapeHtml(occ.reading)}"`;
         const inner = `<div class="wlsp-chips" data-wlsp-chips>${chips}</div>`;
-        const head = `<div class="wlsp-blockhead"><span class="wlsp-clsname">${escapeHtml(cd.n)}</span><button type="button" class="wlsp-all" ${allAttrs}>${n === 1 ? `全${cd.t}語を見る ›` : `全${cd.t}語 ›`}</button></div>`;
+        const head = `<div class="wlsp-blockhead"><span class="wlsp-clsname">${escapeHtml(cd.n)}</span></div>`;
         return `<div class="wlsp-block" data-wlsp-cls="${escapeHtml(occ.cls)}" data-wlsp-para="${occ.para}" data-wlsp-body="${escapeHtml(occ.body)}" data-wlsp-reading="${escapeHtml(occ.reading)}">${head}<div data-wlsp-blockbody>${inner}</div></div>`;
       }).join('');
       return `
