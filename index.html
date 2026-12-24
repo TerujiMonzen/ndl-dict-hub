@@ -7884,28 +7884,19 @@ function renderSaitoCard(meta, raw, counters) {
 
     function extSyncBulkBar(card) {
       if (!card) return;
-      const barTop = card.querySelector('[data-bulk-bar-top]');
-      const barBottom = card.querySelector('[data-bulk-bar]');
-      if (!barTop && !barBottom) return;
+      const bars = card.querySelectorAll('[data-bulk-bar-top], [data-bulk-bar]');
+      if (!bars.length) return;
       const { wraps, glosses } = extCardFoldables(card);
       const total = wraps.length + glosses.length;
       if (total < 1) {
-        if (barTop) barTop.hidden = true;
-        if (barBottom) barBottom.hidden = true;
+        bars.forEach(b => { b.hidden = true; });
         return;
       }
       const open = wraps.filter(w => w.dataset.expanded === 'true').length
         + glosses.filter(g => g.classList.contains('gloss-open')).length;
-      if (barTop) {
-        barTop.hidden = false;
-        const b = barTop.querySelector('[data-bulk="open"]');
-        if (b) b.disabled = open >= total;
-      }
-      if (barBottom) {
-        barBottom.hidden = false;
-        const b = barBottom.querySelector('[data-bulk="close"]');
-        if (b) b.disabled = open === 0;
-      }
+      bars.forEach(b => { b.hidden = false; });
+      card.querySelectorAll('[data-bulk="open"]').forEach(b => { b.disabled = open >= total; });
+      card.querySelectorAll('[data-bulk="close"]').forEach(b => { b.disabled = open === 0; });
     }
 
     function extBulkToggle(card, open) {
@@ -7914,6 +7905,7 @@ function renderSaitoCard(meta, raw, counters) {
       glosses.forEach(g => {
         g.classList.toggle('gloss-open', open);
         g.classList.toggle('gloss-clamped', !open);
+        g.setAttribute('aria-expanded', String(open));
       });
       extSyncBulkBar(card);
     }
@@ -7974,9 +7966,9 @@ function renderSaitoCard(meta, raw, counters) {
             <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
             <p class="wlsp-card-hint">語を押すとその語で再検索します</p>
           </div>
-          <div class="ext-bulk-bar" data-bulk-bar-top hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button></div>
+          <div class="ext-bulk-bar" data-bulk-bar-top hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
           <div class="${n >= 2 ? 'sem-list' : ''}">${blocksHtml}</div>
-          <div class="ext-bulk-bar" data-bulk-bar hidden><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
+          <div class="ext-bulk-bar" data-bulk-bar hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
           <div class="wlsp-src">${WLSP_SRC_HTML}</div>
         </article>
       `;
@@ -8150,9 +8142,9 @@ function renderSaitoCard(meta, raw, counters) {
       return `
         <article id="dictcard-${WNJA_DICT_ID}" data-wnja-card="true" data-wnja-count="${n}" class="${cardClass}">
           <div class="ext-card-header">${title}<p class="wlsp-card-hint">語を押すとその語で再検索します</p></div>
-          <div class="ext-bulk-bar" data-bulk-bar-top hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button></div>
+          <div class="ext-bulk-bar" data-bulk-bar-top hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
           <div class="sem-list">${blocks}</div>
-          <div class="ext-bulk-bar" data-bulk-bar hidden><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
+          <div class="ext-bulk-bar" data-bulk-bar hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
           <div class="wlsp-src wnja-src">${WNJA_SRC_HTML}</div>
         </article>
       `;
@@ -8312,11 +8304,11 @@ function renderSaitoCard(meta, raw, counters) {
             <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
             <p class="wlsp-card-hint">語を押すとその語で再検索します</p>
           </div>
-          <div class="ext-bulk-bar" data-bulk-bar-top hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button></div>
+          <div class="ext-bulk-bar" data-bulk-bar-top hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
           <div class="wlsp-block" data-wlant-block>
             <div class="wlsp-chips" data-wlant-chips>${wlantChipsHtml(words)}</div>
           </div>
-          <div class="ext-bulk-bar" data-bulk-bar hidden><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
+          <div class="ext-bulk-bar" data-bulk-bar hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
           <div class="wlsp-src">${WLANT_SRC_HTML}</div>
         </article>
       `;
@@ -8460,9 +8452,9 @@ function renderSaitoCard(meta, raw, counters) {
       return `
         <article id="dictcard-${SUDACHI_DICT_ID}" data-sudachi-card="true" data-sudachi-count="${n}" class="${cardClass}">
           <div class="ext-card-header">${title}<p class="wlsp-card-hint">語を押すとその語で再検索します</p></div>
-          <div class="ext-bulk-bar" data-bulk-bar-top hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button></div>
+          <div class="ext-bulk-bar" data-bulk-bar-top hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
           <div class="sem-list">${blocks}</div>
-          <div class="ext-bulk-bar" data-bulk-bar hidden><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
+          <div class="ext-bulk-bar" data-bulk-bar hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
           <div class="wlsp-src wnja-src">${SUDACHI_SRC_HTML}</div>
         </article>
       `;
@@ -8643,9 +8635,9 @@ function renderSaitoCard(meta, raw, counters) {
       return `
         <article id="dictcard-${WNEN_DICT_ID}" data-wnen-card="true" data-wnen-count="${n}" class="${cardClass}">
           <div class="ext-card-header">${title}<p class="wlsp-card-hint">語を押すとその語で再検索します</p></div>
-          <div class="ext-bulk-bar" data-bulk-bar-top hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button></div>
+          <div class="ext-bulk-bar" data-bulk-bar-top hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
           <div class="sem-list">${blocks}${antHtml}</div>
-          <div class="ext-bulk-bar" data-bulk-bar hidden><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
+          <div class="ext-bulk-bar" data-bulk-bar hidden><button type="button" class="ext-bulk-btn" data-bulk="open">すべて展開</button><button type="button" class="ext-bulk-btn" data-bulk="close">すべて閉じる</button></div>
           <div class="wlsp-src wnja-src">${WNEN_SRC_HTML}</div>
         </article>
       `;
