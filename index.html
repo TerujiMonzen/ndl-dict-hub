@@ -1672,6 +1672,7 @@ function searchDictionary(dictData, rawQuery) {
     const FONTSIZE_KEY = 'ndl_dict_hub_fontsize_v1';
     const WLSP_DICT_ID = '__ext_wlsp__';
     const WNJA_DICT_ID = '__ext_wnja__';
+    const WLANT_DICT_ID = '__ext_wlant__';
     const WLSP_PREF_KEY = 'ndl_dict_hub_wlsp_v1';
     const WLSP_MIGRATED_KEY = 'ndl_dict_hub_wlsp_migrated_v1';
     const EXTERNAL_DICTS = [
@@ -1691,6 +1692,12 @@ function searchDictionary(dictData, rawQuery) {
         id: WNJA_DICT_ID,
         title: '意味の近い語',
         subtitle: '日本語WordNet',
+        isExternal: true
+      },
+      {
+        id: WLANT_DICT_ID,
+        title: '反対語',
+        subtitle: 'WLSP-antonym',
         isExternal: true
       }
     ];
@@ -3864,6 +3871,7 @@ function searchDictionary(dictData, rawQuery) {
     function renderExternalCard(meta, raw) {
       if (meta.id === WLSP_DICT_ID) return renderWlspCardHtml(meta, raw);
       if (meta.id === WNJA_DICT_ID) return renderWnjaCardHtml(meta, raw);
+      if (meta.id === WLANT_DICT_ID) return renderWlantCardHtml(meta, raw);
       if (meta.id !== '__ext_kotobank__') return '';
       const mode = state.queryMode;
       const isJaSingle = mode === 'kana' || mode === 'kanji';
@@ -5271,6 +5279,7 @@ function renderSaitoCard(meta, raw, counters) {
       }
       wlspApplyCapsInCard();
       wnjaApplyCapsInCard();
+      wlantApplyCapsInCard();
       syncStickyBar();
     }
 
@@ -8080,6 +8089,181 @@ function renderSaitoCard(meta, raw, counters) {
     window.addEventListener('resize', () => {
       if (wnjaResizeTimer) clearTimeout(wnjaResizeTimer);
       wnjaResizeTimer = setTimeout(wnjaApplyCapsInCard, 200);
+    });
+
+    // ===== 反対語（WLSP-antonym） =====
+    const WLANT_VER = '1';        // data/wlsp_antonyms.json を作り直したら必ず上げる
+    const WLANT_SRC_HTML = '出典：<a href="https://github.com/masayu-a/WLSP-antonym" target="_blank" rel="noopener">『WLSP-antonym』(ver.1.0)</a>・<a href="https://clrd.ninjal.ac.jp/goihyo.html" target="_blank" rel="noopener">国立国語研究所（2004）『分類語彙表増補改訂版データベース』(ver.1.0)</a>／<a href="https://creativecommons.org/licenses/by-nc-sa/3.0/deed.ja" target="_blank" rel="noopener">CC BY-NC-SA 3.0</a>';
+    let wlantIndex = null;
+    let wlantLoadPromise = null;
+    let wlantShown = { term: '', words: [] };
+
+    function wlantLoad() {
+      if (!wlantLoadPromise) {
+        wlantLoadPromise = Promise.all([
+          wlspLoad(),
+          fetch(`./data/wlsp_antonyms.json?v=${WLANT_VER}`, { cache: 'force-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+        ]).then(([ok, idx]) => {
+          if (ok && idx) { wlantIndex = idx; return true; }
+          wlantLoadPromise = null;
+          return false;
+        });
+      }
+      return wlantLoadPromise;
+    }
+
+    // 戻り値: null＝収録なし、それ以外は相手語 [表示形, 本体] の配列
+    function wlantMatches(firstTerm) {
+      if (!wlantIndex || !wlspIndex) return null;
+      const occs = wlspMatches(firstTerm);
+      if (!occs.length) return null;
+      const out = [];
+      const seen = new Set();
+      occs.forEach(occ => {
+        (wlantIndex[`${occ.body}\t${occ.reading}`] || []).forEach(w => {
+          const pair = Array.isArray(w) ? w : [w, w];
+          if (seen.has(pair[1])) return;
+          seen.add(pair[1]);
+          out.push(pair);
+        });
+      });
+      return out.length ? out : null;
+    }
+
+    function wlantChipsHtml(words) {
+      return words.map(w => `<button type="button" class="wlsp-chip" data-wlsp-word="${escapeHtml(w[1])}">${escapeHtml(w[0])}</button>`).join('');
+    }
+
+    function renderWlantCardHtml(meta, raw) {
+      const q = (raw || '').trim();
+      if (!q) return '';
+      const cardClass = 'md:col-span-2 bg-white rounded-xl border border-sky-200/90 border-l-4 border-l-sky-500 shadow-sm px-3.5 py-3 flex flex-col gap-2';
+
+      if (!wlantIndex) {
+        wlantLoad().then(ok => { if (ok) updateWlantCardInPlace(); });
+        return `
+          <article id="dictcard-${WLANT_DICT_ID}" data-wlant-card="true" class="${cardClass}">
+            <div class="flex items-baseline gap-2 flex-wrap">
+              <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
+            </div>
+            <p class="wlsp-empty">読み込み中…</p>
+          </article>
+        `;
+      }
+
+      const firstTerm = (state.termInfos && state.termInfos.length) ? (state.termInfos[0].raw || q) : q;
+      const words = wlantMatches(firstTerm);
+
+      if (!words) {
+        return `
+          <article id="dictcard-${WLANT_DICT_ID}" data-wlant-card="true" class="${cardClass}">
+            <div class="flex items-baseline gap-2 flex-wrap">
+              <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
+            </div>
+            <p class="wlsp-empty">『WLSP-antonym』に収録がありません</p>
+          </article>
+        `;
+      }
+
+      wlantShown = { term: firstTerm, words };
+      return `
+        <article id="dictcard-${WLANT_DICT_ID}" data-wlant-card="true" class="${cardClass}">
+          <div class="space-y-0.5">
+            <div class="flex items-baseline gap-2 flex-wrap">
+              <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
+            </div>
+            <p class="wlsp-card-hint">語を押すとその語で再検索します</p>
+          </div>
+          <div class="wlsp-block" data-wlant-block>
+            <div class="wlsp-chips" data-wlant-chips>${wlantChipsHtml(words)}</div>
+          </div>
+          <div class="wlsp-src">${WLANT_SRC_HTML}</div>
+        </article>
+      `;
+    }
+
+    function wlantApplyCap(wrap) {
+      if (!wrap) return;
+      const capRows = wlspCapRows(1);
+      const chips = Array.from(wrap.querySelectorAll('.wlsp-chip'));
+      const old = wrap.querySelector('.wlsp-more');
+      if (old) old.remove();
+      chips.forEach(c => { c.style.display = ''; });
+      if (!chips.length) return;
+      const tops = [];
+      chips.forEach(c => { if (!tops.includes(c.offsetTop)) tops.push(c.offsetTop); });
+      tops.sort((a, b) => a - b);
+      if (tops.length <= capRows) return;
+      const limitTop = tops[capRows - 1];
+      let hidden = 0;
+      chips.forEach(c => { if (c.offsetTop > limitTop) { c.style.display = 'none'; hidden++; } });
+      if (hidden > 0) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'wlsp-more';
+        btn.dataset.wlantMore = '1';
+        btn.textContent = `…ほか${hidden}語`;
+        wrap.appendChild(btn);
+        const shown = chips.filter(c => c.style.display !== 'none');
+        while (btn.offsetTop > limitTop && shown.length > 1) {
+          shown.pop().style.display = 'none';
+          btn.textContent = `…ほか${++hidden}語`;
+        }
+      }
+    }
+
+    function wlantApplyCapsInCard() {
+      const card = document.querySelector('[data-wlant-card="true"]');
+      if (!card) return;
+      requestAnimationFrame(() => {
+        card.querySelectorAll('[data-wlant-chips]').forEach(w => wlantApplyCap(w));
+      });
+    }
+
+    function updateWlantCardInPlace() {
+      const oldCard = document.querySelector('[data-wlant-card="true"]');
+      if (!oldCard) return;
+      const meta = EXTERNAL_DICTS.find(d => d.id === WLANT_DICT_ID);
+      if (!meta) return;
+      const html = renderWlantCardHtml(meta, state.query);
+      if (!html) return;
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html.trim();
+      const nextCard = tmp.firstElementChild;
+      if (nextCard) {
+        oldCard.replaceWith(nextCard);
+        if (window.lucide) window.lucide.createIcons();
+        wlantApplyCapsInCard();
+      }
+    }
+
+    function openWlantSheet() {
+      const ov = document.getElementById('wlspSheetOverlay');
+      if (!ov || !wlantShown.words.length) return;
+      const titleEl = document.getElementById('wlspSheetTitle');
+      titleEl.textContent = `「${wlantShown.term}」の反対語`;
+      titleEl.classList.remove('wnja-sheet-title');
+      document.getElementById('wlspSheetCount').textContent = `全${wlantShown.words.length}語`;
+      document.getElementById('wlspSheetSrc').innerHTML = WLANT_SRC_HTML;
+      const bodyEl = document.getElementById('wlspSheetBody');
+      bodyEl.innerHTML = `<div class="wlsp-para wlsp-para-cur"><div class="wlsp-chips">${wlantChipsHtml(wlantShown.words)}</div></div>`;
+      ov.classList.remove('hidden');
+    }
+
+    if (resultsGridEl) {
+      resultsGridEl.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-wlant-card="true"]');
+        if (!card) return;
+        if (e.target.closest('[data-wlant-more]')) { openWlantSheet(); return; }
+        const chip = e.target.closest('[data-wlsp-word]');
+        if (chip) wlspSearchWord(chip.dataset.wlspWord);
+      });
+    }
+
+    let wlantResizeTimer = null;
+    window.addEventListener('resize', () => {
+      if (wlantResizeTimer) clearTimeout(wlantResizeTimer);
+      wlantResizeTimer = setTimeout(wlantApplyCapsInCard, 200);
     });
 
     initData();
