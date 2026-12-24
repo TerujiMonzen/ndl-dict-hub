@@ -399,6 +399,10 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     .wlsp-more-chev { display:inline-block; width:7px; height:7px; margin-left:5px; border-right:1.6px solid currentColor; border-bottom:1.6px solid currentColor; transform:rotate(45deg) translateY(-1px); transition:transform .15s ease; }
     .wlsp-more[aria-expanded="true"] .wlsp-more-chev { transform:rotate(-135deg) translateY(-1px); }
     .wlsp-chips-extra { margin-top:6px; }
+    .wn-wordnet-head .wnja-gloss.has-more { cursor:pointer; }
+    .wn-wordnet-head .wnja-gloss.gloss-clamped { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+    .wn-wordnet-head .wnja-gloss.has-more::after { content:''; display:inline-block; width:7px; height:7px; margin-left:5px; border-right:1.6px solid currentColor; border-bottom:1.6px solid currentColor; transform:rotate(45deg) translateY(-1px); transition:transform .15s ease; }
+    .wn-wordnet-head .wnja-gloss.has-more.gloss-open::after { transform:rotate(-135deg) translateY(-1px); }
     @media (min-width: 768px) { .sem-list > .wlsp-block > .wlsp-chips-extra { grid-column:2; } }
     .wlsp-src { border-top:1px solid #E2E5E9; margin-top:10px; padding-top:8px; font-size:10px; line-height:1.5; color:#8A9199; }
     html.dark .wlsp-src { border-top-color:#333B46; color:#7C8590; }
@@ -7838,6 +7842,26 @@ function renderSaitoCard(meta, raw, counters) {
       }
     }
 
+    function wnApplyGlossClamps(card) {
+      if (!card) return;
+      card.querySelectorAll('.wn-wordnet-head .wnja-gloss').forEach(g => {
+        if (g.classList.contains('gloss-open')) return;
+        g.classList.remove('gloss-clamped');
+        const lh = parseFloat(getComputedStyle(g).lineHeight) || 17.4;
+        if (g.scrollHeight > lh * 3 + 2) {
+          g.classList.add('has-more', 'gloss-clamped');
+        } else {
+          g.classList.remove('has-more');
+        }
+      });
+    }
+
+    function wnToggleGloss(g) {
+      if (!g || !g.classList.contains('has-more')) return;
+      const open = g.classList.toggle('gloss-open');
+      g.classList.toggle('gloss-clamped', !open);
+    }
+
     function wlspToggleMore(btn) {
       const wrap = btn.closest('.wlsp-chips');
       if (!wrap) return;
@@ -8127,6 +8151,7 @@ function renderSaitoCard(meta, raw, counters) {
         card.querySelectorAll('[data-wnja-chips]').forEach(wrap => {
           wlspApplyCap(wrap, wlspCapRows(n));
         });
+        wnApplyGlossClamps(card);
       });
     }
 
@@ -8184,6 +8209,8 @@ function renderSaitoCard(meta, raw, counters) {
         }
         const wnjaMore = e.target.closest('.wlsp-more');
         if (wnjaMore) { wlspToggleMore(wnjaMore); return; }
+        const wnjaGloss = e.target.closest('.wnja-gloss.has-more');
+        if (wnjaGloss) { wnToggleGloss(wnjaGloss); return; }
         const chip = e.target.closest('[data-wlsp-word]');
         if (chip) wlspSearchWord(chip.dataset.wlspWord);
       });
@@ -8645,6 +8672,7 @@ function renderSaitoCard(meta, raw, counters) {
           const inAnt = !!wrap.closest('[data-wnen-ant]');
           wlspApplyCap(wrap, inAnt ? (window.innerWidth >= 768 ? 1 : 2) : wlspCapRows(n));
         });
+        wnApplyGlossClamps(card);
       });
     }
 
@@ -8706,6 +8734,8 @@ function renderSaitoCard(meta, raw, counters) {
         }
         const wnenMore = e.target.closest('.wlsp-more');
         if (wnenMore) { wlspToggleMore(wnenMore); return; }
+        const wnenGloss = e.target.closest('.wnja-gloss.has-more');
+        if (wnenGloss) { wnToggleGloss(wnenGloss); return; }
         const chip = e.target.closest('[data-wlsp-word]');
         if (chip) wlspSearchWord(chip.dataset.wlspWord);
       });
