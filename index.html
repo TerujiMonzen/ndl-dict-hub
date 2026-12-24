@@ -1674,6 +1674,7 @@ function searchDictionary(dictData, rawQuery) {
     const WNJA_DICT_ID = '__ext_wnja__';
     const WLANT_DICT_ID = '__ext_wlant__';
     const SUDACHI_DICT_ID = '__ext_sudachi__';
+    const WNEN_DICT_ID = '__ext_wnen__';
     const WLSP_PREF_KEY = 'ndl_dict_hub_wlsp_v1';
     const WLSP_MIGRATED_KEY = 'ndl_dict_hub_wlsp_migrated_v1';
     const EXTERNAL_DICTS = [
@@ -1705,6 +1706,12 @@ function searchDictionary(dictData, rawQuery) {
         id: SUDACHI_DICT_ID,
         title: '言い換え・別名',
         subtitle: 'Sudachi同義語辞書',
+        isExternal: true
+      },
+      {
+        id: WNEN_DICT_ID,
+        title: '英語の近い語',
+        subtitle: 'Open English Wordnet',
         isExternal: true
       }
     ];
@@ -3880,6 +3887,7 @@ function searchDictionary(dictData, rawQuery) {
       if (meta.id === WNJA_DICT_ID) return renderWnjaCardHtml(meta, raw);
       if (meta.id === WLANT_DICT_ID) return renderWlantCardHtml(meta, raw);
       if (meta.id === SUDACHI_DICT_ID) return renderSudachiCardHtml(meta, raw);
+      if (meta.id === WNEN_DICT_ID) return renderWnenCardHtml(meta, raw);
       if (meta.id !== '__ext_kotobank__') return '';
       const mode = state.queryMode;
       const isJaSingle = mode === 'kana' || mode === 'kanji';
@@ -5289,6 +5297,7 @@ function renderSaitoCard(meta, raw, counters) {
       wnjaApplyCapsInCard();
       wlantApplyCapsInCard();
       sudachiApplyCapsInCard();
+      wnenApplyCapsInCard();
       syncStickyBar();
     }
 
@@ -8452,6 +8461,215 @@ function renderSaitoCard(meta, raw, counters) {
     window.addEventListener('resize', () => {
       if (sudachiResizeTimer) clearTimeout(sudachiResizeTimer);
       sudachiResizeTimer = setTimeout(sudachiApplyCapsInCard, 200);
+    });
+
+    // ===== 英語の近い語（Open English Wordnet 2026） =====
+    const WNEN_VER = '1';        // data/wnen_*.json を作り直したら必ず上げる
+    const WNEN_HEAD_MAX = 8;     // 見出しを最初に並べる数
+    const WNEN_POS = { n: '名', v: '動', a: '形', r: '副' };
+    const WNEN_SRC_HTML = '出典：<a href="https://en-word.net/" target="_blank" rel="noopener">Open English Wordnet (2026)</a>／<a href="./data/wnen_LICENSE.txt" target="_blank" rel="noopener">CC BY 4.0</a>';
+    let wnenGroups = null;
+    let wnenIndex = null;
+    let wnenAntonyms = null;
+    let wnenJaMap = null;
+    let wnenLoadPromise = null;
+    let wnenLoadFailed = false;
+    let wnenShown = { term: '', blocks: [], ants: [] };
+
+    function wnenLoad() {
+      if (!wnenLoadPromise) {
+        const get = name => fetch(`./data/${name}.json?v=${WNEN_VER}`, { cache: 'force-cache' })
+          .then(r => (r.ok ? r.json() : null)).catch(() => null);
+        wnenLoadPromise = Promise.all([get('wnen_groups'), get('wnen_index'), get('wnen_antonyms'), get('wnen_ja_map'), wnjaLoad()])
+          .then(([grp, idx, ant, map]) => {
+            if (grp && idx && ant && map && wnjaIndex) {
+              wnenGroups = grp.g; wnenIndex = idx; wnenAntonyms = ant; wnenJaMap = map;
+              wnenLoadFailed = false;
+            } else { wnenLoadFailed = true; wnenLoadPromise = null; }
+          });
+      }
+      return wnenLoadPromise;
+    }
+
+    const wnenIsLatin = t => /^[A-Za-z][A-Za-z\s'’-]*$/.test(t);
+
+    // 英語検索: {key, blocks:[{pos,def,words}], ants:[...]} / null＝収録なし / 'only'＝別の語なし
+    function wnenLookupEn(term) {
+      const full = term.replace(/_/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+      let key = full;
+      let egids = wnenIndex[full];
+      if (!egids && full.includes(' ')) {
+        key = full.split(' ')[0];
+        egids = wnenIndex[key];
+      }
+      if (!egids || !egids.length) return null;
+      const blocks = egids.map(egid => {
+        const [pos, def, words] = wnenGroups[egid];
+        return { pos, def, words };
+      });
+      const ants = wnenAntonyms[key] || [];
+      const hasOther = blocks.some(b => b.words.some(w => w.toLowerCase() !== key));
+      if (!hasOther && !ants.length) return 'only';
+      return { key, blocks, ants };
+    }
+
+    // 日本語検索: 日本語WordNetの組に対応する英語の組を返す。null＝収録なし
+    function wnenLookupJa(term) {
+      const occs = wnjaMatches(term);
+      if (!occs) return null;
+      const blocks = [];
+      const seen = new Set();
+      occs.forEach(occ => {
+        const egid = wnenJaMap[occ.gid];
+        if (egid == null || seen.has(egid)) return;
+        seen.add(egid);
+        const [pos, def, words] = wnenGroups[egid];
+        blocks.push({ pos, def, words });
+      });
+      return blocks.length ? { key: term, blocks, ants: [] } : null;
+    }
+
+    function wnenChipsHtml(block, curKey) {
+      return block.words.map(w => (curKey && w.toLowerCase() === curKey
+        ? `<span class="wlsp-chip wlsp-current">${escapeHtml(w)}</span>`
+        : `<button type="button" class="wlsp-chip" data-wlsp-word="${escapeHtml(w)}">${escapeHtml(w)}</button>`)).join('');
+    }
+
+    function wnenHeadHtml(block) {
+      const other = block.words[0];
+      const text = block.def || `「${other}」などの組`;
+      return `<span class="wnja-head"><span class="wnja-pos">${WNEN_POS[block.pos] || '他'}</span><span class="wnja-gloss">${escapeHtml(text)}</span></span>`;
+    }
+
+    function wnenAntBlockHtml(ants) {
+      const chips = ants.map(w => `<button type="button" class="wlsp-chip" data-wlsp-word="${escapeHtml(w)}">${escapeHtml(w)}</button>`).join('');
+      return `<div class="wlsp-block" data-wnen-ant><span class="wnja-head"><span class="wnja-pos">対</span><span class="wnja-gloss">対義語</span></span><div class="wlsp-chips" data-wnen-chips>${chips}</div></div>`;
+    }
+
+    function renderWnenCardHtml(meta, raw) {
+      const q = (raw || '').trim();
+      if (!q) return '';
+      const cardClass = 'md:col-span-2 bg-white rounded-xl border border-sky-200/90 border-l-4 border-l-sky-500 shadow-sm px-3.5 py-3 flex flex-col gap-2';
+      const title = `<h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>`;
+      const plain = msg => `<article id="dictcard-${WNEN_DICT_ID}" data-wnen-card="true" class="${cardClass}">${title}<p class="wlsp-empty">${msg}</p></article>`;
+
+      if (!wnenGroups) {
+        if (wnenLoadFailed) { wnenLoadFailed = false; return plain('データを読み込めませんでした'); }
+        wnenLoad().then(updateWnenCardInPlace);
+        return plain('読み込み中…');
+      }
+
+      const term = (state.termInfos && state.termInfos.length) ? (state.termInfos[0].raw || q) : q;
+      const en = wnenIsLatin(term);
+      const res = en ? wnenLookupEn(term) : wnenLookupJa(term);
+      if (res === null) return plain('『Open English Wordnet』に収録がありません');
+      if (res === 'only') return plain('『Open English Wordnet』に、同じ組の別の語はありません');
+
+      const n = res.blocks.length;
+      wnenShown = { term: res.key, blocks: res.blocks, ants: res.ants };
+      const curKey = en ? res.key : null;
+
+      const blocks = res.blocks.map((block, i) => {
+        const chips = `<div class="wlsp-chips" data-wnen-chips>${wnenChipsHtml(block, curKey)}</div>`;
+        if (n < 4) return `<div class="wlsp-block" data-wnen-i="${i}">${wnenHeadHtml(block)}${chips}</div>`;
+        return `<div class="wlsp-block${i >= WNEN_HEAD_MAX ? ' hidden' : ''}" data-wnen-i="${i}"><button type="button" class="wlsp-acc-head" data-wnen-acc aria-expanded="false">${wnenHeadHtml(block)}<i data-lucide="chevron-down" class="wlsp-chev w-4 h-4"></i></button><div class="hidden" data-wnen-body>${chips}</div></div>`;
+      }).join('');
+      const rest = n >= 4 && n > WNEN_HEAD_MAX
+        ? `<button type="button" class="wlsp-all" data-wnen-rest>ほかの意味${n - WNEN_HEAD_MAX}件を表示 ›</button>` : '';
+      const antHtml = res.ants.length ? wnenAntBlockHtml(res.ants) : '';
+
+      return `
+        <article id="dictcard-${WNEN_DICT_ID}" data-wnen-card="true" data-wnen-count="${n}" class="${cardClass}">
+          <div class="space-y-0.5">${title}<p class="wlsp-card-hint">語を押すとその語で再検索します</p></div>
+          <div>${blocks}${rest}${antHtml}</div>
+          <div class="wlsp-src wnja-src">${WNEN_SRC_HTML}</div>
+        </article>
+      `;
+    }
+
+    function wnenApplyCapsInCard() {
+      const card = document.querySelector('[data-wnen-card="true"]');
+      const n = card ? Number(card.dataset.wnenCount) || 0 : 0;
+      if (!card) return;
+      requestAnimationFrame(() => {
+        card.querySelectorAll('[data-wnen-chips]').forEach(wrap => {
+          if (wrap.closest('.hidden')) return;
+          const inAnt = !!wrap.closest('[data-wnen-ant]');
+          wlspApplyCap(wrap, wlspCapRows(inAnt ? 1 : (n >= 4 ? 1 : Math.max(n, 1))));
+        });
+      });
+    }
+
+    function updateWnenCardInPlace() {
+      const oldCard = document.querySelector('[data-wnen-card="true"]');
+      const meta = EXTERNAL_DICTS.find(d => d.id === WNEN_DICT_ID);
+      if (!oldCard || !meta) return;
+      const tmp = document.createElement('div');
+      tmp.innerHTML = renderWnenCardHtml(meta, state.query).trim();
+      if (!tmp.firstElementChild) return;
+      oldCard.replaceWith(tmp.firstElementChild);
+      if (window.lucide) window.lucide.createIcons();
+      wnenApplyCapsInCard();
+    }
+
+    // 全語シートは「語の周辺」の枠を共用し、検索語の全部の組を並べる
+    function openWnenSheet(at) {
+      const ov = document.getElementById('wlspSheetOverlay');
+      const { term, blocks, ants } = wnenShown;
+      if (!ov || !blocks.length) return;
+      const titleEl = document.getElementById('wlspSheetTitle');
+      titleEl.textContent = `「${term}」の英語の近い語`;
+      titleEl.classList.add('wnja-sheet-title');
+      const total = new Set(blocks.flatMap(b => b.words)).size + ants.length;
+      document.getElementById('wlspSheetCount').textContent = `全${total}語`;
+      document.getElementById('wlspSheetSrc').innerHTML = WNEN_SRC_HTML;
+      const bodyEl = document.getElementById('wlspSheetBody');
+      const curKey = wnenIsLatin(term) ? term.toLowerCase() : null;
+      bodyEl.innerHTML = blocks.map((block, i) => `<div class="wlsp-para${i === at ? ' wlsp-para-cur' : ''}">${wnenHeadHtml(block)}<div class="wlsp-chips">${wnenChipsHtml(block, curKey)}</div></div>`).join('')
+        + (ants.length ? `<div class="wlsp-para">${wnenAntBlockHtml(ants)}</div>` : '');
+      ov.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        const cur = bodyEl.querySelector('.wlsp-para-cur');
+        if (cur) bodyEl.scrollTop += cur.getBoundingClientRect().top - bodyEl.getBoundingClientRect().top - 4;
+      });
+    }
+
+    if (resultsGridEl) {
+      resultsGridEl.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-wnen-card="true"]');
+        if (!card) return;
+        const accHead = e.target.closest('[data-wnen-acc]');
+        if (accHead) {
+          const block = accHead.closest('[data-wnen-i]');
+          const body = block && block.querySelector('[data-wnen-body]');
+          if (body) {
+            const opening = body.classList.contains('hidden');
+            body.classList.toggle('hidden');
+            accHead.setAttribute('aria-expanded', String(opening));
+            if (opening) requestAnimationFrame(() => wlspApplyCap(body.querySelector('[data-wnen-chips]'), wlspCapRows(1)));
+          }
+          return;
+        }
+        const rest = e.target.closest('[data-wnen-rest]');
+        if (rest) {
+          card.querySelectorAll('.wlsp-block.hidden').forEach(b => b.classList.remove('hidden'));
+          rest.remove();
+          return;
+        }
+        if (e.target.closest('.wlsp-more')) {
+          const holder = e.target.closest('[data-wnen-i]');
+          openWnenSheet(holder ? Number(holder.dataset.wnenI) : 0);
+          return;
+        }
+        const chip = e.target.closest('[data-wlsp-word]');
+        if (chip) wlspSearchWord(chip.dataset.wlspWord);
+      });
+    }
+
+    let wnenResizeTimer = null;
+    window.addEventListener('resize', () => {
+      if (wnenResizeTimer) clearTimeout(wnenResizeTimer);
+      wnenResizeTimer = setTimeout(wnenApplyCapsInCard, 200);
     });
 
     initData();
