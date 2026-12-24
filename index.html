@@ -390,6 +390,16 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     .wlsp-more { display:inline-flex; align-items:center; font-size:12px; font-weight:600; color:#64748B; cursor:pointer; background:none; border:none; padding:4px 2px; }
     .wlsp-more:hover { color:#0F172A; }
     html.dark .wlsp-more { color:#94A3B8; }
+    .ext-card-header { display:flex; align-items:baseline; flex-wrap:wrap; column-gap:8px; row-gap:2px; }
+    .ext-card-header .wlsp-card-hint { margin:0; }
+    .wn-wordnet-head .wnja-gloss { font-size:12px; font-weight:400; line-height:1.45; color:#64748B; }
+    html.dark .wn-wordnet-head .wnja-gloss { color:#94A3B8; }
+    .wn-wordnet-head .wnja-pos { font-size:11px; font-weight:500; color:#64748B; background:#F1F5F9; border-color:#E2E8F0; padding:1px 5px; }
+    html.dark .wn-wordnet-head .wnja-pos { color:#94A3B8; background:rgba(148,163,184,.14); border-color:rgba(148,163,184,.24); }
+    .wlsp-more-chev { display:inline-block; width:7px; height:7px; margin-left:5px; border-right:1.6px solid currentColor; border-bottom:1.6px solid currentColor; transform:rotate(45deg) translateY(-1px); transition:transform .15s ease; }
+    .wlsp-more[aria-expanded="true"] .wlsp-more-chev { transform:rotate(-135deg) translateY(-1px); }
+    .wlsp-chips-extra { margin-top:6px; }
+    @media (min-width: 768px) { .sem-list > .wlsp-block > .wlsp-chips-extra { grid-column:2; } }
     .wlsp-src { border-top:1px solid #E2E5E9; margin-top:10px; padding-top:8px; font-size:10px; line-height:1.5; color:#8A9199; }
     html.dark .wlsp-src { border-top-color:#333B46; color:#7C8590; }
     .wlsp-src a { text-decoration:underline; text-underline-offset:2px; }
@@ -7773,11 +7783,23 @@ function renderSaitoCard(meta, raw, counters) {
       return pc ? 2 : 1;
     }
 
+    function wlspExtraOf(wrap) {
+      const parent = wrap ? wrap.parentElement : null;
+      return parent ? parent.querySelector(':scope > .wlsp-chips-extra') : null;
+    }
+
     function wlspApplyCap(wrap, capRows) {
       if (!wrap) return;
-      const chips = Array.from(wrap.querySelectorAll('.wlsp-chip'));
+      wrap.dataset.capRows = String(capRows);
+      if (wrap.dataset.expanded === 'true') return;
+      const extra0 = wlspExtraOf(wrap);
+      if (extra0) {
+        while (extra0.firstChild) wrap.appendChild(extra0.firstChild);
+        extra0.remove();
+      }
       const old = wrap.querySelector('.wlsp-more');
       if (old) old.remove();
+      const chips = Array.from(wrap.querySelectorAll('.wlsp-chip'));
       chips.forEach(c => { c.style.display = ''; });
       if (!chips.length) return;
       const tops = [];
@@ -7785,26 +7807,50 @@ function renderSaitoCard(meta, raw, counters) {
       tops.sort((a, b) => a - b);
       if (tops.length <= capRows) return;
       const limitTop = tops[capRows - 1];
-      let hidden = 0;
-      chips.forEach(c => { if (c.offsetTop > limitTop) { c.style.display = 'none'; hidden++; } });
-      if (hidden > 0) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'wlsp-more';
-        btn.textContent = `…ほか${hidden}語`;
-        const holder = wrap.closest('[data-wlsp-cls]');
-        if (holder) {
-          btn.dataset.wlspCls = holder.dataset.wlspCls;
-          btn.dataset.wlspPara = holder.dataset.wlspPara;
-          btn.dataset.wlspBody = holder.dataset.wlspBody;
-          btn.dataset.wlspReading = holder.dataset.wlspReading;
-        }
-        wrap.appendChild(btn);
-        const shown = chips.filter(c => c.style.display !== 'none');
-        while (btn.offsetTop > limitTop && shown.length > 1) {
-          shown.pop().style.display = 'none';
-          btn.textContent = `…ほか${++hidden}語`;
-        }
+      const overflow = chips.filter(c => c.offsetTop > limitTop);
+      if (!overflow.length) return;
+      const extra = document.createElement('div');
+      extra.className = 'wlsp-chips wlsp-chips-extra';
+      extra.hidden = true;
+      overflow.forEach(c => extra.appendChild(c));
+      wrap.parentElement.insertBefore(extra, wrap.nextSibling);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'wlsp-more';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.appendChild(document.createTextNode(`…ほか${extra.childElementCount}語`));
+      const chev = document.createElement('span');
+      chev.className = 'wlsp-more-chev';
+      btn.appendChild(chev);
+      const holder = wrap.closest('[data-wlsp-cls]');
+      if (holder) {
+        btn.dataset.wlspCls = holder.dataset.wlspCls;
+        btn.dataset.wlspPara = holder.dataset.wlspPara;
+        btn.dataset.wlspBody = holder.dataset.wlspBody;
+        btn.dataset.wlspReading = holder.dataset.wlspReading;
+      }
+      wrap.appendChild(btn);
+      while (btn.offsetTop > limitTop) {
+        const shown = Array.from(wrap.querySelectorAll('.wlsp-chip'));
+        if (shown.length <= 1) break;
+        extra.insertBefore(shown[shown.length - 1], extra.firstChild);
+        btn.firstChild.nodeValue = `…ほか${extra.childElementCount}語`;
+      }
+    }
+
+    function wlspToggleMore(btn) {
+      const wrap = btn.closest('.wlsp-chips');
+      if (!wrap) return;
+      const extra = wlspExtraOf(wrap);
+      if (wrap.dataset.expanded === 'true') {
+        wrap.dataset.expanded = 'false';
+        btn.setAttribute('aria-expanded', 'false');
+        wlspApplyCap(wrap, Number(wrap.dataset.capRows) || 2);
+      } else {
+        if (!extra) return;
+        wrap.dataset.expanded = 'true';
+        extra.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
       }
     }
 
@@ -7846,19 +7892,14 @@ function renderSaitoCard(meta, raw, counters) {
         const words = cd.ps[occ.para] || [];
         const chips = words.map(w => wlspChipHtml(w, occ)).join('');
         const allAttrs = `data-wlsp-cls="${escapeHtml(occ.cls)}" data-wlsp-para="${occ.para}" data-wlsp-body="${escapeHtml(occ.body)}" data-wlsp-reading="${escapeHtml(occ.reading)}"`;
-        const inner = `<div class="wlsp-chips" data-wlsp-chips>${chips}</div>` + (n === 1 ? `<button type="button" class="wlsp-all" ${allAttrs}>全${cd.t}語を見る ›</button>` : '');
-        const head = n === 1 ? '' : `<div class="wlsp-blockhead"><span class="wlsp-clsname">${escapeHtml(cd.n)}</span><button type="button" class="wlsp-all" ${allAttrs}>全${cd.t}語 ›</button></div>`;
+        const inner = `<div class="wlsp-chips" data-wlsp-chips>${chips}</div>`;
+        const head = `<div class="wlsp-blockhead"><span class="wlsp-clsname">${escapeHtml(cd.n)}</span><button type="button" class="wlsp-all" ${allAttrs}>${n === 1 ? `全${cd.t}語を見る ›` : `全${cd.t}語 ›`}</button></div>`;
         return `<div class="wlsp-block" data-wlsp-cls="${escapeHtml(occ.cls)}" data-wlsp-para="${occ.para}" data-wlsp-body="${escapeHtml(occ.body)}" data-wlsp-reading="${escapeHtml(occ.reading)}">${head}<div data-wlsp-blockbody>${inner}</div></div>`;
       }).join('');
-      const singleName = n === 1 && wlspClasses[occs[0].cls] ? wlspClasses[occs[0].cls].n : '';
-
       return `
         <article id="dictcard-${WLSP_DICT_ID}" data-wlsp-card="true" data-wlsp-count="${n}" class="${cardClass}">
-          <div class="space-y-0.5">
-            <div class="flex items-baseline gap-2 flex-wrap">
-              <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
-              ${singleName ? `<span class="wlsp-clsname">${escapeHtml(singleName)}</span>` : ''}
-            </div>
+          <div class="ext-card-header">
+            <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
             <p class="wlsp-card-hint">語を押すとその語で再検索します</p>
           </div>
           <div class="${n >= 2 ? 'sem-list' : ''}">${blocksHtml}</div>
@@ -7949,7 +7990,9 @@ function renderSaitoCard(meta, raw, counters) {
           }
           return;
         }
-        const allBtn = e.target.closest('.wlsp-all, .wlsp-more');
+        const moreBtn = e.target.closest('.wlsp-more');
+        if (moreBtn) { wlspToggleMore(moreBtn); return; }
+        const allBtn = e.target.closest('.wlsp-all');
         if (allBtn) {
           openWlspSheet(allBtn.dataset.wlspCls, Number(allBtn.dataset.wlspPara) || 0, allBtn.dataset.wlspBody || '', allBtn.dataset.wlspReading || '');
           return;
@@ -8065,11 +8108,11 @@ function renderSaitoCard(meta, raw, counters) {
       const multi = new Set(occs.map(o => o.lemma)).size > 1;
       wnjaShown = { term, occs, multi };
 
-      const blocks = occs.map((occ, i) => `<div class="wlsp-block" data-wnja-i="${i}">${wnjaHeadHtml(occ, multi)}<div class="wlsp-chips" data-wnja-chips>${wnjaChipsHtml(occ, term)}</div></div>`).join('');
+      const blocks = occs.map((occ, i) => `<div class="wlsp-block wn-wordnet-head" data-wnja-i="${i}">${wnjaHeadHtml(occ, multi)}<div class="wlsp-chips" data-wnja-chips>${wnjaChipsHtml(occ, term)}</div></div>`).join('');
 
       return `
         <article id="dictcard-${WNJA_DICT_ID}" data-wnja-card="true" data-wnja-count="${n}" class="${cardClass}">
-          <div class="space-y-0.5">${title}<p class="wlsp-card-hint">語を押すとその語で再検索します</p></div>
+          <div class="ext-card-header">${title}<p class="wlsp-card-hint">語を押すとその語で再検索します</p></div>
           <div class="sem-list">${blocks}</div>
           <div class="wlsp-src wnja-src">${WNJA_SRC_HTML}</div>
         </article>
@@ -8139,10 +8182,8 @@ function renderSaitoCard(meta, raw, counters) {
           rest.remove();
           return;
         }
-        if (e.target.closest('.wlsp-more')) {
-          openWnjaSheet(Number(e.target.closest('[data-wnja-i]').dataset.wnjaI));
-          return;
-        }
+        const wnjaMore = e.target.closest('.wlsp-more');
+        if (wnjaMore) { wlspToggleMore(wnjaMore); return; }
         const chip = e.target.closest('[data-wlsp-word]');
         if (chip) wlspSearchWord(chip.dataset.wlspWord);
       });
@@ -8231,10 +8272,8 @@ function renderSaitoCard(meta, raw, counters) {
       wlantShown = { term: firstTerm, words };
       return `
         <article id="dictcard-${WLANT_DICT_ID}" data-wlant-card="true" class="${cardClass}">
-          <div class="space-y-0.5">
-            <div class="flex items-baseline gap-2 flex-wrap">
-              <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
-            </div>
+          <div class="ext-card-header">
+            <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(meta.title)}</h3>
             <p class="wlsp-card-hint">語を押すとその語で再検索します</p>
           </div>
           <div class="wlsp-block" data-wlant-block>
@@ -8247,32 +8286,9 @@ function renderSaitoCard(meta, raw, counters) {
 
     function wlantApplyCap(wrap) {
       if (!wrap) return;
-      const capRows = wlspCapRows(1);
-      const chips = Array.from(wrap.querySelectorAll('.wlsp-chip'));
-      const old = wrap.querySelector('.wlsp-more');
-      if (old) old.remove();
-      chips.forEach(c => { c.style.display = ''; });
-      if (!chips.length) return;
-      const tops = [];
-      chips.forEach(c => { if (!tops.includes(c.offsetTop)) tops.push(c.offsetTop); });
-      tops.sort((a, b) => a - b);
-      if (tops.length <= capRows) return;
-      const limitTop = tops[capRows - 1];
-      let hidden = 0;
-      chips.forEach(c => { if (c.offsetTop > limitTop) { c.style.display = 'none'; hidden++; } });
-      if (hidden > 0) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'wlsp-more';
-        btn.dataset.wlantMore = '1';
-        btn.textContent = `…ほか${hidden}語`;
-        wrap.appendChild(btn);
-        const shown = chips.filter(c => c.style.display !== 'none');
-        while (btn.offsetTop > limitTop && shown.length > 1) {
-          shown.pop().style.display = 'none';
-          btn.textContent = `…ほか${++hidden}語`;
-        }
-      }
+      wlspApplyCap(wrap, wlspCapRows(1));
+      const btn = wrap.querySelector('.wlsp-more');
+      if (btn) btn.dataset.wlantMore = '1';
     }
 
     function wlantApplyCapsInCard() {
@@ -8317,7 +8333,8 @@ function renderSaitoCard(meta, raw, counters) {
       resultsGridEl.addEventListener('click', (e) => {
         const card = e.target.closest('[data-wlant-card="true"]');
         if (!card) return;
-        if (e.target.closest('[data-wlant-more]')) { openWlantSheet(); return; }
+        const wlantMore = e.target.closest('[data-wlant-more]');
+        if (wlantMore) { wlspToggleMore(wlantMore); return; }
         const chip = e.target.closest('[data-wlsp-word]');
         if (chip) wlspSearchWord(chip.dataset.wlspWord);
       });
@@ -8414,7 +8431,7 @@ function renderSaitoCard(meta, raw, counters) {
 
       return `
         <article id="dictcard-${SUDACHI_DICT_ID}" data-sudachi-card="true" data-sudachi-count="${n}" class="${cardClass}">
-          <div class="space-y-0.5">${title}<p class="wlsp-card-hint">語を押すとその語で再検索します</p></div>
+          <div class="ext-card-header">${title}<p class="wlsp-card-hint">語を押すとその語で再検索します</p></div>
           <div class="sem-list">${blocks}</div>
           <div class="wlsp-src wnja-src">${SUDACHI_SRC_HTML}</div>
         </article>
@@ -8487,10 +8504,8 @@ function renderSaitoCard(meta, raw, counters) {
           rest.remove();
           return;
         }
-        if (e.target.closest('.wlsp-more')) {
-          openSudachiSheet(Number(e.target.closest('[data-sudachi-i]').dataset.sudachiI));
-          return;
-        }
+        const sudachiMore = e.target.closest('.wlsp-more');
+        if (sudachiMore) { wlspToggleMore(sudachiMore); return; }
         const chip = e.target.closest('[data-wlsp-word]');
         if (chip) wlspSearchWord(chip.dataset.wlspWord);
       });
@@ -8582,7 +8597,7 @@ function renderSaitoCard(meta, raw, counters) {
 
     function wnenAntBlockHtml(ants, idx) {
       const chips = ants.map(w => `<button type="button" class="wlsp-chip" data-wlsp-word="${escapeHtml(w)}">${escapeHtml(w)}</button>`).join('');
-      return `<div class="wlsp-block" data-wnen-ant data-wnen-i="${idx}"><span class="wnja-head"><span class="wnja-pos">対</span><span class="wnja-gloss">反対語</span></span><div class="wlsp-chips" data-wnen-chips>${chips}</div></div>`;
+      return `<div class="wlsp-block wn-wordnet-head" data-wnen-ant data-wnen-i="${idx}"><span class="wnja-head"><span class="wnja-pos">対</span><span class="wnja-gloss">反対語</span></span><div class="wlsp-chips" data-wnen-chips>${chips}</div></div>`;
     }
 
     function renderWnenCardHtml(meta, raw) {
@@ -8608,12 +8623,12 @@ function renderSaitoCard(meta, raw, counters) {
       wnenShown = { term: res.key, blocks: res.blocks, ants: res.ants };
       const curKey = en ? res.key : null;
 
-      const blocks = res.blocks.map((block, i) => `<div class="wlsp-block" data-wnen-i="${i}">${wnenHeadHtml(block)}<div class="wlsp-chips" data-wnen-chips>${wnenChipsHtml(block, curKey, true)}</div></div>`).join('');
+      const blocks = res.blocks.map((block, i) => `<div class="wlsp-block wn-wordnet-head" data-wnen-i="${i}">${wnenHeadHtml(block)}<div class="wlsp-chips" data-wnen-chips>${wnenChipsHtml(block, curKey, true)}</div></div>`).join('');
       const antHtml = res.ants.length ? wnenAntBlockHtml(res.ants, n) : '';
 
       return `
         <article id="dictcard-${WNEN_DICT_ID}" data-wnen-card="true" data-wnen-count="${n}" class="${cardClass}">
-          <div class="space-y-0.5">${title}<p class="wlsp-card-hint">語を押すとその語で再検索します</p></div>
+          <div class="ext-card-header">${title}<p class="wlsp-card-hint">語を押すとその語で再検索します</p></div>
           <div class="sem-list">${blocks}${antHtml}</div>
           <div class="wlsp-src wnja-src">${WNEN_SRC_HTML}</div>
         </article>
@@ -8689,11 +8704,8 @@ function renderSaitoCard(meta, raw, counters) {
           rest.remove();
           return;
         }
-        if (e.target.closest('.wlsp-more')) {
-          const holder = e.target.closest('[data-wnen-i]');
-          openWnenSheet(holder ? Number(holder.dataset.wnenI) : 0);
-          return;
-        }
+        const wnenMore = e.target.closest('.wlsp-more');
+        if (wnenMore) { wlspToggleMore(wnenMore); return; }
         const chip = e.target.closest('[data-wlsp-word]');
         if (chip) wlspSearchWord(chip.dataset.wlspWord);
       });
