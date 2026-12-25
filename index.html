@@ -4853,7 +4853,10 @@ function renderSaitoCard(meta, raw, counters) {
       // 朝倉フランス文法は静的着地を作らない。本文が随筆形式でコマ順＝索引順に
       // ならず、漢字見出しに読みも無いため、推定着地は常に先頭コマに落ちて
       // 誤った行き先になる。立項なしのときは各巻の全文検索だけを出す。
-      const res = (!meta.fulltextOnly && data && qForDict && meta.id !== 'asakura_grammar') ? searchDictionary(data, qForDict) : null;
+  // 細江2冊（英文法汎論・精説英文法汎論）も同じ。本文が文法事項の順で
+  // コマ先頭の項目がアルファベット順にならないため、推定着地は無意味な
+  // コマに落ちる。静的着地は作らない。
+      const res = (!meta.fulltextOnly && data && qForDict && !['asakura_grammar', 'hosoe_hanron', 'hosoe_seisetsu'].includes(meta.id)) ? searchDictionary(data, qForDict) : null;
 
       const isApiQueried = Boolean(state.apiEndpoint && state.apiLastQuery && state.apiLastQuery === raw && !state.apiError);
       const isDictFullIndexed = Boolean(meta.hasFullIndex || state.apiIndexedDicts.has(meta.id));
