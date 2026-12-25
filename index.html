@@ -1661,7 +1661,7 @@ function searchDictionary(dictData, rawQuery) {
     volLabel: lower.volLabel,
     frame: targetFrame,
     matchedHeadword: lower.headword,
-    nextHeadword: upper ? upper.headword : null,
+    nextHeadword: upper && upper.key >= lower.key ? upper.headword : null,
     isInterpolated,
     url: `https://dl.ndl.go.jp/pid/${lower.pid}/1/${targetFrame}`
   };
