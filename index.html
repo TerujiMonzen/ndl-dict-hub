@@ -4856,7 +4856,10 @@ function renderSaitoCard(meta, raw, counters) {
   // 細江2冊（英文法汎論・精説英文法汎論）も同じ。本文が文法事項の順で
   // コマ先頭の項目がアルファベット順にならないため、推定着地は無意味な
   // コマに落ちる。静的着地は作らない。
-      const res = (!meta.fulltextOnly && data && qForDict && !['asakura_grammar', 'hosoe_hanron', 'hosoe_seisetsu'].includes(meta.id)) ? searchDictionary(data, qForDict) : null;
+  // 『ふらんすの故事と諺』も同じ。本文のアルファベット順が部ごとに
+  // 巻き戻るため、立項なしの語の推定着地がどの並びに落ちるか偶然で
+  // 決まってしまう。静的着地は作らない。
+      const res = (!meta.fulltextOnly && data && qForDict && !['asakura_grammar', 'hosoe_hanron', 'hosoe_seisetsu', 'furansu_koji'].includes(meta.id)) ? searchDictionary(data, qForDict) : null;
 
       const isApiQueried = Boolean(state.apiEndpoint && state.apiLastQuery && state.apiLastQuery === raw && !state.apiError);
       const isDictFullIndexed = Boolean(meta.hasFullIndex || state.apiIndexedDicts.has(meta.id));
