@@ -4767,6 +4767,7 @@ function renderSaitoCard(meta, raw, counters) {
     const BACKREFS_FILES = {
       french_kotowaza: 'data/french_kotowaza_backrefs.json',
       standard_gogen: 'data/standard_gogen_backrefs.json',
+      handy_gogen: 'data/handy_gogen_backrefs.json',
     };
     const backrefsCache = {};
     const backrefsPromises = {};
@@ -5119,7 +5120,10 @@ function renderSaitoCard(meta, raw, counters) {
         const fullTextUrl = `${primaryUrl}?keyword=${encodeURIComponent(raw)}`;
         const sideLabel = primary.side === 'L' ? '・左' : (primary.side === 'R' ? '・右' : '');
         const isColumnOnly = apiHits.every(h => h.entry_type === 'column');
-        const verifiedBadge = isColumnOnly
+        const primaryCat = primary.entry_type === 'category' ? (String(primary.meta || '').match(/(?:^|;)cat:(.+)$/) || [])[1] : '';
+        const verifiedBadge = primaryCat
+          ? `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold shrink-0">${escapeHtml(primaryCat)}</span>`
+          : isColumnOnly
           ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">関連コラム</span>'
           : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>';
         const extraHitsHtml = apiHits.length > 1
@@ -5130,8 +5134,9 @@ function renderSaitoCard(meta, raw, counters) {
                 const hUrl = `https://dl.ndl.go.jp/pid/${hPid}/1/${h.frame}`;
                 const hSide = h.side === 'L' ? '左' : (h.side === 'R' ? '右' : '');
                 const tag = h.entry_type === 'column' ? '[欄]' : '';
+                const hCat = h.entry_type === 'category' ? (String(h.meta || '').match(/(?:^|;)cat:(.+)$/) || [])[1] : '';
                 const extraCls = i >= 10 ? ' contains-extra hidden' : '';
-                return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium${extraCls}">${escapeHtml(tag + h.display)} (${h.frame}${hSide})</a>`;
+                return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium${extraCls}">${escapeHtml(tag + h.display)} (${h.frame}${hSide})${hCat ? ` <span class="px-1 py-px rounded bg-sky-100 text-sky-800 text-[9px] font-bold">${escapeHtml(hCat)}</span>` : ''}</a>`;
               }).join('')}
               ${apiHits.length - 1 > 10 ? `<button type="button" class="contains-expand-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white/80 text-slate-700 hover:bg-stone-100 transition">すべて表示</button>` : ''}
             </div>`
