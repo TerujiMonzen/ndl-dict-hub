@@ -831,6 +831,24 @@
    "note": "全見出し検索対応",
    "lang": "en",
    "frames": 338
+  },
+  {
+   "id": "handy_gogen",
+   "title": "ハンディ語源英和辞典",
+   "author": "小川芳男 編",
+   "publisher": "有精堂出版",
+   "year": "1993",
+   "category": "英語",
+   "script": "latin",
+   "sortRule": "latin_std",
+   "access": "個人送信サービス対象",
+   "volumesCount": 1,
+   "pid": "13606483",
+   "dataFile": "data/handy_gogen.json",
+   "hasFullIndex": true,
+   "note": "全見出し検索対応",
+   "lang": "en",
+   "frames": 360
   }
  ]
 }
