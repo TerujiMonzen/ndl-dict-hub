@@ -813,6 +813,24 @@
    "note": "全見出し検索対応",
    "lang": "en",
    "frames": 311
+  },
+  {
+   "id": "standard_gogen",
+   "title": "スタンダード英語語源辞典",
+   "author": "下宮忠雄ほか 編",
+   "publisher": "大修館書店",
+   "year": "1989",
+   "category": "英語",
+   "script": "latin",
+   "sortRule": "latin_std",
+   "access": "個人送信サービス対象",
+   "volumesCount": 1,
+   "pid": "13611636",
+   "dataFile": "data/standard_gogen.json",
+   "hasFullIndex": true,
+   "note": "全見出し検索対応",
+   "lang": "en",
+   "frames": 338
   }
  ]
 }
