@@ -795,6 +795,24 @@
    "note": "全見出し検索対応",
    "lang": "ja",
    "frames": 254
+  },
+  {
+   "id": "eigo_gogen_shojiten",
+   "title": "英語語原小辞典",
+   "author": "中島文雄・寺沢芳雄 共編",
+   "publisher": "研究社",
+   "year": "1962",
+   "category": "英語",
+   "script": "latin",
+   "sortRule": "latin_std",
+   "access": "個人送信サービス対象",
+   "volumesCount": 1,
+   "pid": "2497352",
+   "dataFile": "data/eigo_gogen_shojiten.json",
+   "hasFullIndex": true,
+   "note": "全見出し検索対応",
+   "lang": "en",
+   "frames": 311
   }
  ]
 }
