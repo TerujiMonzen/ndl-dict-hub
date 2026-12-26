@@ -4759,37 +4759,41 @@ function renderSaitoCard(meta, raw, counters) {
       </article>`;
     }
 
-    // ===== フランス語ことわざ辞典：参照／参照元（静的 backrefs） =====
-    // D1 汎用検索の item には参照が付かないため、静的ファイル
-    // (data/french_kotowaza_backrefs.json) を1回だけ読み込んでキャッシュし、
+    // ===== 汎用検索辞典の参照／参照元（静的 backrefs） =====
+    // D1/D2 汎用検索の item には参照が付かないため、静的ファイル
+    // (data/<dict>_backrefs.json) を辞典ごとに1回だけ読み込んでキャッシュし、
     // item.meta の entry 番号で related / backrefs を付与する。描画は
     // コンコルド・斎藤和英と同一の「参照：」「参照元：」行を使う。
-    let kotowazaBackrefs = null;
-    let kotowazaBackrefsPromise = null;
-    function kotowazaBackrefsLoad() {
-      if (kotowazaBackrefs) return Promise.resolve(true);
-      if (!kotowazaBackrefsPromise) {
-        kotowazaBackrefsPromise = fetch('./data/french_kotowaza_backrefs.json', { cache: 'force-cache' })
+    const BACKREFS_FILES = {
+      french_kotowaza: 'data/french_kotowaza_backrefs.json',
+      standard_gogen: 'data/standard_gogen_backrefs.json',
+    };
+    const backrefsCache = {};
+    const backrefsPromises = {};
+    function backrefsLoad(dictId) {
+      if (backrefsCache[dictId]) return Promise.resolve(true);
+      if (!backrefsPromises[dictId]) {
+        backrefsPromises[dictId] = fetch('./' + BACKREFS_FILES[dictId], { cache: 'force-cache' })
           .then(r => (r.ok ? r.json() : null))
           .then(d => {
-            if (d && d.related && d.backrefs) { kotowazaBackrefs = d; return true; }
-            kotowazaBackrefsPromise = null;
+            if (d && d.related && d.backrefs) { backrefsCache[dictId] = d; return true; }
+            backrefsPromises[dictId] = null;
             return false;
           })
-          .catch(() => { kotowazaBackrefsPromise = null; return false; });
+          .catch(() => { backrefsPromises[dictId] = null; return false; });
       }
-      return kotowazaBackrefsPromise;
+      return backrefsPromises[dictId];
     }
-    function kotowazaEntryNo(h) {
+    function backrefsEntryNo(h) {
       const m = /(?:^|;)entry:(\d+)/.exec(String((h && h.meta) || ''));
       return m ? m[1] : '';
     }
-    function attachKotowazaRefs(h) {
-      if (!h || h.related || h.backrefs || !kotowazaBackrefs) return;
-      const no = kotowazaEntryNo(h);
+    function attachBackrefs(h, dictId) {
+      if (!h || h.related || h.backrefs || !backrefsCache[dictId]) return;
+      const no = backrefsEntryNo(h);
       if (!no) return;
-      const rel = kotowazaBackrefs.related[no];
-      const back = kotowazaBackrefs.backrefs[no];
+      const rel = backrefsCache[dictId].related[no];
+      const back = backrefsCache[dictId].backrefs[no];
       if (rel && rel.length) h.related = rel;
       if (back && back.length) h.backrefs = back;
     }
@@ -4824,16 +4828,16 @@ function renderSaitoCard(meta, raw, counters) {
         : '';
       return relHtml + backHtml;
     }
-    function updateKotowazaCardInPlace() {
-      const oldCard = document.getElementById('dictcard-french_kotowaza');
+    function updateCardInPlace(dictId) {
+      const oldCard = document.getElementById('dictcard-' + dictId);
       if (!oldCard) return;
-      const meta = ((state.catalog && state.catalog.dictionaries) || []).find(d => d.id === 'french_kotowaza');
+      const meta = ((state.catalog && state.catalog.dictionaries) || []).find(d => d.id === dictId);
       if (!meta) return;
       const counters = { headwordHits: 0, fulltextHits: 0, extHits: 0, entryHits: 0 };
       const html = renderNdlCard(meta, state.query.trim(), counters);
       if (!html) return;
       const tmp = document.createElement('div');
-      tmp.innerHTML = html.replace('<article', '<article id="dictcard-french_kotowaza"').trim();
+      tmp.innerHTML = html.replace('<article', `<article id="dictcard-${dictId}"`).trim();
       const nextCard = tmp.firstElementChild;
       if (nextCard) {
         oldCard.replaceWith(nextCard);
@@ -4853,12 +4857,12 @@ function renderSaitoCard(meta, raw, counters) {
       // 朝倉フランス文法は静的着地を作らない。本文が随筆形式でコマ順＝索引順に
       // ならず、漢字見出しに読みも無いため、推定着地は常に先頭コマに落ちて
       // 誤った行き先になる。立項なしのときは各巻の全文検索だけを出す。
-  // 細江2冊（英文法汎論・精説英文法汎論）も同じ。本文が文法事項の順で
-  // コマ先頭の項目がアルファベット順にならないため、推定着地は無意味な
-  // コマに落ちる。静的着地は作らない。
-  // 『ふらんすの故事と諺』も同じ。本文のアルファベット順が部ごとに
-  // 巻き戻るため、立項なしの語の推定着地がどの並びに落ちるか偶然で
-  // 決まってしまう。静的着地は作らない。
+      // 細江2冊（英文法汎論・精説英文法汎論）も同じ。本文が文法事項の順で
+      // コマ先頭の項目がアルファベット順にならないため、推定着地は無意味な
+      // コマに落ちる。静的着地は作らない。
+      // 『ふらんすの故事と諺』も同じ。本文のアルファベット順が部ごとに
+      // 巻き戻るため、立項なしの語の推定着地がどの並びに落ちるか偶然で
+      // 決まってしまう。静的着地は作らない。
       const res = (!meta.fulltextOnly && data && qForDict && !['asakura_grammar', 'hosoe_hanron', 'hosoe_seisetsu', 'furansu_koji'].includes(meta.id)) ? searchDictionary(data, qForDict) : null;
 
       const isApiQueried = Boolean(state.apiEndpoint && state.apiLastQuery && state.apiLastQuery === raw && !state.apiError);
@@ -4870,12 +4874,12 @@ function renderSaitoCard(meta, raw, counters) {
       const apiHits = rawApiHits.length > 1
         ? [...rawApiHits.filter(h => h.entry_type !== 'mention'), ...rawApiHits.filter(h => h.entry_type === 'mention')]
         : rawApiHits;
-      // フランス語ことわざ辞典のみ：静的 backrefs を読み込み、item に参照を付与する
-      if (meta.id === 'french_kotowaza' && isApiQueried) {
-        if (kotowazaBackrefs) {
-          apiHits.forEach(attachKotowazaRefs);
+      // 静的 backrefs 対象辞典：読み込んで item に参照を付与する
+      if (BACKREFS_FILES[meta.id] && isApiQueried) {
+        if (backrefsCache[meta.id]) {
+          apiHits.forEach(h => attachBackrefs(h, meta.id));
         } else if (apiHits.length > 0 || (state.apiMultiterm && (state.apiMultiterm.items || []).some(it => it.dict_id === meta.id))) {
-          kotowazaBackrefsLoad().then(ok => { if (ok) updateKotowazaCardInPlace(); });
+          backrefsLoad(meta.id).then(ok => { if (ok) updateCardInPlace(meta.id); });
         }
       }
 
@@ -4928,7 +4932,7 @@ function renderSaitoCard(meta, raw, counters) {
         counters.headwordHits++;
         const mt = state.apiMultiterm;
         const mtItems = (mt.items || []).filter(it => it.dict_id === meta.id);
-        if (meta.id === 'french_kotowaza') mtItems.forEach(attachKotowazaRefs);
+        if (BACKREFS_FILES[meta.id]) mtItems.forEach(h => attachBackrefs(h, meta.id));
         const seenSig = new Set();
         const dedupeSection = (arr) => arr.filter(it => {
           const sig = `${it.pid || fallbackPid}|${it.frame}|${it.display}`;
@@ -5109,7 +5113,7 @@ function renderSaitoCard(meta, raw, counters) {
         counters.headwordHits++;
         counters.entryHits += apiHits.length;
         const primary = apiHits[0];
-        const primaryRefsHtml = meta.id === 'french_kotowaza' ? refRowsHtml(primary, theme) : '';
+        const primaryRefsHtml = BACKREFS_FILES[meta.id] ? refRowsHtml(primary, theme) : '';
         const primaryPid = primary.pid || (vols[0] && vols[0].pid) || meta.pid || '';
         const primaryUrl = `https://dl.ndl.go.jp/pid/${primaryPid}/1/${primary.frame}`;
         const fullTextUrl = `${primaryUrl}?keyword=${encodeURIComponent(raw)}`;
@@ -5127,7 +5131,7 @@ function renderSaitoCard(meta, raw, counters) {
                 const hSide = h.side === 'L' ? '左' : (h.side === 'R' ? '右' : '');
                 const tag = h.entry_type === 'column' ? '[欄]' : '';
                 const extraCls = i >= 10 ? ' contains-extra hidden' : '';
-                return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium${extraCls}">${escapeHtml(tag + h.display)} (${h.frame}${hSide})</a>`;
+                return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium${extraCls}">${escapeHtml(tag + h.display)} (${(h.page != null && Number(h.page) > 0) ? h.page : h.frame}${hSide})</a>`;
               }).join('')}
               ${apiHits.length - 1 > 10 ? `<button type="button" class="contains-expand-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white/80 text-slate-700 hover:bg-stone-100 transition">すべて表示</button>` : ''}
             </div>`
