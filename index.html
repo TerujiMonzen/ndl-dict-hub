@@ -5131,7 +5131,7 @@ function renderSaitoCard(meta, raw, counters) {
                 const hSide = h.side === 'L' ? '左' : (h.side === 'R' ? '右' : '');
                 const tag = h.entry_type === 'column' ? '[欄]' : '';
                 const extraCls = i >= 10 ? ' contains-extra hidden' : '';
-                return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium${extraCls}">${escapeHtml(tag + h.display)} (${(h.page != null && Number(h.page) > 0) ? h.page : h.frame}${hSide})</a>`;
+                return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium${extraCls}">${escapeHtml(tag + h.display)} (${h.frame}${hSide})</a>`;
               }).join('')}
               ${apiHits.length - 1 > 10 ? `<button type="button" class="contains-expand-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white/80 text-slate-700 hover:bg-stone-100 transition">すべて表示</button>` : ''}
             </div>`
