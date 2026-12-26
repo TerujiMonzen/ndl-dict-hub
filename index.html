@@ -1759,6 +1759,7 @@ function searchDictionary(dictData, rawQuery) {
       isHistoryExpanded: false,
       sampleWords: [],
       sampleWordsData: null,
+      sampleWordsByDict: null,
       sampleReadingMap: new Map(),
       apiEndpoint: '',
       apiCache: new Map(),
@@ -3103,6 +3104,13 @@ function searchDictionary(dictData, rawQuery) {
                     });
                   }
                 }
+                try {
+                  const br = await fetch('./data/sample_words_by_dict.json', { cache: 'no-store' });
+                  if (br.ok) {
+                    state.sampleWordsByDict = await br.json();
+                    if (state.singleBookId) { refreshSampleWords(); renderSampleWords(); }
+                  }
+                } catch (err) {}
               } catch (err) {}
             })()
           ]);
@@ -3630,6 +3638,23 @@ function searchDictionary(dictData, rawQuery) {
       const targets = getSampleTargetDictionaries();
       if (!targets.length) { state.sampleWords = []; return; }
       const exclude = new Set();
+      // 単独モードでは、その辞典自身の見出しだけから出す（他辞典の語を混ぜない）。
+      if (state.singleBookId && state.sampleWordsByDict) {
+        const own = state.sampleWordsByDict[state.singleBookId];
+        if (Array.isArray(own) && own.length >= 20) {
+          const d0 = targets[0];
+          const info0 = d0 ? getDictLangInfo(d0) : null;
+          const code0 = info0 ? info0.code : (d0 && d0.script === 'kana' ? 'ja' : d0 && d0.script === 'latin' ? 'en' : d0 && d0.script === 'kanji' ? 'kanji' : '');
+          const ownWords = own.map(String);
+          const picked = [];
+          for (let b = 0; b < 25; b++) {
+            const w = pickRandomDistinct(ownWords, 1, exclude);
+            if (w.length) picked.push({ word: w[0], code: code0 });
+          }
+          state.sampleWords = picked;
+          return;
+        }
+      }
       const sdata = state.sampleWordsData || {};
       const pools = [];
       const seenCodes = new Set();
