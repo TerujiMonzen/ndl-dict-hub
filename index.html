@@ -1611,14 +1611,14 @@ function searchDictionary(dictData, rawQuery) {
 
   const flat = [];
   (dictData.volumes || []).forEach((vol) => {
-    (vol.entries || []).forEach(([frame, headword]) => {
+    (vol.entries || []).forEach(([frame, headword, disp]) => {
       const key = makeSortKey(headword, rule);
       if (key) {
         flat.push({
           pid: vol.pid,
           volLabel: vol.label || '',
           frame: Number(frame),
-          headword: String(headword),
+          headword: disp ? String(disp) : String(headword),
           key
         });
       }
