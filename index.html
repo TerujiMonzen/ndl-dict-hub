@@ -5608,7 +5608,7 @@ function renderSaitoCard(meta, raw, counters) {
       if (setRequiredSlot) {
         if (state.apiSetRequired && raw && !state.singleBookId) {
           setRequiredSlot.innerHTML = `<div class="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex flex-wrap items-center gap-2">
-             <p class="text-xs text-amber-900 leading-relaxed flex-1 min-w-[220px]">検索セットを選んでいないため、全見出しとの照合はしていません。各辞典の表示は先頭見出しからの推定位置です。</p>
+             <p class="text-xs text-amber-900 leading-relaxed flex-1 min-w-[220px]">検索セットを選択していないため、対応辞典での見出し語検索を行っていません。各辞典の表示は推定箇所です。</p>
              <button type="button" class="set-required-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition">セットを作る・選ぶ</button>
            </div>`;
           setRequiredSlot.classList.remove('hidden');
