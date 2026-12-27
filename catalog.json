@@ -849,6 +849,42 @@
    "note": "全見出し検索対応",
    "lang": "en",
    "frames": 360
+  },
+  {
+   "id": "gensou_daijiten",
+   "title": "幻想文学大事典",
+   "author": "ジャック・サリヴァン 編",
+   "publisher": "国書刊行会",
+   "year": "1999",
+   "category": "幻想文学、文学一般",
+   "script": "kana",
+   "sortRule": "kana_modern_seidaku",
+   "access": "個人送信サービス対象",
+   "volumesCount": 1,
+   "pid": "14030252",
+   "dataFile": "data/gensou_daijiten.json",
+   "hasFullIndex": true,
+   "note": "全見出し検索対応",
+   "lang": "ja",
+   "frames": 398
+  },
+  {
+   "id": "nihon_gensou_sakka",
+   "title": "日本幻想作家名鑑",
+   "author": "幻想文学会出版局 編",
+   "publisher": "幻想文学会出版局",
+   "year": "1991",
+   "category": "幻想文学、文学一般",
+   "script": "kana",
+   "sortRule": "kana_modern_seidaku",
+   "access": "個人送信サービス対象",
+   "volumesCount": 1,
+   "pid": "4424584",
+   "dataFile": "data/nihon_gensou_sakka.json",
+   "hasFullIndex": true,
+   "note": "全見出し検索対応",
+   "lang": "ja",
+   "frames": 163
   }
  ]
 }
