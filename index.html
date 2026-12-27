@@ -2666,6 +2666,12 @@ function searchDictionary(dictData, rawQuery) {
 
       const parsed = parseSearchQuery(raw);
       state.queryMode = parsed.mode;
+      // 『幻想文学大事典』の年検索（単年・範囲・2桁終わり）は文字種判定より前に扱う
+      const isYearQuery = /^\d{4}$/.test(raw) || /^\d{4}\s*[-ー―－~〜～]\s*(\d{4}|\d{2})$/.test(raw);
+      if (parsed.mode === 'invalid' && isYearQuery && (state.singleBookId === 'gensou_daijiten' || !state.singleBookId)) {
+        state.queryMode = 'year';
+        state.resolvedQuery = raw;
+      }
 
       if (parsed.mode === 'empty') {
         renderFeedback();
@@ -2753,7 +2759,9 @@ function searchDictionary(dictData, rawQuery) {
       const hasKana = availScripts.has('kana');
       const hasLatin = availScripts.has('latin');
 
-      if (parsed.mode === 'invalid') {
+      if (parsed.mode === 'invalid' && state.queryMode === 'year') {
+        // 年検索として処理する（検証メッセージは出さない）
+      } else if (parsed.mode === 'invalid') {
         state.validationMsg = hasLatin
           ? '検索語句はひらがな・カタカナ・漢字、または英字で入力してください（数字や記号のみでは検索できません）。'
           : '検索語句はひらがな・カタカナ（または漢字）で入力してください（数字や記号のみでは検索できません）。';
