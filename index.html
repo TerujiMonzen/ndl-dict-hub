@@ -4848,6 +4848,7 @@ function renderSaitoCard(meta, raw, counters) {
       french_kotowaza: 'data/french_kotowaza_backrefs.json',
       standard_gogen: 'data/standard_gogen_backrefs.json',
       handy_gogen: 'data/handy_gogen_backrefs.json',
+      gensou_daijiten: 'data/gensou_daijiten_backrefs.json',
     };
     const backrefsCache = {};
     const backrefsPromises = {};
@@ -4866,7 +4867,7 @@ function renderSaitoCard(meta, raw, counters) {
       return backrefsPromises[dictId];
     }
     function backrefsEntryNo(h) {
-      const m = /(?:^|;)entry:(\d+)/.exec(String((h && h.meta) || ''));
+      const m = /(?:^|;)entry:e?(\d+)/.exec(String((h && h.meta) || ''));
       return m ? m[1] : '';
     }
     function attachBackrefs(h, dictId) {
