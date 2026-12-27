@@ -31,6 +31,7 @@
 
     /* Dark Mode Overrides */
     html.dark { color-scheme: dark; }
+    html.dark #toggleThemePanelBtn { color: #D472A1; }
     html.dark body { background-color: #0F141B; color: #E2E8F0; }
 
     html.dark .bg-white { background-color: #171E28 !important; }
@@ -586,9 +587,9 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
         <!-- Gensou Theme Essays Panel -->
         <div id="themePanelBar" class="hidden flex items-center justify-between gap-2 flex-wrap">
           <button id="toggleThemePanelBtn" type="button"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg border border-[#7A1E48]/30 bg-[#F5E3EC] text-[#7A1E48] hover:bg-[#EFD3E1] transition">
-            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+            class="inline-flex items-center gap-1 py-0.5 text-xs text-[#7A1E48] hover:underline underline-offset-2 transition">
             <span>テーマ・エッセイ項目一覧</span>
+            <span id="themePanelChevron" class="text-[10px]">▸</span>
           </button>
         </div>
         <div id="themePanel" class="hidden rounded-xl border border-[#7A1E48]/25 bg-[#F5E3EC]/40 p-3 space-y-2.5">
@@ -3018,13 +3019,22 @@ function searchDictionary(dictData, rawQuery) {
       if (!bar || !panel) return;
       const show = state.singleBookId === 'gensou_daijiten';
       bar.classList.toggle('hidden', !show);
-      if (!show) panel.classList.add('hidden');
+      if (!show) {
+        panel.classList.add('hidden');
+        const ch = document.getElementById('themePanelChevron');
+        if (ch) ch.textContent = '▸';
+      }
     }
     document.getElementById('toggleThemePanelBtn')?.addEventListener('click', () => {
-      document.getElementById('themePanel')?.classList.toggle('hidden');
+      const panel = document.getElementById('themePanel');
+      panel?.classList.toggle('hidden');
+      const ch = document.getElementById('themePanelChevron');
+      if (ch) ch.textContent = panel?.classList.contains('hidden') ? '▸' : '▾';
     });
     document.getElementById('closeThemePanelBtn')?.addEventListener('click', () => {
       document.getElementById('themePanel')?.classList.add('hidden');
+      const ch = document.getElementById('themePanelChevron');
+      if (ch) ch.textContent = '▸';
     });
 
     function renderRadicalPicker() {
