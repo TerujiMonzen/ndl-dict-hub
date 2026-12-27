@@ -246,6 +246,7 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     html.dark [data-dot="en"] { background-color: #EB6B82 !important; }
     html.dark [data-dot="fr"] { background-color: #5EB0F2 !important; }
     html.dark [data-dot="encyc"] { background-color: #6980CC !important; }
+    html.dark [data-dot="gensou"] { background-color: #D472A1 !important; }
 
 
 
@@ -2504,6 +2505,14 @@ function searchDictionary(dictData, rawQuery) {
           badgeClass: 'bg-[#dbeafe] text-[#1E3A8A] border border-[#bfdbfe]'
         };
       }
+      if (meta.category === '幻想文学、文学一般') {
+        return {
+          code: 'gensou',
+          label: '幻想文学',
+          shortLabel: '幻想文学',
+          badgeClass: 'bg-[#F5E3EC] text-[#7A1E48] border border-[#7A1E48]/25'
+        };
+      }
       if (isKanwaDict(meta)) {
         return {
           code: 'kanji',
@@ -3712,6 +3721,7 @@ function searchDictionary(dictData, rawQuery) {
         if (code === 'kogo' && Array.isArray(sdata.kogo) && sdata.kogo.length) pool = sdata.kogo.map(String);
         else if (code === 'kogo' && Array.isArray(sdata.kana)) pool = sdata.kana.map(item => Array.isArray(item) ? String(item[0]) : String(item));
         else if (code === 'encyc' && Array.isArray(sdata.encyc) && sdata.encyc.length) pool = sdata.encyc.map(String);
+        else if (code === 'gensou' && Array.isArray(sdata.gensou) && sdata.gensou.length) pool = sdata.gensou.map(String);
         else if (code === 'ja' && Array.isArray(sdata.kana)) pool = sdata.kana.map(item => Array.isArray(item) ? String(item[0]) : String(item));
         else if (code === 'en' && Array.isArray(sdata.latin)) pool = sdata.latin.map(String);
         else if (code === 'fr' && Array.isArray(sdata.fr) && sdata.fr.length) pool = sdata.fr.map(String);
@@ -3748,7 +3758,7 @@ function searchDictionary(dictData, rawQuery) {
       const cur = state.query.trim();
       box.classList.remove('hidden');
       box.classList.add('flex');
-      const DOT_COLORS = { ja: '#7E46A8', kogo: '#9C6F49', kanji: '#18825B', en: '#D13B57', fr: '#2B7CC4', encyc: '#1E3A8A' };
+      const DOT_COLORS = { ja: '#7E46A8', kogo: '#9C6F49', kanji: '#18825B', en: '#D13B57', fr: '#2B7CC4', encyc: '#1E3A8A', gensou: '#7A1E48' };
       const oneSet = state.sampleWords.map(item => {
         const w = typeof item === 'string' ? item : item.word;
         const code = typeof item === 'string' ? '' : item.code;
