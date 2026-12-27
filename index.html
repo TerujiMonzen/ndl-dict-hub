@@ -1995,13 +1995,36 @@ function searchDictionary(dictData, rawQuery) {
         return;
       }
 
+      // 横断検索の全見出し照合は、選択中の検索セットに入っている辞典だけを
+      // 対象にする（2026-12-28 決定）。セット未選択のときは API を呼ばず、
+      // 結果欄にセット作成への案内を出す。静的な推定着地は従来どおり全冊。
+      let dictsParam = '';
+      state.apiSetRequired = false;
+      if (!state.singleBookId) {
+        const activeSet = getActiveSearchSet();
+        if (!activeSet) {
+          clearApiState();
+          state.apiSetRequired = true;
+          renderResults();
+          if (window.lucide) window.lucide.createIcons();
+          return;
+        }
+        dictsParam = (activeSet.dictIds || [])
+          .filter(id => { const d = dictsList.find(x => x.id === id); return d && d.hasFullIndex; })
+          .sort().join(',');
+        if (!dictsParam) {
+          clearApiState();
+          return;
+        }
+      }
+
       const reading = (state.resolvedKana || '').trim();
       const dictParam = state.singleBookId ? state.singleBookId : '';
       const mode = opts.mode === 'prefix' ? 'prefix' : 'exact';
       const readingsParam = (state.termInfos && state.termInfos.length > 1)
         ? JSON.stringify(state.termInfos.map(t => t.readings || []))
         : '';
-      const cacheKey = `${mode}|${dictParam}|${raw}|${reading}|${readingsParam}`;
+      const cacheKey = `${mode}|${dictParam}|${dictsParam}|${raw}|${reading}|${readingsParam}`;
 
       if (state.apiCache.has(cacheKey)) {
         const cached = state.apiCache.get(cacheKey);
@@ -2036,6 +2059,7 @@ function searchDictionary(dictData, rawQuery) {
         if (readingsParam) u.searchParams.set('readings', readingsParam);
         else if (reading && reading !== raw && !/\p{Script=Han}/u.test(raw)) u.searchParams.set('reading', reading);
         if (dictParam) u.searchParams.set('dict', dictParam);
+        if (dictsParam) u.searchParams.set('dicts', dictsParam);
 
         const res = await fetch(u.toString(), { method: 'GET', mode: 'cors' });
         if (seq !== state.apiSeq) return;
@@ -2655,6 +2679,20 @@ function searchDictionary(dictData, rawQuery) {
 
     async function resolveQueryAndRender(preferredReading) {
       const seq = (state.resolveSeq = (state.resolveSeq || 0) + 1);
+      // 年（範囲含む）と別の語が混ざった入力は、組み合わせて絞り込まない。
+      // 注意書きを出して、先頭の条件だけで検索する（2026-12-28 決定）。
+      let yearTermNote = '';
+      {
+        const toks0 = state.query.trim().split(/[\s\u3000]+/).filter(Boolean);
+        if (toks0.length >= 2) {
+          const norm0 = (t) => t.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+          const isYearTok = (t) => { const n = norm0(t); return /^\d{4}$/.test(n) || /^\d{4}\s*[-ー―－~〜～−–]\s*(\d{4}|\d{2})$/.test(n); };
+          if (toks0.filter(isYearTok).length === 1 && toks0.some((t) => !isYearTok(t))) {
+            state.query = toks0[0];
+            yearTermNote = `年と語を組み合わせた検索はできません。「${toks0[0]}」だけで検索しました`;
+          }
+        }
+      }
       const raw = state.query.trim();
       syncQueryUrl();
       updateShareUrlBtn();
@@ -2662,7 +2700,7 @@ function searchDictionary(dictData, rawQuery) {
         clearApiState();
       }
       state.isLoadingKuromoji = false;
-      state.validationMsg = '';
+      state.validationMsg = yearTermNote || '';
       state.readingCandidates = [];
       state.readingSource = '';
       state.kanaSourceTerm = '';
@@ -2675,7 +2713,7 @@ function searchDictionary(dictData, rawQuery) {
       state.queryMode = parsed.mode;
       // 年キーを持つ辞典の年検索（単年・範囲・2桁終わり・全角数字）は文字種判定より前に扱う
       const yearRaw = raw.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
-      const isYearQuery = /^\d{4}$/.test(yearRaw) || /^\d{4}\s*[-ー―－~〜～]\s*(\d{4}|\d{2})$/.test(yearRaw);
+      const isYearQuery = /^\d{4}$/.test(yearRaw) || /^\d{4}\s*[-ー―－~〜～−–]\s*(\d{4}|\d{2})$/.test(yearRaw);
       const YEAR_DICTS = ['gensou_daijiten', 'nihon_gensou_sakka'];
       if (parsed.mode === 'invalid' && isYearQuery && (!state.singleBookId || YEAR_DICTS.includes(state.singleBookId))) {
         state.queryMode = 'year';
@@ -2754,7 +2792,7 @@ function searchDictionary(dictData, rawQuery) {
           notes.push(`「${t.raw}」の読みを判別できませんでした`);
         });
         if (infos.length > 3) {
-
+          notes.push(`「${infos.slice(3).map(t => t.raw).join(' ')}」は検索に使われていません`);
         }
         state.validationMsg = notes.join('／');
         renderFeedback();
@@ -2776,7 +2814,6 @@ function searchDictionary(dictData, rawQuery) {
           : '検索語句はひらがな・カタカナ（または漢字）で入力してください（数字や記号のみでは検索できません）。';
       } else if (parsed.mode === 'mixed_inline') {
         state.resolvedQuery = raw;
-        state.validationMsg = '日本語と英語が混在しているため、各辞典の資料内全文検索を表示しています。';
       } else if (parsed.mode === 'latin') {
         state.resolvedLatin = parsed.latinSource;
         state.resolvedQuery = parsed.latinSource;
@@ -3347,7 +3384,7 @@ function searchDictionary(dictData, rawQuery) {
           groupOf[def.key] = { key: def.key, label: def.cat, badgeClass: def.badgeClass, lineClass: def.lineClass, items: catItems[def.key] };
         }
       });
-      const CAT_ORDER = ['kokugo', 'kogo', 'kanwa', 'eigo', 'french', 'encyc'];
+      const CAT_ORDER = ['kokugo', 'kogo', 'kanwa', 'eigo', 'french', 'encyc', 'gensou'];
 
       const groups = [];
       if (activeSet) {
@@ -3370,11 +3407,11 @@ function searchDictionary(dictData, rawQuery) {
         : null;
 
       if (foreignFirst) {
-        ['eigo', 'french', 'kokugo', 'kogo', 'kanwa', 'encyc'].forEach(k => { if (groupOf[k]) groups.push(groupOf[k]); });
+        ['eigo', 'french', 'kokugo', 'kogo', 'kanwa', 'encyc', 'gensou'].forEach(k => { if (groupOf[k]) groups.push(groupOf[k]); });
         if (otherGroup) groups.push(otherGroup);
         if (extGroup) groups.push(extGroup);
       } else if (singleKanjiFirst) {
-        ['kanwa', 'kokugo', 'kogo', 'eigo', 'french', 'encyc'].forEach(k => { if (groupOf[k]) groups.push(groupOf[k]); });
+        ['kanwa', 'kokugo', 'kogo', 'eigo', 'french', 'encyc', 'gensou'].forEach(k => { if (groupOf[k]) groups.push(groupOf[k]); });
         if (otherGroup) groups.push(otherGroup);
         if (extGroup) groups.push(extGroup);
       } else if (state.hasCustomOrder) {
@@ -4977,7 +5014,7 @@ function renderSaitoCard(meta, raw, counters) {
       // referred to on that page, e.g. in a related-phrase list) always
       // sort after real entries, whatever order the API returned.
       const apiHits = rawApiHits.length > 1
-        ? [...rawApiHits.filter(h => h.entry_type !== 'mention'), ...rawApiHits.filter(h => h.entry_type === 'mention')]
+        ? [...rawApiHits.filter(h => h.entry_type !== 'mention' && h.entry_type !== 'writer'), ...rawApiHits.filter(h => h.entry_type === 'mention'), ...rawApiHits.filter(h => h.entry_type === 'writer')]
         : rawApiHits;
       // 静的 backrefs 対象辞典：読み込んで item に参照を付与する
       if (BACKREFS_FILES[meta.id] && isApiQueried) {
@@ -5062,7 +5099,7 @@ function renderSaitoCard(meta, raw, counters) {
             ? ` <span class="text-stone-400">［${escapeHtml(h.matched_terms.join('・'))}］</span>` : '';
           const mergedLabel = (h.merged_displays && h.merged_displays.length)
             ? ` <span class="text-stone-400">（同一項目：${escapeHtml(h.merged_displays.join(' / '))}）</span>` : '';
-          const mentionLabel = h.entry_type === 'mention' ? ' <span class="text-stone-400">（言及）</span>' : '';
+          const mentionLabel = h.entry_type === 'mention' ? ' <span class="text-stone-400">（言及）</span>' : h.entry_type === 'writer' ? ' <span class="text-stone-400">（執筆）</span>' : '';
           return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link contains-item${extraCls}" data-search="${escapeHtml(h.display)}" title="${h.frame}コマ${hSide}">${escapeHtml(h.display)}${termsLabel}${mergedLabel}${mentionLabel} <span class="text-stone-400">${h.frame}コマ${hSide}</span></a>`;
         };
         const sectionHtml = (label, hits) => {
@@ -5141,7 +5178,7 @@ function renderSaitoCard(meta, raw, counters) {
           : '';
 
         const primary = allHits[0] || null;
-        const primaryRefsHtml = (meta.id === 'french_kotowaza' && primary) ? refRowsHtml(primary, theme) : '';
+        const primaryRefsHtml = (BACKREFS_FILES[meta.id] && primary) ? refRowsHtml(primary, theme) : '';
         const primaryPid = primary ? (primary.pid || fallbackPid) : fallbackPid;
         const primaryUrl = primary
           ? `https://dl.ndl.go.jp/pid/${primaryPid}/1/${primary.frame}`
@@ -5225,10 +5262,16 @@ function renderSaitoCard(meta, raw, counters) {
         const sideLabel = primary.side === 'L' ? '・左' : (primary.side === 'R' ? '・右' : '');
         const isColumnOnly = apiHits.every(h => h.entry_type === 'column');
         const primaryCat = primary.entry_type === 'category' ? (String(primary.meta || '').match(/(?:^|;)cat:(.+)$/) || [])[1] : '';
+        const allMention = apiHits.every(h => h.entry_type === 'mention');
+        const allWriter = apiHits.every(h => h.entry_type === 'writer');
         const verifiedBadge = primaryCat
           ? `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold shrink-0">${escapeHtml(primaryCat)}</span>`
           : isColumnOnly
           ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">関連コラム</span>'
+          : allMention
+          ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold shrink-0">言及のみ</span>'
+          : allWriter
+          ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold shrink-0">執筆のみ</span>'
           : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>';
         const extraHitsHtml = apiHits.length > 1
           ? `<div class="contains-area flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
@@ -5237,7 +5280,7 @@ function renderSaitoCard(meta, raw, counters) {
                 const hPid = h.pid || primaryPid;
                 const hUrl = `https://dl.ndl.go.jp/pid/${hPid}/1/${h.frame}`;
                 const hSide = h.side === 'L' ? '左' : (h.side === 'R' ? '右' : '');
-                const tag = h.entry_type === 'column' ? '[欄]' : '';
+                const tag = h.entry_type === 'column' ? '[欄]' : h.entry_type === 'writer' ? '（執筆）' : h.entry_type === 'mention' ? '（言及）' : '';
                 const hCat = h.entry_type === 'category' ? (String(h.meta || '').match(/(?:^|;)cat:(.+)$/) || [])[1] : '';
                 const extraCls = i >= 10 ? ' contains-extra hidden' : '';
                 return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link px-1.5 py-0.5 rounded ${theme.subBtn} font-medium${extraCls}">${escapeHtml(tag + h.display)} (${h.frame}${hSide})${hCat ? ` <span class="px-1 py-px rounded bg-sky-100 text-sky-800 text-[9px] font-bold">${escapeHtml(hCat)}</span>` : ''}</a>`;
@@ -5267,7 +5310,7 @@ function renderSaitoCard(meta, raw, counters) {
               <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 text-xs text-stone-500">
                 <span class="text-slate-900 font-semibold"><span class="font-mono font-bold text-sm">${primary.frame}</span>コマ目${sideLabel}</span>
                 ${primary.vol_label && primary.vol_label !== '全1巻' ? `<span class="text-[11px] text-stone-400">(${escapeHtml(primary.vol_label)})</span>` : ''}
-                <span class="truncate">見出し：<strong class="text-slate-700">${escapeHtml(primary.display)}</strong></span>
+                <span class="truncate">見出し：<strong class="text-slate-700">${escapeHtml(primary.display)}</strong>${primary.entry_type === 'mention' ? ' <span class="text-stone-400">（言及）</span>' : primary.entry_type === 'writer' ? ' <span class="text-stone-400">（執筆）</span>' : ''}</span>
               </div>
             </div>
             <div class="space-y-1.5">
@@ -5279,7 +5322,7 @@ function renderSaitoCard(meta, raw, counters) {
                 <a href="${escapeHtml(fullTextUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>
               </div>
               ${primaryRefsHtml}
-              ${containsHtml || extraHitsHtml}
+              ${containsHtml}${extraHitsHtml}
             </div>
           </article>
         `;
@@ -5556,9 +5599,17 @@ function renderSaitoCard(meta, raw, counters) {
         : '該当する辞典がありません（入力文字種やカテゴリ設定を確認してください）。';
       // はさみうちに使う日本語語がかなのみのときだけ、結果の先頭に1行注記を出す
       const hsKanaNoteHtml = '';
+      // セット未選択のため全見出し照合をしていないときは、その旨と次の操作を
+      // 結果の先頭に出す（静的な推定着地は通常どおり全冊表示される）
+      const setRequiredHtml = (state.apiSetRequired && raw && !state.singleBookId)
+        ? `<div class="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 mb-2.5 flex flex-wrap items-center gap-2">
+             <p class="text-xs text-amber-900 leading-relaxed flex-1 min-w-[220px]">検索セットを選んでいないため、全見出しとの照合はしていません。各辞典の表示は先頭見出しからの推定位置です。</p>
+             <button type="button" class="set-required-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition">セットを作る・選ぶ</button>
+           </div>`
+        : '';
       grid.innerHTML = sectionsHtml.length
-        ? hsKanaNoteHtml + sectionsHtml.join('')
-        : `<div class="bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">${emptyText}</div>`;
+        ? setRequiredHtml + hsKanaNoteHtml + sectionsHtml.join('')
+        : setRequiredHtml + `<div class="bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">${emptyText}</div>`;
       if (ndlHits > 0 && raw) {
         scheduleAutoHistory(state.query);
       } else if (state.autoHistoryTimer) {
@@ -5790,7 +5841,7 @@ function renderSaitoCard(meta, raw, counters) {
     // ===== 検索セット（ユーザー定義の検索対象セット） =====
     const SETS_KEY = 'ndl_dict_hub_search_sets_v1';
     const MAX_SETS = 100;
-    const SET_CAT_ORDER = ['国語・ことば', '古語', '漢和・漢字', '英語', 'フランス語', '事典'];
+    const SET_CAT_ORDER = ['国語・ことば', '古語', '漢和・漢字', '英語', 'フランス語', '事典', '幻想文学、文学一般'];
     const SET_EXT_CAT = '外部辞典';
     const SET_CAT_COLORS = { '国語・ことば': 'var(--set-dot-kokugo)', '古語': 'var(--set-dot-kogo)', '漢和・漢字': 'var(--set-dot-kanwa)', '英語': 'var(--set-dot-english)', 'フランス語': 'var(--set-dot-french)', '事典': 'var(--set-dot-encyc)', '幻想文学、文学一般': 'var(--set-dot-gensou)' };
     const SET_EXT_COLOR = 'var(--set-dot-ext)';
@@ -6487,6 +6538,7 @@ function renderSaitoCard(meta, raw, counters) {
       state.editorInitial = null;
       if (state.editorReturnTo === 'manage') state.manageOpen = true;
       renderAll();
+      if (state.query.trim()) fetchFullHeadwordMatches();
     }
 
     function renderSetManage() {
@@ -6694,6 +6746,7 @@ function renderSaitoCard(meta, raw, counters) {
         persistSearchSets();
         refreshSampleWords();
         renderAll();
+        if (state.query.trim()) fetchFullHeadwordMatches();
       });
       document.getElementById('pickerCreateBtn').addEventListener('click', () => openSetEditor(null, 'picker'));
       document.getElementById('pickerManageBtn').addEventListener('click', () => {
@@ -7043,6 +7096,12 @@ function renderSaitoCard(meta, raw, counters) {
         }
         return;
       }
+      const setReqBtn = e.target.closest('.set-required-btn');
+      if (setReqBtn) {
+        state.pickerOpen = true;
+        renderAll();
+        return;
+      }
       const expandBtn = e.target.closest('.contains-expand-btn');
       if (expandBtn) {
         const area = expandBtn.closest('.contains-area');
@@ -7377,7 +7436,35 @@ function renderSaitoCard(meta, raw, counters) {
       renderAll();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
-    document.getElementById('homeBtn').addEventListener('click', goHome);
+    // 左上のロゴは「最初の画面に戻る」: 検索語を消し、URLからも
+    // 検索語（q）・単独指定（book）・部首指定（rad/rem）を外す。
+    const goHomeTop = () => {
+      state.query = '';
+      state.queryMode = 'empty';
+      state.kanaSourceTerm = '';
+      state.resolvedKana = '';
+      state.resolvedLatin = '';
+      state.resolvedQuery = '';
+      state.readingCandidates = [];
+      state.validationMsg = '';
+      state.termInfos = [];
+      state.isLoadingKuromoji = false;
+      state.radicalQuery = null;
+      state.apiSetRequired = false;
+      clearApiState();
+      state.singleBookId = null;
+      state.activeTab = 'search';
+      queryInput.value = '';
+      document.getElementById('clearBtn').classList.add('hidden');
+      updateBookmarkCurrentBtn();
+      try {
+        window.history.pushState({}, '', buildShareUrl());
+      } catch (err) {}
+      refreshSampleWords();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    document.getElementById('homeBtn').addEventListener('click', goHomeTop);
     document.getElementById('backToAllBtn').addEventListener('click', goHome);
 
     (function initSingleBannerControls() {
