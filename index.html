@@ -2666,9 +2666,11 @@ function searchDictionary(dictData, rawQuery) {
 
       const parsed = parseSearchQuery(raw);
       state.queryMode = parsed.mode;
-      // 『幻想文学大事典』の年検索（単年・範囲・2桁終わり）は文字種判定より前に扱う
-      const isYearQuery = /^\d{4}$/.test(raw) || /^\d{4}\s*[-ー―－~〜～]\s*(\d{4}|\d{2})$/.test(raw);
-      if (parsed.mode === 'invalid' && isYearQuery && (state.singleBookId === 'gensou_daijiten' || !state.singleBookId)) {
+      // 年キーを持つ辞典の年検索（単年・範囲・2桁終わり・全角数字）は文字種判定より前に扱う
+      const yearRaw = raw.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+      const isYearQuery = /^\d{4}$/.test(yearRaw) || /^\d{4}\s*[-ー―－~〜～]\s*(\d{4}|\d{2})$/.test(yearRaw);
+      const YEAR_DICTS = ['gensou_daijiten', 'nihon_gensou_sakka'];
+      if (parsed.mode === 'invalid' && isYearQuery && (!state.singleBookId || YEAR_DICTS.includes(state.singleBookId))) {
         state.queryMode = 'year';
         state.resolvedQuery = raw;
       }
