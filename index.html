@@ -656,6 +656,8 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
         <div id="resultsGrid" class="space-y-5"></div>
       </section>
 
+      <div id="setRequiredSlot" class="hidden"></div>
+
       <!-- Usage Notices -->
       <details class="group bg-stone-100/80 rounded-2xl border border-stone-200">
         <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-2">
@@ -5600,16 +5602,24 @@ function renderSaitoCard(meta, raw, counters) {
       // はさみうちに使う日本語語がかなのみのときだけ、結果の先頭に1行注記を出す
       const hsKanaNoteHtml = '';
       // セット未選択のため全見出し照合をしていないときは、その旨と次の操作を
-      // 結果の先頭に出す（静的な推定着地は通常どおり全冊表示される）
-      const setRequiredHtml = (state.apiSetRequired && raw && !state.singleBookId)
-        ? `<div class="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 mb-2.5 flex flex-wrap items-center gap-2">
+      // 結果の先頭ではなく一番下（留意事項の上）に出す（静的な推定着地は
+      // 通常どおり全冊表示される）
+      const setRequiredSlot = document.getElementById('setRequiredSlot');
+      if (setRequiredSlot) {
+        if (state.apiSetRequired && raw && !state.singleBookId) {
+          setRequiredSlot.innerHTML = `<div class="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex flex-wrap items-center gap-2">
              <p class="text-xs text-amber-900 leading-relaxed flex-1 min-w-[220px]">検索セットを選んでいないため、全見出しとの照合はしていません。各辞典の表示は先頭見出しからの推定位置です。</p>
              <button type="button" class="set-required-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition">セットを作る・選ぶ</button>
-           </div>`
-        : '';
+           </div>`;
+          setRequiredSlot.classList.remove('hidden');
+        } else {
+          setRequiredSlot.innerHTML = '';
+          setRequiredSlot.classList.add('hidden');
+        }
+      }
       grid.innerHTML = sectionsHtml.length
-        ? setRequiredHtml + hsKanaNoteHtml + sectionsHtml.join('')
-        : setRequiredHtml + `<div class="bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">${emptyText}</div>`;
+        ? hsKanaNoteHtml + sectionsHtml.join('')
+        : `<div class="bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-stone-500">${emptyText}</div>`;
       if (ndlHits > 0 && raw) {
         scheduleAutoHistory(state.query);
       } else if (state.autoHistoryTimer) {
