@@ -218,6 +218,11 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     .en-banner-btn:hover { background-color: #7F1D2F; }
     .en-banner-sub { color: #FECDD3; }
     .en-search-ring { border-color: #D13B57 !important; --tw-ring-color: rgba(209, 59, 87, 0.25) !important; }
+    .gensou-banner { background-color: #7A1E48; border: 2px solid rgba(232, 150, 180, 0.55); }
+    .gensou-banner-btn { background-color: rgba(74, 16, 40, 0.92); border-color: rgba(232, 150, 180, 0.42); }
+    .gensou-banner-btn:hover { background-color: #96265A; }
+    .gensou-banner-sub { color: #F9D3E0; }
+    .gensou-search-ring { border-color: #7A1E48 !important; --tw-ring-color: rgba(122, 30, 72, 0.25) !important; }
 
     html.dark .kogo-card { border-color: #5C402B !important; border-left-color: #C4956A !important; }
     html.dark .kogo-primary-btn { background-color: #8C5E3A !important; color: #FFFFFF !important; }
@@ -241,6 +246,8 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     html.dark .kanwa-search-ring { border-color: #47C294 !important; --tw-ring-color: rgba(71, 194, 148, 0.3) !important; }
     html.dark .en-banner { background-color: #33081A !important; border-color: rgba(235, 107, 130, 0.5) !important; }
     html.dark .en-search-ring { border-color: #EB6B82 !important; --tw-ring-color: rgba(235, 107, 130, 0.3) !important; }
+    html.dark .gensou-banner { background-color: #4A1030 !important; border-color: rgba(212, 114, 161, 0.5) !important; }
+    html.dark .gensou-search-ring { border-color: #D472A1 !important; --tw-ring-color: rgba(212, 114, 161, 0.3) !important; }
     html.dark [data-dot="ja"] { background-color: #B88CE0 !important; }
     html.dark [data-dot="kogo"] { background-color: #C79A73 !important; }
     html.dark [data-dot="kanji"] { background-color: #47C294 !important; }
@@ -3536,12 +3543,15 @@ function searchDictionary(dictData, rawQuery) {
 
       const isKanwa = isKanwaDict(meta);
       const isKogo = isKogoDict(meta);
+      const isGensou = meta.category === '幻想文学、文学一般';
       const isEncyc = meta.category === '事典';
       const isFr = meta.category === 'フランス語';
       const isJa = !isKanwa && !isKogo && meta.script === 'kana' && !isForeignLangDict(meta);
       const isLat = !isKanwa && !isKogo && !isFr && (meta.script === 'latin' || isForeignLangDict(meta));
       banner.className = 'text-white rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 shadow-md transition-colors select-none ' + (
-        isEncyc
+        isGensou
+          ? 'gensou-banner'
+          : isEncyc
           ? 'encyc-banner'
           : isFr
             ? 'fr-banner'
@@ -3557,8 +3567,9 @@ function searchDictionary(dictData, rawQuery) {
       );
 
       if (searchSec) {
-        searchSec.classList.remove('border-stone-200', 'border-indigo-400', 'ring-2', 'ring-indigo-100', 'border-emerald-400', 'ring-emerald-100', 'border-rose-400', 'ring-rose-100', 'border-slate-400', 'ring-slate-100', 'kogo-search-ring', 'encyc-search-ring', 'fr-search-ring', 'kokugo-search-ring', 'kanwa-search-ring', 'en-search-ring');
-        if (isEncyc) searchSec.classList.add('encyc-search-ring', 'ring-2');
+        searchSec.classList.remove('border-stone-200', 'border-indigo-400', 'ring-2', 'ring-indigo-100', 'border-emerald-400', 'ring-emerald-100', 'border-rose-400', 'ring-rose-100', 'border-slate-400', 'ring-slate-100', 'kogo-search-ring', 'encyc-search-ring', 'fr-search-ring', 'kokugo-search-ring', 'kanwa-search-ring', 'en-search-ring', 'gensou-search-ring');
+        if (isGensou) searchSec.classList.add('gensou-search-ring', 'ring-2');
+        else if (isEncyc) searchSec.classList.add('encyc-search-ring', 'ring-2');
         else if (isFr) searchSec.classList.add('fr-search-ring', 'ring-2');
         else if (isKanwa) searchSec.classList.add('kanwa-search-ring', 'ring-2');
         else if (isKogo) searchSec.classList.add('kogo-search-ring', 'ring-2');
@@ -3573,7 +3584,7 @@ function searchDictionary(dictData, rawQuery) {
       const curIdx = switchList.findIndex(d => d.id === meta.id);
       const posLabel = curIdx >= 0 ? `${curIdx + 1} / ${switchList.length}` : '';
 
-      const PICKER_CATS = ['国語・ことば', '古語', '漢和・漢字', '英語', 'フランス語', '事典'];
+      const PICKER_CATS = ['国語・ことば', '古語', '漢和・漢字', '英語', 'フランス語', '事典', '幻想文学、文学一般'];
       const otherOpts = switchList.filter(d => !PICKER_CATS.includes(d.category));
       const renderOpt = (d) => {
         const suffix = d.fulltextOnly ? '（全文のみ）' : '';
@@ -3587,8 +3598,10 @@ function searchDictionary(dictData, rawQuery) {
         otherOpts.length ? `<optgroup label="その他">${otherOpts.map(renderOpt).join('')}</optgroup>` : ''
       ].join('');
 
-      const subTextClass = isEncyc ? 'encyc-banner-sub' : isFr ? 'fr-banner-sub' : isKanwa ? 'kanwa-banner-sub' : isKogo ? 'kogo-banner-sub' : isJa ? 'kokugo-banner-sub' : isLat ? 'en-banner-sub' : 'text-slate-300';
-      const ctrlBtnClass = isEncyc
+      const subTextClass = isGensou ? 'gensou-banner-sub' : isEncyc ? 'encyc-banner-sub' : isFr ? 'fr-banner-sub' : isKanwa ? 'kanwa-banner-sub' : isKogo ? 'kogo-banner-sub' : isJa ? 'kokugo-banner-sub' : isLat ? 'en-banner-sub' : 'text-slate-300';
+      const ctrlBtnClass = isGensou
+        ? 'gensou-banner-btn'
+        : isEncyc
         ? 'encyc-banner-btn'
         : isFr
           ? 'fr-banner-btn'
