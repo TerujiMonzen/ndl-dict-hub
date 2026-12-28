@@ -686,7 +686,8 @@
    "dataFile": "data/britannica.json",
    "hasFullIndex": true,
    "note": "総索引による全見出し検索対応",
-   "lang": "ja"
+   "lang": "ja",
+   "frames": 489
   },
   {
    "id": "asakura_grammar",
