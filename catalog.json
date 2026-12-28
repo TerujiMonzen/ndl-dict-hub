@@ -687,7 +687,8 @@
    "hasFullIndex": true,
    "note": "総索引による全見出し検索対応",
    "lang": "ja",
-   "frames": 489
+   "frames": 13310,
+   "hideFrames": true
   },
   {
    "id": "asakura_grammar",
