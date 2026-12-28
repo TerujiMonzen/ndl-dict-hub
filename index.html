@@ -4015,7 +4015,7 @@ function searchDictionary(dictData, rawQuery) {
         if (meta.isExternal) {
           metaParts.push('外部');
           if (meta.subtitle) metaParts.push(meta.subtitle);
-        } else if (meta.frames) {
+        } else if (meta.frames && !meta.hideFrames) {
           metaParts.push(`${Number(meta.frames).toLocaleString('ja-JP')}コマ`);
         }
         const tags = [];
@@ -5716,7 +5716,7 @@ function renderSaitoCard(meta, raw, counters) {
             </span>
             <span class="flex items-center gap-1 shrink-0">
               ${fullBadge}
-              ${d.frames ? `<span class="text-[11px] text-stone-400 tabular-nums whitespace-nowrap">${Number(d.frames).toLocaleString('ja-JP')}コマ</span>` : ''}
+              ${(d.frames && !d.hideFrames) ? `<span class="text-[11px] text-stone-400 tabular-nums whitespace-nowrap">${Number(d.frames).toLocaleString('ja-JP')}コマ</span>` : ''}
               <i data-lucide="chevron-right" class="w-4 h-4 text-stone-300"></i>
             </span>
           </button>`;
@@ -6420,7 +6420,7 @@ function renderSaitoCard(meta, raw, counters) {
                 <div class="flex items-center gap-1.5 mt-0.5">
                   <span class="inline-flex items-center gap-1 text-[10.5px] font-semibold" style="color:${color}"><span class="w-1.5 h-1.5 rounded-full" style="background:${color}"></span>${escapeHtml(cat)}</span>
                   ${(!d.fulltextOnly && d.hasFullIndex) ? '<span class="text-[10.5px] font-semibold text-emerald-600 shrink-0 whitespace-nowrap">全</span>' : ''}
-                  ${d.frames ? `<span class="text-[10.5px] text-stone-500 tabular-nums">${Number(d.frames).toLocaleString()}コマ</span>` : ''}
+                  ${(d.frames && !d.hideFrames) ? `<span class="text-[10.5px] text-stone-500 tabular-nums">${Number(d.frames).toLocaleString()}コマ</span>` : ''}
                   ${d.domain ? `<span class="text-[10.5px] text-stone-500">${escapeHtml(d.domain)}</span>` : ''}
                   ${d.subtitle ? `<span class="text-[10.5px] text-stone-500">${escapeHtml(d.subtitle)}</span>` : ''}
                 </div>
