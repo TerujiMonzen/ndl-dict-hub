@@ -5035,7 +5035,7 @@ function renderSaitoCard(meta, raw, counters) {
       const activeSetForNohit = (!state.singleBookId && typeof getActiveSearchSet === 'function') ? getActiveSearchSet() : null;
       const wasQueriedForNohit = state.singleBookId
         ? state.singleBookId === meta.id
-        : Boolean(activeSetForNohit && (activeSetForNohit.dictIds || []).includes(meta.id) && meta.hasFullIndex);
+        : Boolean(activeSetForNohit && (activeSetForNohit.dictIds || []).includes(meta.id) && isDictFullIndexed);
       if (NOHIT_FIXED[meta.id] && isApiQueried && wasQueriedForNohit && state.apiIndexedDicts && state.apiIndexedDicts.has(meta.id) && rawApiHits.length === 0 && !state.apiError) {
         const ff = NOHIT_FIXED[meta.id][0];
         res = { pid: fallbackPid, volLabel: '', frame: ff, matchedHeadword: NOHIT_FIXED[meta.id][1], nextHeadword: null, isInterpolated: false, url: `https://dl.ndl.go.jp/pid/${fallbackPid}/1/${ff}` };
