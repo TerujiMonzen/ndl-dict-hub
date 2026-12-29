@@ -3303,6 +3303,34 @@ function searchDictionary(dictData, rawQuery) {
       return Boolean(searchDictionary(data, qForDict));
     }
 
+    // カテゴリの並び替え用：その辞典に「立項（見出し一致）」があるか。
+    // searchDictionary は推定着地でも常に結果を返すので、その有無では判定できない。
+    // API辞典は API の一致だけを、静的辞典は見出しキーとの完全一致だけを見る。
+    function dictHasMainHit(meta, raw) {
+      if (!meta || meta.isExternal || meta.fulltextOnly) return false;
+      const isDictFullIndexed = Boolean(meta.hasFullIndex || state.apiIndexedDicts.has(meta.id));
+      if (isDictFullIndexed) {
+        const isApiQueried = Boolean(state.apiEndpoint && state.apiLastQuery && state.apiLastQuery === raw && !state.apiError);
+        if (!isApiQueried) return false;
+        if ((state.apiMatchesByDict[meta.id] || []).length > 0) return true;
+        return Boolean(state.apiMultiterm && (state.apiMultiterm.items || []).some(it => it.dict_id === meta.id));
+      }
+      const qForDict = getDictQueryForHeadword(meta);
+      if (!qForDict || typeof qForDict !== 'string') return false;
+      const data = state.loadedData[meta.id];
+      if (!data) return false;
+      if (data.kanjiMap && Object.prototype.hasOwnProperty.call(data.kanjiMap, qForDict.trim())) return true;
+      const rule = data.sortRule || (data.script === 'latin' ? 'latin_std' : 'kana_modern');
+      const qKey = makeSortKey(qForDict, rule);
+      if (!qKey) return false;
+      for (const vol of (data.volumes || [])) {
+        for (const e of (vol.entries || [])) {
+          if (makeSortKey(e[1], rule) === qKey) return true;
+        }
+      }
+      return false;
+    }
+
     function getTargetDictionaries() {
       const dicts = getOrderedDictionaries();
       if (state.singleBookId) {
@@ -3408,14 +3436,23 @@ function searchDictionary(dictData, rawQuery) {
         ? { key: 'external', label: '外部辞典', badgeClass: 'bg-sky-100 text-sky-800', lineClass: 'bg-sky-200/80', items: extItems }
         : null;
 
+      // 立項のあるカテゴリを先に並べる（同順位内は従来の順序を維持する安定ソート）。
+      // 推定着地しかないカテゴリが、立項のあるカテゴリより上に来ないようにするため。
+      const orderGroupsByKeys = keys => {
+        const ordered = [];
+        keys.forEach(k => { if (groupOf[k]) ordered.push(groupOf[k]); });
+        if (otherGroup) ordered.push(otherGroup);
+        if (raw && state.queryMode !== 'empty' && state.queryMode !== 'invalid') {
+          const hasHit = g => g.items.some(d => dictHasMainHit(d, raw));
+          ordered.sort((a, b) => (hasHit(b) ? 1 : 0) - (hasHit(a) ? 1 : 0));
+        }
+        ordered.forEach(g => groups.push(g));
+        if (extGroup) groups.push(extGroup);
+      };
       if (foreignFirst) {
-        ['eigo', 'french', 'kokugo', 'kogo', 'kanwa', 'encyc', 'gensou'].forEach(k => { if (groupOf[k]) groups.push(groupOf[k]); });
-        if (otherGroup) groups.push(otherGroup);
-        if (extGroup) groups.push(extGroup);
+        orderGroupsByKeys(['eigo', 'french', 'kokugo', 'kogo', 'kanwa', 'encyc', 'gensou']);
       } else if (singleKanjiFirst) {
-        ['kanwa', 'kokugo', 'kogo', 'eigo', 'french', 'encyc', 'gensou'].forEach(k => { if (groupOf[k]) groups.push(groupOf[k]); });
-        if (otherGroup) groups.push(otherGroup);
-        if (extGroup) groups.push(extGroup);
+        orderGroupsByKeys(['kanwa', 'kokugo', 'kogo', 'eigo', 'french', 'encyc', 'gensou']);
       } else if (state.hasCustomOrder) {
         const rank = g => Math.min(...g.items.map(d => { const i = state.dictOrder.indexOf(d.id); return i < 0 ? Number.MAX_SAFE_INTEGER : i; }));
         const sortable = CAT_ORDER.map(k => groupOf[k]).filter(Boolean);
@@ -3423,9 +3460,7 @@ function searchDictionary(dictData, rawQuery) {
         if (extGroup) sortable.push(extGroup);
         sortable.sort((a, b) => rank(a) - rank(b)).forEach(g => groups.push(g));
       } else {
-        CAT_ORDER.forEach(k => { if (groupOf[k]) groups.push(groupOf[k]); });
-        if (otherGroup) groups.push(otherGroup);
-        if (extGroup) groups.push(extGroup);
+        orderGroupsByKeys(CAT_ORDER);
       }
       return groups;
     }
