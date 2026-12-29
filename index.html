@@ -4148,6 +4148,14 @@ function searchDictionary(dictData, rawQuery) {
           subBtn: 'bg-indigo-50/70 hover:bg-indigo-100 text-indigo-900'
         };
       }
+      if (meta && meta.category === '幻想文学、文学一般') {
+        return {
+          cardBorder: 'border-[#7A1E48]/25 border-l-4 border-l-[#7A1E48]',
+          primaryBtn: 'bg-[#7A1E48] hover:bg-[#96295F] text-white',
+          fulltextBtn: 'bg-[#F5E3EC] hover:bg-[#EFD3E1] text-[#7A1E48] border border-[#7A1E48]/25',
+          subBtn: 'bg-[#F5E3EC]/70 hover:bg-[#F5E3EC] text-[#7A1E48]'
+        };
+      }
       if (meta && meta.script === 'kana') {
         return {
           cardBorder: 'border-[#e9d5ff]/90 border-l-4 border-l-[#7E46A8]',
