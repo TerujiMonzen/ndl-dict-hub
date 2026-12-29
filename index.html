@@ -5032,7 +5032,7 @@ function renderSaitoCard(meta, raw, counters) {
       // APIで立項なしが確定したときだけ、決められたコマ（索引の先頭か巻頭）を
       // 推定着地として出す。検索セットに入っていない辞典では出さない。
       const NOHIT_FIXED = { france_gensou_shi: [313, '人名索引'], nihon_gensou_shi: [155, '人名索引'], nihon_gensou_zenkei: [150, '人名索引'], sekai_gensou_soukaisetsu: [1, '巻頭'], tanoshiku_eibei: [1, '巻頭'], gensou_ronsyo: [143, '人名索引'], steinmetz: [3, '目次'], sougou_kenkyu: [216, '人名索引'], deutsch_kaiki: [91, '人名索引'] };
-      if (!res && NOHIT_FIXED[meta.id] && isApiQueried && state.apiMatchesByDict && Object.prototype.hasOwnProperty.call(state.apiMatchesByDict, meta.id) && rawApiHits.length === 0 && !state.apiError) {
+      if (NOHIT_FIXED[meta.id] && isApiQueried && state.apiMatchesByDict && Object.prototype.hasOwnProperty.call(state.apiMatchesByDict, meta.id) && rawApiHits.length === 0 && !state.apiError) {
         const ff = NOHIT_FIXED[meta.id][0];
         res = { pid: fallbackPid, volLabel: '', frame: ff, matchedHeadword: NOHIT_FIXED[meta.id][1], nextHeadword: null, isInterpolated: false, url: `https://dl.ndl.go.jp/pid/${fallbackPid}/1/${ff}` };
       }
