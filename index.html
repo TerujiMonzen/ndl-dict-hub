@@ -5036,6 +5036,28 @@ function renderSaitoCard(meta, raw, counters) {
         const ff = NOHIT_FIXED[meta.id][0];
         res = { pid: fallbackPid, volLabel: '', frame: ff, matchedHeadword: NOHIT_FIXED[meta.id][1], nextHeadword: null, isInterpolated: false, url: `https://dl.ndl.go.jp/pid/${fallbackPid}/1/${ff}` };
       }
+      // 『現代フランス語名詞活用辞典』の単独モード専用：動詞から引く型と、
+      // 日本語索引から引く見出しを、着地カードに従属する行として出す。
+      let meishiHtml = '';
+      if (meta.id === 'french_meishi' && state.singleBookId === 'french_meishi' && data) {
+        const chipM = (label, frame, extra) => `<a href="https://dl.ndl.go.jp/pid/${fallbackPid}/1/${frame}" target="_blank" rel="noopener noreferrer" class="open-ndl-link contains-item${extra || ''}" title="${frame}コマ">${escapeHtml(label)}</a>`;
+        const foldM = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '');
+        const qVerb = foldM(raw);
+        if (Array.isArray(data.patterns) && qVerb) {
+          const hits = data.patterns.filter(pt => { const v = foldM(pt[0]); return v && (v === qVerb || v.split('(')[0] === qVerb); });
+          if (hits.length) {
+            const items = hits.map((pt, i) => chipM(`${pt[1]}${pt[2] ? ` の${pt[2]}番` : ''}：${pt[3]}`, pt[4], i >= 10 ? ' contains-extra hidden' : '')).join('');
+            meishiHtml += `<div class="contains-area space-y-1"><div class="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-500"><span>「${escapeHtml(raw)}」を使う型：</span></div><div class="contains-list text-[11px] text-slate-700">${items}</div>${hits.length > 10 ? '<button type="button" class="contains-expand-btn mt-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white/80 text-slate-700 hover:bg-stone-100 transition">すべて表示</button>' : ''}</div>`;
+          }
+        }
+        if (Array.isArray(data.jp) && /[\u3040-\u30ff\u3400-\u9fff]/.test(raw)) {
+          const hits = data.jp.filter(r => r[0] === raw);
+          if (hits.length) {
+            const items = hits.map((r, i) => chipM(`${r[1]}${r[2] ? ` の${r[2]}番` : ''}`, r[3], i >= 10 ? ' contains-extra hidden' : '')).join('');
+            meishiHtml += `<div class="contains-area space-y-1"><div class="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-500"><span>日本語索引「${escapeHtml(raw)}」：</span></div><div class="contains-list text-[11px] text-slate-700">${items}</div>${hits.length > 10 ? '<button type="button" class="contains-expand-btn mt-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white/80 text-slate-700 hover:bg-stone-100 transition">すべて表示</button>' : ''}</div>`;
+          }
+        }
+      }
         const containsInfo = isApiQueried ? (state.apiContainsByDict[meta.id] || null) : null;
         let containsHtml = '';
         if (containsInfo) {
@@ -5419,6 +5441,7 @@ function renderSaitoCard(meta, raw, counters) {
                 ${statusBadge}
               </div>
             </div>
+            ${meishiHtml}
             <div class="flex items-center gap-1.5">
               ${actionArea}
             </div>
@@ -5508,6 +5531,7 @@ function renderSaitoCard(meta, raw, counters) {
             </div>
             ${apiErrorNotice}
             ${containsHtml}
+            ${meishiHtml}
             ${kanwaExtraHtml}
             ${extraVolsBar}
           </div>
