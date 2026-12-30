@@ -5087,12 +5087,39 @@ function renderSaitoCard(meta, raw, counters) {
       // APIで立項なしが確定したときだけ、決められたコマ（索引の先頭か巻頭）を
       // 推定着地として出す。検索セットに入っていない辞典では出さない。
       const NOHIT_FIXED = { france_gensou_shi: [313, '人名索引'], nihon_gensou_shi: [155, '人名索引'], nihon_gensou_zenkei: [150, '人名索引'], sekai_gensou_soukaisetsu: [1, '巻頭'], tanoshiku_eibei: [1, '巻頭'], gensou_ronsyo: [143, '人名索引'], steinmetz: [3, '目次'], sougou_kenkyu: [216, '人名索引'], deutsch_kaiki: [91, '人名索引'] };
+      // 人名索引を持つ本は、検索語の行（五十音）に合わせて索引内の該当位置へ着地する。
+      // 値は「索引の読み順で、その行の項目が最初に現れるコマ」。キーは清音化した
+      // ひらがな1文字（濁点・半濁点を外し、小字は大字に寄せる）。表に無い行や、
+      // 漢字・欧文・数字で始まる検索語は NOHIT_FIXED の先頭コマに落とす。
+      // gensou_ronsyo は索引のページ別内訳データが無いため未収録（従来どおり先頭）。
+      const NOHIT_SECTION = {
+        france_gensou_shi: { 'あ': 321, 'い': 321, 'う': 321, 'え': 320, 'お': 320, 'か': 320, 'き': 320, 'く': 320, 'け': 319, 'こ': 319, 'さ': 319, 'し': 319, 'す': 318, 'せ': 318, 'そ': 318, 'た': 318, 'ち': 318, 'つ': 318, 'て': 318, 'と': 317, 'な': 317, 'に': 317, 'ぬ': 317, 'ね': 317, 'の': 317, 'は': 317, 'ひ': 316, 'ふ': 316, 'へ': 316, 'ほ': 315, 'ま': 315, 'み': 315, 'む': 315, 'め': 315, 'も': 314, 'や': 314, 'ゆ': 314, 'よ': 314, 'ら': 314, 'り': 314, 'る': 313, 'れ': 313, 'ろ': 313, 'わ': 313 },
+        nihon_gensou_shi: { 'あ': 155, 'い': 155, 'う': 155, 'え': 155, 'お': 155, 'か': 154, 'き': 154, 'く': 154, 'け': 154, 'こ': 154, 'さ': 154, 'す': 154, 'せ': 154, 'そ': 154, 'た': 154, 'ち': 153, 'つ': 153, 'て': 153, 'と': 153, 'な': 153, 'に': 153, 'ね': 153, 'の': 153, 'は': 153, 'ひ': 153, 'ふ': 153, 'へ': 153, 'ほ': 153, 'ま': 153, 'み': 153, 'む': 152, 'も': 152, 'や': 152, 'ゆ': 152, 'よ': 152, 'ら': 152, 'り': 152, 'れ': 152, 'ろ': 152, 'わ': 152 },
+        nihon_gensou_zenkei: { 'あ': 150, 'い': 150, 'う': 150, 'え': 150, 'お': 150, 'か': 150, 'き': 150, 'く': 149, 'け': 149, 'こ': 149, 'さ': 149, 'し': 149, 'す': 149, 'せ': 149, 'そ': 149, 'た': 149, 'ち': 148, 'つ': 148, 'て': 148, 'と': 148, 'な': 148, 'に': 148, 'ぬ': 148, 'ね': 148, 'の': 148, 'は': 148, 'ひ': 148, 'ふ': 148, 'へ': 148, 'ほ': 148, 'ま': 148, 'み': 147, 'む': 147, 'め': 147, 'も': 147, 'や': 147, 'ゆ': 147, 'よ': 147, 'ら': 147, 'り': 147, 'ろ': 147, 'わ': 147 },
+        sougou_kenkyu: { 'あ': 216, 'い': 216, 'う': 216, 'え': 216, 'お': 216, 'か': 216, 'き': 216, 'く': 215, 'け': 215, 'こ': 215, 'さ': 215, 'し': 215, 'す': 215, 'せ': 215, 'そ': 215, 'た': 215, 'つ': 215, 'て': 215, 'と': 215, 'な': 215, 'に': 215, 'ね': 215, 'の': 215, 'は': 215, 'ひ': 215, 'ふ': 214, 'へ': 214, 'ほ': 214, 'ま': 214, 'み': 214, 'む': 214, 'め': 214, 'も': 214, 'ゆ': 214, 'よ': 214, 'ら': 214, 'り': 214, 'る': 214, 'れ': 213, 'ろ': 213, 'わ': 213 },
+        deutsch_kaiki: { 'あ': 91, 'い': 91, 'う': 91, 'え': 90, 'お': 90, 'か': 90, 'き': 90, 'く': 90, 'け': 90, 'こ': 89, 'さ': 89, 'し': 89, 'す': 88, 'せ': 88, 'そ': 88, 'た': 88, 'つ': 88, 'て': 88, 'と': 88, 'な': 88, 'に': 88, 'の': 88, 'は': 88, 'ひ': 87, 'ふ': 87, 'へ': 87, 'ほ': 87, 'ま': 86, 'み': 86, 'む': 86, 'め': 86, 'も': 86, 'や': 86, 'ゆ': 86, 'ら': 86, 'り': 86, 'る': 85, 'れ': 85, 'ろ': 85, 'わ': 85 },
+      };
+      const nohitInitialKana = (q) => {
+        const s = String(q || '').trim();
+        if (!s) return '';
+        let ch = s[0];
+        const cp = ch.codePointAt(0);
+        if (cp >= 0x30A1 && cp <= 0x30F6) ch = String.fromCodePoint(cp - 0x60);
+        ch = ch.normalize('NFD').replace(/[\u3099\u309a]/g, '');
+        const small = { 'ぁ': 'あ', 'ぃ': 'い', 'ぅ': 'う', 'ぇ': 'え', 'ぉ': 'お', 'っ': 'つ', 'ゃ': 'や', 'ゅ': 'ゆ', 'ょ': 'よ', 'ゎ': 'わ', 'ゕ': 'か', 'ゖ': 'け' };
+        return small[ch] || ch;
+      };
       const activeSetForNohit = (!state.singleBookId && typeof getActiveSearchSet === 'function') ? getActiveSearchSet() : null;
       const wasQueriedForNohit = state.singleBookId
         ? state.singleBookId === meta.id
         : Boolean(activeSetForNohit && (activeSetForNohit.dictIds || []).includes(meta.id) && isDictFullIndexed);
       if (NOHIT_FIXED[meta.id] && isApiQueried && wasQueriedForNohit && state.apiIndexedDicts && state.apiIndexedDicts.has(meta.id) && rawApiHits.length === 0 && !state.apiError) {
-        const ff = NOHIT_FIXED[meta.id][0];
+        let ff = NOHIT_FIXED[meta.id][0];
+        const secTable = NOHIT_SECTION[meta.id];
+        if (secTable) {
+          const ini = nohitInitialKana(raw);
+          if (ini && secTable[ini]) ff = secTable[ini];
+        }
         res = { pid: fallbackPid, volLabel: '', frame: ff, matchedHeadword: NOHIT_FIXED[meta.id][1], nextHeadword: null, isInterpolated: false, url: `https://dl.ndl.go.jp/pid/${fallbackPid}/1/${ff}` };
       }
       // 『現代フランス語名詞活用辞典』の単独モード専用：動詞から引く型と、
