@@ -6438,8 +6438,10 @@ function renderSaitoCard(meta, raw, counters) {
       if (!init) return false;
       if ((state.editorDraftName || '').trim() !== (init.name || '').trim()) return true;
       if (state.editorDraftIds.size !== init.ids.length || init.ids.some(id => !state.editorDraftIds.has(id))) return true;
-      const order = state.editorDraftOrder || [];
-      if (order.length !== init.order.length || order.some((id, i) => id !== init.order[i])) return true;
+      const initIds = new Set(init.ids);
+      const initSelected = init.order.filter(id => initIds.has(id));
+      const draftSelected = (state.editorDraftOrder || []).filter(id => state.editorDraftIds.has(id));
+      if (draftSelected.length !== initSelected.length || draftSelected.some((id, i) => id !== initSelected[i])) return true;
       const missing = state.editorMissingIds || [];
       if (missing.length !== init.missing.length || missing.some((id, i) => id !== init.missing[i])) return true;
       return false;
@@ -6516,6 +6518,17 @@ function renderSaitoCard(meta, raw, counters) {
     }
 
 
+    function partitionEditorDraftOrder() {
+      const order = state.editorDraftOrder || [];
+      const selected = [];
+      const unselected = [];
+      for (const id of order) {
+        if (state.editorDraftIds.has(id)) selected.push(id);
+        else unselected.push(id);
+      }
+      state.editorDraftOrder = [...selected, ...unselected];
+    }
+
     function renderSetEditor() {
       const screen = document.getElementById('setEditorScreen');
       if (!screen) return;
@@ -6560,11 +6573,13 @@ function renderSaitoCard(meta, raw, counters) {
         const cat = catOf(d);
         const color = d.isExternal ? SET_EXT_COLOR : (SET_CAT_COLORS[cat] || 'var(--set-dot-fallback)');
         const checked = state.editorDraftIds.has(d.id);
+        const prevChecked = idx > 0 && state.editorDraftIds.has(state.editorDraftOrder[idx - 1]);
+        const boundaryCls = (prevChecked && !checked) ? '!border-t-2 !border-stone-300' : '';
         const isFirst = idx === 0;
         const isLast = idx === state.editorDraftOrder.length - 1;
         const iconBtn = 'p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 disabled:opacity-25 disabled:pointer-events-none shrink-0';
         return `
-          <div class="editor-dict-row relative flex items-center gap-1.5 bg-white hover:bg-stone-50 pl-3.5 pr-1.5" data-dnd-id="${escapeHtml(d.id)}">
+          <div class="editor-dict-row relative flex items-center gap-1.5 bg-white hover:bg-stone-50 pl-3.5 pr-1.5 ${boundaryCls}" data-dnd-id="${escapeHtml(d.id)}">
             <label class="flex items-center gap-3 py-2.5 flex-1 min-w-0 cursor-pointer">
               <input type="checkbox" data-editor-dict="${escapeHtml(d.id)}" ${checked ? 'checked' : ''}
                 class="w-4 h-4 rounded accent-slate-900 shrink-0">
@@ -6997,6 +7012,7 @@ function renderSaitoCard(meta, raw, counters) {
           if (allSelected) state.editorDraftIds.delete(id);
           else state.editorDraftIds.add(id);
         });
+        partitionEditorDraftOrder();
         renderSetEditor();
       });
       document.getElementById('editorDictGroups').addEventListener('change', (e) => {
