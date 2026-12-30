@@ -653,6 +653,12 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
           </div>
           <div id="orderList" class="space-y-1.5"></div>
         </div>
+        <div id="degradedBand" class="hidden bg-amber-50 border border-amber-200/80 rounded-xl px-3.5 py-2.5">
+          <div class="flex items-start justify-between gap-3">
+            <p id="degradedBandText" class="text-[13px] leading-relaxed text-amber-900 min-w-0"></p>
+            <button id="closeDegradedBandBtn" type="button" class="shrink-0 text-xs font-medium text-amber-900/70 hover:text-amber-900 underline px-1 py-0.5">閉じる</button>
+          </div>
+        </div>
         <div id="resultsGrid" class="space-y-5"></div>
       </section>
 
@@ -2040,6 +2046,8 @@ function searchDictionary(dictData, rawQuery) {
         state.apiConcorde = cached.concorde || null;
         state.apiSaito = cached.saito || null;
         state.apiError = '';
+        state.apiUnavailable = false;
+        state.apiDegraded = null;
         renderResults();
         if (window.lucide) window.lucide.createIcons();
         return;
@@ -2066,8 +2074,10 @@ function searchDictionary(dictData, rawQuery) {
         const res = await fetch(u.toString(), { method: 'GET', mode: 'cors' });
         if (seq !== state.apiSeq) return;
         if (!res.ok) {
+          state.apiUnavailable = (res.status === 503);
           throw new Error(`HTTP ${res.status}`);
         }
+        state.apiUnavailable = false;
         const data = await res.json();
         if (seq !== state.apiSeq) return;
 
@@ -2088,6 +2098,7 @@ function searchDictionary(dictData, rawQuery) {
           });
         });
 
+        state.apiDegraded = data.degraded || null;
         const indexedDicts = Array.isArray(data.indexedDicts) ? data.indexedDicts : [];
         const multiterm = data.multiterm || null;
         const britannica = data.britannica || null;
@@ -2114,6 +2125,7 @@ function searchDictionary(dictData, rawQuery) {
         state.apiContainsByDict = {};
         state.apiMultiterm = null;
         state.apiError = 'fallback';
+        state.apiDegraded = null;
       }
       renderResults();
       if (window.lucide) window.lucide.createIcons();
@@ -5601,7 +5613,41 @@ function renderSaitoCard(meta, raw, counters) {
       if (sc && c) sc.textContent = c.textContent;
     }
 
+    // 一部停止・全停止の帯（degraded / 503）。文面は段階ごとに固定。
+    // 段階が上がったら再表示し、同じ段階では「閉じる」で消したままにする。
+    const DEGRADED_TEXTS = {
+      full: '本日の利用が増えているため、見出し語検索を一時休止しています。各辞典の推定コマ表示と「デジコレで開く」「全文検索」はそのままお使いいただけます。',
+      s1cross: '本日の利用が増えているため、横断検索では「途中に含む」「で終わる」見出しの表示を休止しています。完全一致や「で始まる」見出し、単独辞典モードは使用可能です。',
+      s3cross: '本日の利用が増えているため、複数辞典の横断検索を休止しています。各辞典の表示は推定箇所です。各カードの「単独」は検索可能です。',
+      s3single: '本日の利用が増えているため、現在は見出しの完全一致のみ使用可能です。'
+    };
+    const DEGRADED_ORDER = { s1cross: 1, s3cross: 3, s3single: 3, full: 4 };
+    function degradedBandKey() {
+      if (state.apiUnavailable) return 'full';
+      const d = state.apiDegraded;
+      if (!d || !d.stage) return '';
+      if (d.stage === 1 && !state.singleBookId) return 's1cross';
+      if (d.stage === 3) return state.singleBookId ? 's3single' : 's3cross';
+      return '';
+    }
+    function updateDegradedBand() {
+      const band = document.getElementById('degradedBand');
+      if (!band) return;
+      const key = degradedBandKey();
+      let closed = 0;
+      try { closed = Number(sessionStorage.getItem('ndlDegradedClosed') || 0); } catch (e) {}
+      if (key && DEGRADED_ORDER[key] > closed) {
+        document.getElementById('degradedBandText').textContent = DEGRADED_TEXTS[key];
+        band.dataset.key = key;
+        band.classList.remove('hidden');
+      } else {
+        band.dataset.key = '';
+        band.classList.add('hidden');
+      }
+    }
+
     function renderResults() {
+      updateDegradedBand();
       const grid = document.getElementById('resultsGrid');
       const countEl = document.getElementById('resultsCount');
       const raw = state.query.trim();
@@ -8079,6 +8125,15 @@ function renderSaitoCard(meta, raw, counters) {
         state.radicalPickerOpen = !state.radicalPickerOpen;
         renderRadicalPicker();
         if (window.lucide) window.lucide.createIcons();
+      });
+    }
+    const closeDegradedBandBtn = document.getElementById('closeDegradedBandBtn');
+    if (closeDegradedBandBtn) {
+      closeDegradedBandBtn.addEventListener('click', () => {
+        const band = document.getElementById('degradedBand');
+        const key = band ? (band.dataset.key || '') : '';
+        try { sessionStorage.setItem('ndlDegradedClosed', String(DEGRADED_ORDER[key] || 0)); } catch (e) {}
+        if (band) band.classList.add('hidden');
       });
     }
     const closeRadicalPickerBtn = document.getElementById('closeRadicalPickerBtn');
