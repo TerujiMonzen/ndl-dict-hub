@@ -3875,11 +3875,15 @@ function searchDictionary(dictData, rawQuery) {
         if (code) targetCodes.add(code);
       });
       const frOnly = targetCodes.size === 1 && targetCodes.has('fr');
+      const esOnly = targetCodes.size === 1 && targetCodes.has('es');
+      const itOnly = targetCodes.size === 1 && targetCodes.has('it');
       targets.forEach(d => {
         const info = getDictLangInfo(d);
         const code = info ? info.code : (d.script === 'kana' ? 'ja' : d.script === 'latin' ? 'en' : d.script === 'kanji' ? 'kanji' : '');
         if (!code || seenCodes.has(code)) return;
         if (code === 'fr' && !frOnly) return;
+        if (code === 'es' && !esOnly) return;
+        if (code === 'it' && !itOnly) return;
         seenCodes.add(code);
         let pool = [];
         if (code === 'kogo' && Array.isArray(sdata.kogo) && sdata.kogo.length) pool = sdata.kogo.map(String);
@@ -3890,6 +3894,8 @@ function searchDictionary(dictData, rawQuery) {
         else if (code === 'en' && Array.isArray(sdata.latin)) pool = sdata.latin.map(String);
         else if (code === 'fr' && Array.isArray(sdata.fr) && sdata.fr.length) pool = sdata.fr.map(String);
         else if (code === 'fr' && Array.isArray(sdata.latin)) pool = sdata.latin.map(String);
+        else if (code === 'es' && Array.isArray(sdata.es) && sdata.es.length) pool = sdata.es.map(String);
+        else if (code === 'it' && Array.isArray(sdata.it) && sdata.it.length) pool = sdata.it.map(String);
         else if (code === 'kanji' && Array.isArray(sdata.kanji) && sdata.kanji.length) pool = sdata.kanji.map(String);
         else if (code === 'kanji') pool = ['響','翠','龍','鬱','風','星','森','燈'];
         if (pool.length) pools.push({ code, words: pool });
