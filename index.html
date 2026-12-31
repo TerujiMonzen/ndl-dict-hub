@@ -4252,20 +4252,20 @@ function searchDictionary(dictData, rawQuery) {
           subBtn: 'bg-[#F2F8E8]/70 hover:bg-[#E4F0D0] text-[#365314]'
         };
       }
-      if (meta && isForeignLangDict(meta)) {
-        return {
-          cardBorder: 'border-rose-200/90 border-l-4 border-l-[#D13B57]',
-          primaryBtn: 'bg-[#8E2438] hover:bg-[#D13B57] text-white',
-          fulltextBtn: 'bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200',
-          subBtn: 'bg-rose-50/70 hover:bg-rose-100 text-rose-900'
-        };
-      }
       if (meta && meta.category === '事典') {
         return {
           cardBorder: 'border-[#bfdbfe]/90 border-l-4 border-l-[#1E3A8A]',
           primaryBtn: 'bg-[#1E3A8A] hover:bg-[#1d4ed8] text-white',
           fulltextBtn: 'bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200',
           subBtn: 'bg-indigo-50/70 hover:bg-indigo-100 text-indigo-900'
+        };
+      }
+      if (meta && isForeignLangDict(meta)) {
+        return {
+          cardBorder: 'border-rose-200/90 border-l-4 border-l-[#D13B57]',
+          primaryBtn: 'bg-[#8E2438] hover:bg-[#D13B57] text-white',
+          fulltextBtn: 'bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200',
+          subBtn: 'bg-rose-50/70 hover:bg-rose-100 text-rose-900'
         };
       }
       if (meta && meta.category === '幻想文学、文学一般') {
