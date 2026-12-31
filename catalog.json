@@ -1102,6 +1102,57 @@
    "note": "全見出し検索対応",
    "lang": "ja",
    "frames": 94
+  },
+  {
+   "id": "wasei",
+   "title": "和西辞典",
+   "author": "宮城昇・エンリケ・コントレラス 編",
+   "publisher": "白水社",
+   "year": "1988",
+   "category": "スペイン語",
+   "script": "kana",
+   "access": "個人送信サービス対象",
+   "volumesCount": 1,
+   "pid": "13627706",
+   "note": "",
+   "lang": "ja",
+   "dataFile": "data/wasei.json",
+   "sortRule": "kana_modern_seidaku",
+   "frames": 631
+  },
+  {
+   "id": "wai",
+   "title": "和伊辞典",
+   "author": "坂本鉄男 編",
+   "publisher": "白水社",
+   "year": "1988",
+   "category": "イタリア語",
+   "script": "kana",
+   "access": "個人送信サービス対象",
+   "volumesCount": 1,
+   "pid": "13658477",
+   "note": "",
+   "lang": "ja",
+   "dataFile": "data/wai.json",
+   "sortRule": "kana_modern_seidaku",
+   "frames": 619
+  },
+  {
+   "id": "kenkyusha_spanish",
+   "title": "研究社新スペイン語辞典",
+   "author": "カルロス・ルビオ・上田博人 編",
+   "publisher": "研究社",
+   "year": "1992",
+   "category": "スペイン語",
+   "script": "latin",
+   "access": "個人送信サービス対象",
+   "volumesCount": 1,
+   "pid": "13627726",
+   "note": "",
+   "lang": "es",
+   "dataFile": "data/kenkyusha_spanish.json",
+   "sortRule": "latin_std",
+   "frames": 918
   }
  ]
 }
