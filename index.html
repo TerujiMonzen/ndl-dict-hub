@@ -3667,6 +3667,7 @@ function searchDictionary(dictData, rawQuery) {
       const isFr = meta.category === 'フランス語';
       const isEs = meta.category === 'スペイン語';
       const isIt = meta.category === 'イタリア語';
+      const isEn = meta.category === '英語';
       const isJa = !isKanwa && !isKogo && meta.script === 'kana' && !isForeignLangDict(meta);
       const isLat = !isKanwa && !isKogo && !isFr && (meta.script === 'latin' || isForeignLangDict(meta));
       banner.className = 'text-white rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 shadow-md transition-colors select-none ' + (
@@ -3680,6 +3681,8 @@ function searchDictionary(dictData, rawQuery) {
             ? 'es-banner'
           : isIt
             ? 'it-banner'
+          : isEn
+            ? 'en-banner'
           : isKanwa
           ? 'kanwa-banner'
           : isKogo
@@ -3698,6 +3701,7 @@ function searchDictionary(dictData, rawQuery) {
         else if (isFr) searchSec.classList.add('fr-search-ring', 'ring-2');
         else if (isEs) searchSec.classList.add('es-search-ring', 'ring-2');
         else if (isIt) searchSec.classList.add('it-search-ring', 'ring-2');
+        else if (isEn) searchSec.classList.add('en-search-ring', 'ring-2');
         else if (isKanwa) searchSec.classList.add('kanwa-search-ring', 'ring-2');
         else if (isKogo) searchSec.classList.add('kogo-search-ring', 'ring-2');
         else if (isJa) searchSec.classList.add('kokugo-search-ring', 'ring-2');
@@ -3725,7 +3729,7 @@ function searchDictionary(dictData, rawQuery) {
         otherOpts.length ? `<optgroup label="その他">${otherOpts.map(renderOpt).join('')}</optgroup>` : ''
       ].join('');
 
-      const subTextClass = isGensou ? 'gensou-banner-sub' : isEncyc ? 'encyc-banner-sub' : isFr ? 'fr-banner-sub' : isEs ? 'es-banner-sub' : isIt ? 'it-banner-sub' : isKanwa ? 'kanwa-banner-sub' : isKogo ? 'kogo-banner-sub' : isJa ? 'kokugo-banner-sub' : isLat ? 'en-banner-sub' : 'text-slate-300';
+      const subTextClass = isGensou ? 'gensou-banner-sub' : isEncyc ? 'encyc-banner-sub' : isFr ? 'fr-banner-sub' : isEs ? 'es-banner-sub' : isIt ? 'it-banner-sub' : isEn ? 'en-banner-sub' : isKanwa ? 'kanwa-banner-sub' : isKogo ? 'kogo-banner-sub' : isJa ? 'kokugo-banner-sub' : isLat ? 'en-banner-sub' : 'text-slate-300';
       const ctrlBtnClass = isGensou
         ? 'gensou-banner-btn'
         : isEncyc
@@ -3736,6 +3740,8 @@ function searchDictionary(dictData, rawQuery) {
           ? 'es-banner-btn'
         : isIt
           ? 'it-banner-btn'
+        : isEn
+          ? 'en-banner-btn'
         : isKanwa
         ? 'kanwa-banner-btn'
         : isKogo
