@@ -2120,7 +2120,11 @@ function searchDictionary(dictData, rawQuery) {
       } catch (err) {
         if (seq !== state.apiSeq) return;
         state.apiLoading = false;
-        state.apiLastQuery = '';
+        // 失敗したクエリを保持する。'' に戻すと各カードが「未照会」扱いに
+        // なり、通信失敗と本当の0件が区別できなくなる（2026-12-31 診断）。
+        // apiError が立っている間は isApiQueried にならないので、
+        // 既存の注意書き（通信エラー等）だけが表示される。
+        state.apiLastQuery = raw;
         state.apiMatchesByDict = {};
         state.apiContainsByDict = {};
         state.apiMultiterm = null;
