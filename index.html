@@ -5278,17 +5278,6 @@ function renderSaitoCard(meta, raw, counters) {
       if (!items || !items.length) return '';
       return `<div><p class="fk-rel-label">${label}</p>${fkCapHtml(items.map(it => fkLinkChip(it.t, it.f)), 5)}</div>`;
     }
-    function fkEntryHasDetail(e) {
-      if (!e) return false;
-      if (e.kind === 'kanji' && (e.on || e.kun)) return true;
-      if (e.parent) return true;
-      const rel = e.rel || {};
-      if (['jukugo', 'sanko', 'sanko_note', 'rui', 'tai', 'sansho', 'idioms'].some(k => (rel[k] || []).length)) return true;
-      const back = e.back || {};
-      if (['rui', 'tai', 'sansho', 'sanko', 'panel'].some(k => (back[k] || []).length)) return true;
-      if ((e.panels || []).length) return true;
-      return false;
-    }
     function fkEntryDetailHtml(e, targetId) {
       let h = '<div class="fk-detail space-y-1">';
       if (e.kind === 'kanji') {
@@ -5337,9 +5326,7 @@ function renderSaitoCard(meta, raw, counters) {
       container.innerHTML = '<p class="fk-note">読み込み中…</p>';
       try {
         const e = await fkLoadEntry(eid);
-        container.innerHTML = fkEntryHasDetail(e)
-          ? fkEntryDetailHtml(e, container.id)
-          : '<p class="fk-note">熟語・類・対・参照・慣用句・コラム掲載はありません。</p>';
+        container.innerHTML = fkEntryDetailHtml(e, container.id);
       } catch (err) {
         container.innerHTML = '<p class="fk-note">読み込めませんでした。</p>';
       }
@@ -5392,9 +5379,16 @@ function renderSaitoCard(meta, raw, counters) {
       if (panelBtn) {
         const t = document.getElementById(panelBtn.getAttribute('data-fk-target'));
         if (!t) return;
-        if (t.dataset.fkOpen === '1') { t.classList.toggle('hidden'); return; }
+        const syncPanelBtnLabel = () => {
+          const closed = t.classList.contains('hidden');
+          const cur = panelBtn.textContent.trim();
+          if (cur === '開く' || cur === '閉じる') panelBtn.textContent = closed ? '開く' : '閉じる';
+          else if (cur === 'コラムを開く' || cur === 'コラムを閉じる') panelBtn.textContent = closed ? 'コラムを開く' : 'コラムを閉じる';
+        };
+        if (t.dataset.fkOpen === '1') { t.classList.toggle('hidden'); syncPanelBtnLabel(); return; }
         t.dataset.fkOpen = '1';
         t.classList.remove('hidden');
+        syncPanelBtnLabel();
         fkOpenPanelInto(t, Number(panelBtn.getAttribute('data-fk-panel')), panelBtn.getAttribute('data-fk-word') || '');
         return;
       }
@@ -5496,7 +5490,7 @@ function renderSaitoCard(meta, raw, counters) {
               <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
                 <strong class="text-[13px] text-slate-900">${escapeHtml(h.display)}</strong>
                 ${openLink}
-                <button type="button" class="wlsp-more" data-fk-entry="${m.eid}" data-fk-target="${tid}">詳細</button>
+                ${h.has_detail === false ? '' : `<button type="button" class="wlsp-more" data-fk-entry="${m.eid}" data-fk-target="${tid}">詳細</button>`}
               </div>
               <div id="${tid}" class="hidden"></div>
             </div>`;
@@ -5508,7 +5502,7 @@ function renderSaitoCard(meta, raw, counters) {
                 <strong class="text-[13px] text-slate-900">${escapeHtml(h.display)}</strong>
                 <span class="fk-note">慣用句（親：${escapeHtml(m.owner || '')}）</span>
                 ${openLink}
-                <button type="button" class="wlsp-more" data-fk-entry="${m.eid}" data-fk-target="${tid}">親の詳細</button>
+                ${h.has_detail === false ? '' : `<button type="button" class="wlsp-more" data-fk-entry="${m.eid}" data-fk-target="${tid}">親の詳細</button>`}
               </div>
               <div id="${tid}" class="hidden"></div>
             </div>`;
