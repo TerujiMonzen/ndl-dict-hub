@@ -114,11 +114,12 @@
    "access": "個人送信サービス対象",
    "volumesCount": 1,
    "pid": "14069304",
-   "note": "",
+   "note": "全見出し検索対応",
    "lang": "ja",
    "dataFile": "data/fukutake.json",
    "sortRule": "kana_modern_seidaku",
-   "frames": 734
+   "frames": 734,
+   "hasFullIndex": true
   },
   {
    "id": "kokugodaijiten",
