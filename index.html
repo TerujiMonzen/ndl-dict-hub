@@ -412,6 +412,34 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     .wlsp-more { display:inline-flex; align-items:center; font-size:12px; font-weight:600; color:#64748B; cursor:pointer; background:none; border:none; padding:4px 2px; }
     .wlsp-more:hover { color:#0F172A; }
     html.dark .wlsp-more { color:#94A3B8; }
+    /* 福武国語辞典: パネル（詞藻・和→漢・類義表現）と立項カード */
+    .fk-panel { background:#FBF9FD; border:1px solid #E3D7F2; border-left:3px solid #7E46A8; border-radius:10px; padding:10px 12px; }
+    html.dark .fk-panel { background:#241B30; border-color:#4A3566; border-left-color:#B88CE0; }
+    .fk-type { display:inline-flex; align-items:center; font-size:11px; font-weight:700; color:#5B21B6; background:#EFE7F7; border-radius:5px; padding:2px 7px; }
+    html.dark .fk-type { color:#D9C6F5; background:#3A2A52; }
+    .fk-type-wakan { color:#8A5A00; background:#FBF0D3; }
+    html.dark .fk-type-wakan { color:#F2D492; background:#4A3A14; }
+    .fk-type-ruigi { color:#0B5563; background:#DDF2F4; }
+    html.dark .fk-type-ruigi { color:#A5DEE5; background:#173F45; }
+    .fk-group { font-size:12.5px; font-weight:700; color:#4C1D95; margin:10px 0 4px; }
+    html.dark .fk-group { color:#C4A6EA; }
+    .fk-item-label { font-size:11px; font-weight:600; color:#6B5B73; margin:6px 0 3px; }
+    html.dark .fk-item-label { color:#A794B8; }
+    .fk-chip-plain { cursor:default; }
+    .fk-chip-plain:hover { background:#FFFFFF; }
+    html.dark .fk-chip-plain:hover { background:#262D36; }
+    .fk-current { background:#EFE7F7 !important; border-color:#7E46A8 !important; color:#4C1D95 !important; font-weight:700; }
+    html.dark .fk-current { background:#3A2A52 !important; border-color:#B88CE0 !important; color:#EBDFFB !important; }
+    .fk-detail { border-top:1px dashed #D9CBEA; margin-top:8px; padding-top:8px; }
+    html.dark .fk-detail { border-top-color:#4A3566; }
+    .fk-rel-label { font-size:11px; font-weight:700; color:#5B21B6; margin:8px 0 3px; }
+    html.dark .fk-rel-label { color:#C4A6EA; }
+    .fk-note { font-size:11px; color:#78716C; }
+    html.dark .fk-note { color:#A8A29E; }
+    .fk-tab { padding:3px 10px; font-size:12px; font-weight:600; border-radius:9999px; border:1px solid #D8DCE2; background:#FFFFFF; color:#44403C; cursor:pointer; }
+    html.dark .fk-tab { background:#262D36; border-color:#3A434F; color:#D7DCE2; }
+    .fk-tab[aria-selected="true"] { background:#7E46A8; border-color:#7E46A8; color:#FFFFFF; }
+    html.dark .fk-tab[aria-selected="true"] { background:#5B21B6; border-color:#B88CE0; color:#FFFFFF; }
     .ext-card-header { display:flex; align-items:baseline; flex-wrap:wrap; column-gap:8px; row-gap:2px; }
     .ext-card-header .wlsp-card-hint { margin:0; }
     .wn-wordnet-head .wnja-gloss { font-size:12px; font-weight:400; line-height:1.45; color:#64748B; }
@@ -623,6 +651,28 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
             <button id="closeThemePanelBtn" type="button" class="text-xs text-stone-500 hover:text-slate-900">閉じる</button>
           </div>
           <div class="flex flex-wrap gap-1"><a href="https://dl.ndl.go.jp/pid/14030252/1/20" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">アーカム・ハウス</a><a href="https://dl.ndl.go.jp/pid/14030252/1/22" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">悪魔</a><a href="https://dl.ndl.go.jp/pid/14030252/1/27" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">アトモスフィア（雰囲気）</a><a href="https://dl.ndl.go.jp/pid/14030252/1/29" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">アンソロジー</a><a href="https://dl.ndl.go.jp/pid/14030252/1/44" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">英国ロマン派詩人たち</a><a href="https://dl.ndl.go.jp/pid/14030252/1/52" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">オカルト小説</a><a href="https://dl.ndl.go.jp/pid/14030252/1/56" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">オペラ</a><a href="https://dl.ndl.go.jp/pid/14030252/1/75" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">吸血鬼</a><a href="https://dl.ndl.go.jp/pid/14030252/1/80" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">恐怖映画</a><a href="https://dl.ndl.go.jp/pid/14030252/1/81" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">恐怖映画の最底辺</a><a href="https://dl.ndl.go.jp/pid/14030252/1/83" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">恐怖小説の映画化</a><a href="https://dl.ndl.go.jp/pid/14030252/1/100" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">グロテスクとアラベスク</a><a href="https://dl.ndl.go.jp/pid/14030252/1/104" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">建築</a><a href="https://dl.ndl.go.jp/pid/14030252/1/108" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">ゴースト・ストーリーの黄金時代</a><a href="https://dl.ndl.go.jp/pid/14030252/1/113" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">ゴシック小説のパロディ</a><a href="https://dl.ndl.go.jp/pid/14030252/1/114" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">ゴシック・ロマンス</a><a href="https://dl.ndl.go.jp/pid/14030252/1/118" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">コミック</a><a href="https://dl.ndl.go.jp/pid/14030252/1/123" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">昆虫と蜘蛛</a><a href="https://dl.ndl.go.jp/pid/14030252/1/124" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">今日の作家たち</a><a href="https://dl.ndl.go.jp/pid/14030252/1/133" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">挿絵</a><a href="https://dl.ndl.go.jp/pid/14030252/1/138" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">シェイクスピアの幽霊たち</a><a href="https://dl.ndl.go.jp/pid/14030252/1/153" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">宿命の女</a><a href="https://dl.ndl.go.jp/pid/14030252/1/154" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">商品としての恐怖小説</a><a href="https://dl.ndl.go.jp/pid/14030252/1/158" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">人狼</a><a href="https://dl.ndl.go.jp/pid/14030252/1/160" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">崇高［美］</a><a href="https://dl.ndl.go.jp/pid/14030252/1/171" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">スモール・プレス・マガジン</a><a href="https://dl.ndl.go.jp/pid/14030252/1/173" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">セックス</a><a href="https://dl.ndl.go.jp/pid/14030252/1/175" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">専門出版社</a><a href="https://dl.ndl.go.jp/pid/14030252/1/176" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">ゾンビ映画</a><a href="https://dl.ndl.go.jp/pid/14030252/1/185" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">超自然：信・不信と作者</a><a href="https://dl.ndl.go.jp/pid/14030252/1/187" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">超自然：信・不信と読者</a><a href="https://dl.ndl.go.jp/pid/14030252/1/191" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">定義</a><a href="https://dl.ndl.go.jp/pid/14030252/1/199" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">テレビ番組</a><a href="https://dl.ndl.go.jp/pid/14030252/1/204" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">都会と田園の恐怖</a><a href="https://dl.ndl.go.jp/pid/14030252/1/205" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">特殊効果</a><a href="https://dl.ndl.go.jp/pid/14030252/1/209" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">ドラキュラ映画</a><a href="https://dl.ndl.go.jp/pid/14030252/1/214" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">南部ゴシック</a><a href="https://dl.ndl.go.jp/pid/14030252/1/215" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">日本映画</a><a href="https://dl.ndl.go.jp/pid/14030252/1/229" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">パルプ雑誌</a><a href="https://dl.ndl.go.jp/pid/14030252/1/235" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">B級映画</a><a href="https://dl.ndl.go.jp/pid/14030252/1/237" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">批評研究</a><a href="https://dl.ndl.go.jp/pid/14030252/1/239" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">憑依</a><a href="https://dl.ndl.go.jp/pid/14030252/1/255" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">フランケンシュタイン神話</a><a href="https://dl.ndl.go.jp/pid/14030252/1/277" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">暴力</a><a href="https://dl.ndl.go.jp/pid/14030252/1/291" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">墓碑詩</a><a href="https://dl.ndl.go.jp/pid/14030252/1/292" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">ホラーとSF</a><a href="https://dl.ndl.go.jp/pid/14030252/1/296" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">ポルターガイスト</a><a href="https://dl.ndl.go.jp/pid/14030252/1/304" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">マッド・ドクター</a><a href="https://dl.ndl.go.jp/pid/14030252/1/309" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">ミネルヴァ・プレス</a><a href="https://dl.ndl.go.jp/pid/14030252/1/317" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">ユーモア</a><a href="https://dl.ndl.go.jp/pid/14030252/1/318" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">幽霊</a><a href="https://dl.ndl.go.jp/pid/14030252/1/320" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">ヨーロッパ大陸の伝統</a><a href="https://dl.ndl.go.jp/pid/14030252/1/326" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">ラジオ番組</a><a href="https://dl.ndl.go.jp/pid/14030252/1/347" target="_blank" rel="noopener" class="px-2 py-1 text-xs rounded-lg bg-white border border-[#7A1E48]/30 text-[#7A1E48] hover:bg-[#F5E3EC] transition">ロマン派</a></div>
+        </div>
+
+        <!-- Fukutake Columns Panel -->
+        <div id="fkColumnsBar" class="hidden flex items-center justify-between gap-2 flex-wrap">
+          <button id="toggleFkColumnsBtn" type="button"
+            class="inline-flex items-center gap-1 py-0.5 text-xs text-[#7E46A8] hover:underline underline-offset-2 transition">
+            <span>コラム一覧（詞藻・和→漢・類義表現）</span>
+            <span id="fkColumnsChevron" class="text-[10px]">▸</span>
+          </button>
+        </div>
+        <div id="fkColumnsPanel" class="hidden rounded-xl border border-[#7E46A8]/25 bg-[#FBF9FD]/60 p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-bold text-[#7E46A8]">コラム一覧</span>
+            <button id="closeFkColumnsBtn" type="button" class="text-xs text-stone-500 hover:text-slate-900">閉じる</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="コラム種別">
+            <button type="button" class="fk-tab" data-fk-tab="all" aria-selected="true">全部</button>
+            <button type="button" class="fk-tab" data-fk-tab="詞藻" aria-selected="false">詞藻</button>
+            <button type="button" class="fk-tab" data-fk-tab="和漢" aria-selected="false">和→漢</button>
+            <button type="button" class="fk-tab" data-fk-tab="類義表現" aria-selected="false">類義表現</button>
+          </div>
+          <div id="fkColumnsBody" class="space-y-2"><p class="fk-note">読み込み中…</p></div>
         </div>
 
         <!-- Input Validation & Kanji Fallback Feedback -->
@@ -3129,6 +3179,7 @@ function searchDictionary(dictData, rawQuery) {
       if (typeof openPanel === 'boolean') state.radicalPickerOpen = openPanel;
       renderRadicalPicker();
       renderThemePanel();
+      renderFkColumnsBar();
       renderResults();
       syncQueryUrl();
       updateShareUrlBtn();
@@ -3379,6 +3430,11 @@ function searchDictionary(dictData, rawQuery) {
       if (isDictFullIndexed) {
         const isApiQueried = Boolean(state.apiEndpoint && state.apiLastQuery && state.apiLastQuery === raw && !state.apiError);
         if (!isApiQueried) return false;
+        if (meta.id === 'fukutake') {
+          // 福武は「立項あり」を立項・慣用句ヒットだけに限る（コラム掲載・
+          // 関係だけのヒットは主ヒットに数えない。統合設計の横断順位）。
+          return (state.apiMatchesByDict[meta.id] || []).some(h => h.entry_type === 'headword' || h.entry_type === 'idiom');
+        }
         if ((state.apiMatchesByDict[meta.id] || []).length > 0) return true;
         return Boolean(state.apiMultiterm && (state.apiMultiterm.items || []).some(it => it.dict_id === meta.id));
       }
@@ -5141,10 +5197,473 @@ function renderSaitoCard(meta, raw, counters) {
       }
     }
 
+    // ---- 福武国語辞典（fukutake）: 立項カード・パネル・コラム一覧 ----
+    const FK_PID = '14069304';
+    const fkEntryCache = new Map();
+    const fkPanelCache = new Map();
+    let fkUid = 0;
+    function fkParseMeta(h) { try { return JSON.parse(h.meta || '{}'); } catch (e) { return {}; } }
+    function fkFrameUrl(frame) { return `https://dl.ndl.go.jp/pid/${FK_PID}/1/${frame}`; }
+    async function fkFetchJson(path) {
+      const r = await fetch(`${state.apiEndpoint}${path}`);
+      if (!r.ok) throw new Error('fk api ' + r.status);
+      return r.json();
+    }
+    async function fkLoadEntry(eid) {
+      if (!fkEntryCache.has(eid)) fkEntryCache.set(eid, (await fkFetchJson(`/api/entry?dict=fukutake&eid=${eid}`)).entry);
+      return fkEntryCache.get(eid);
+    }
+    async function fkLoadPanel(id) {
+      if (!fkPanelCache.has(id)) fkPanelCache.set(id, (await fkFetchJson(`/api/panel?dict=fukutake&panel_id=${id}`)).panel);
+      return fkPanelCache.get(id);
+    }
+    function fkTypeCls(type) { return type === '和漢' ? ' fk-type-wakan' : type === '類義表現' ? ' fk-type-ruigi' : ''; }
+    function fkLinkChip(text, frame, cls) {
+      return `<a href="${fkFrameUrl(frame)}" target="_blank" rel="noopener noreferrer" class="wlsp-chip open-ndl-link ${cls || ''}">${escapeHtml(text)}</a>`;
+    }
+    function fkCapHtml(items, cap) {
+      if (items.length <= cap) return `<div class="wlsp-chips">${items.join('')}</div>`;
+      const id = 'fkx' + (++fkUid);
+      return `<div class="wlsp-chips">${items.slice(0, cap).join('')}</div>`
+        + `<div class="wlsp-chips wlsp-chips-extra hidden" id="${id}">${items.slice(cap).join('')}</div>`
+        + `<button type="button" class="wlsp-more" data-fk-more="${id}" aria-expanded="false">他${items.length - cap}件<span class="wlsp-more-chev"></span></button>`;
+    }
+    function fkGroupLabel(g) {
+      if (!g.label) return '';
+      if (g.marker === '（）') return `（${g.label}）`;
+      if (g.marker === '［］') return `［${g.label}］`;
+      return g.label;
+    }
+    function fkPanelBodyHtml(panel, highlight) {
+      const owner = panel.owner || {};
+      const ownerLabel = `${owner.kana || ''}${owner.kanji ? '【' + owner.kanji + '】' : ''}`;
+      let h = `<div class="fk-panel">`;
+      h += `<div class="flex items-center flex-wrap gap-2"><span class="fk-type${fkTypeCls(panel.type)}">${escapeHtml(panel.type || '')}</span>`
+        + `<span class="text-xs text-stone-500">親：<strong class="text-slate-700">${escapeHtml(ownerLabel)}</strong></span>`
+        + `<a href="${fkFrameUrl(panel.first)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link ml-auto text-[11px] font-semibold text-[#7E46A8] hover:underline">デジコレで開く（${panel.first}コマ）</a></div>`;
+      for (const g of (panel.groups || [])) {
+        const gl = fkGroupLabel(g);
+        if (gl) h += `<div class="fk-group">${escapeHtml(gl)}</div>`;
+        for (const it of (g.items || [])) {
+          if (it.label) h += `<div class="fk-item-label">${escapeHtml((it.marker ? it.marker + ' ' : '') + it.label)}</div>`;
+          const chips = (it.words || []).map(w => {
+            const cur = highlight && w.w === highlight ? ' fk-current' : '';
+            const label = w.w + (w.r ? `（${w.r}）` : '');
+            if (w.e != null) return fkLinkChip(label, w.f, cur.trim());
+            return `<span class="wlsp-chip fk-chip-plain${cur}">${escapeHtml(label)}</span>`;
+          });
+          h += fkCapHtml(chips, 40);
+        }
+      }
+      return h + '</div>';
+    }
+    const FK_CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫'];
+    function fkSenseMark(sense) {
+      const n = Number(sense);
+      return Number.isInteger(n) && n >= 1 && n <= FK_CIRCLED.length ? FK_CIRCLED[n - 1] : String(sense);
+    }
+    function fkRelChips(items, cap) {
+      return fkCapHtml(items.map(it => fkLinkChip(it.t + (it.r ? `（${it.r}）` : ''), it.e != null && it.tf != null ? it.tf : it.f)), cap);
+    }
+    function fkSenseGroupsHtml(groups, label) {
+      if (!groups || !groups.length) return '';
+      const multi = groups.length > 1;
+      const parts = groups.map(g => {
+        const chips = fkCapHtml((g.items || []).map(it => fkLinkChip(it.t + (it.r ? `（${it.r}）` : ''), it.e != null && it.tf != null ? it.tf : it.f)), 60);
+        return (multi && g.sense != null && g.sense !== '' ? `<span class="fk-note">${escapeHtml(fkSenseMark(g.sense))}</span> ` : '') + chips;
+      });
+      return `<div><p class="fk-rel-label">${label}</p>${parts.join('')}</div>`;
+    }
+    function fkBackHtml(items, label) {
+      if (!items || !items.length) return '';
+      return `<div><p class="fk-rel-label">${label}</p>${fkCapHtml(items.map(it => fkLinkChip(it.t, it.f)), 5)}</div>`;
+    }
+    function fkEntryDetailHtml(e, targetId) {
+      let h = '<div class="fk-detail space-y-1">';
+      if (e.kind === 'kanji') {
+        const parts = [];
+        if (e.on) parts.push(`音：${escapeHtml(e.on)}`);
+        if (e.kun) parts.push(`訓：${escapeHtml(e.kun)}`);
+        if (parts.length) h += `<p class="text-xs text-slate-700">${parts.join('　')}</p>`;
+      }
+      if (e.parent) {
+        h += `<p class="fk-note">親：<button type="button" class="underline underline-offset-2 font-semibold" data-fk-entry-jump="${e.parent.eid}" data-fk-target="${targetId}">${escapeHtml(e.parent.kana || '')}${e.parent.kanji ? '【' + escapeHtml(e.parent.kanji) + '】' : ''}</button></p>`;
+      }
+      const rel = e.rel || {};
+      if ((rel.jukugo || []).length) h += `<div><p class="fk-rel-label">熟語</p>${fkRelChips(rel.jukugo, 12)}</div>`;
+      if ((rel.sanko || []).length || (rel.sanko_note || []).length) {
+        let s = '<div><p class="fk-rel-label">▽</p>';
+        if ((rel.sanko || []).length) s += fkRelChips(rel.sanko, 12);
+        if ((rel.sanko_note || []).length) s += `<div class="wlsp-chips">${rel.sanko_note.map(n => fkLinkChip('▽', n.f)).join('')}</div>`;
+        h += s + '</div>';
+      }
+      h += fkSenseGroupsHtml(rel.rui, '類');
+      h += fkSenseGroupsHtml(rel.tai, '対');
+      if ((rel.sansho || []).length) h += `<div><p class="fk-rel-label">参照</p>${fkRelChips(rel.sansho, 5)}</div>`;
+      if ((rel.idioms || []).length) {
+        h += `<div><p class="fk-rel-label">慣用句</p>${fkCapHtml(rel.idioms.map(it => fkLinkChip(it.d + (it.k && it.k !== it.d ? `（${it.k}）` : ''), it.f)), 8)}</div>`;
+      }
+      const back = e.back || {};
+      h += fkBackHtml(back.rui, '類（参照元）');
+      h += fkBackHtml(back.tai, '対（参照元）');
+      h += fkBackHtml(back.sansho, '参照元');
+      h += fkBackHtml(back.sanko, '▽参照元');
+      if ((back.panel || []).length) {
+        h += `<div><p class="fk-rel-label">コラム掲載</p><div class="space-y-1.5">${back.panel.map(p => {
+          const tid = 'fkpan' + (++fkUid);
+          return `<div><span class="fk-type${fkTypeCls(p.type)}">${escapeHtml(p.type)}</span> <span class="text-xs">${escapeHtml(p.w)}</span> <button type="button" class="wlsp-more" data-fk-panel="${p.panel}" data-fk-word="${escapeHtml(p.w)}" data-fk-target="${tid}">開く</button><div id="${tid}" class="hidden mt-1"></div></div>`;
+        }).join('')}</div></div>`;
+      }
+      if ((e.panels || []).length) {
+        h += `<div><p class="fk-rel-label">コラム</p><div class="space-y-1.5">${e.panels.map(p => {
+          const tid = 'fkpan' + (++fkUid);
+          return `<div><span class="fk-type${fkTypeCls(p.type)}">${escapeHtml(p.type)}</span> <button type="button" class="wlsp-more" data-fk-panel="${p.panel}" data-fk-target="${tid}">開く</button><div id="${tid}" class="hidden mt-1"></div></div>`;
+        }).join('')}</div></div>`;
+      }
+      return h + '</div>';
+    }
+    async function fkOpenEntryInto(container, eid) {
+      container.innerHTML = '<p class="fk-note">読み込み中…</p>';
+      try {
+        const e = await fkLoadEntry(eid);
+        container.innerHTML = fkEntryDetailHtml(e, container.id);
+      } catch (err) {
+        container.innerHTML = '<p class="fk-note">読み込めませんでした。</p>';
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+    async function fkOpenPanelInto(container, panelId, word) {
+      container.innerHTML = '<p class="fk-note">読み込み中…</p>';
+      try {
+        const p = await fkLoadPanel(panelId);
+        container.innerHTML = fkPanelBodyHtml(p, word || '');
+      } catch (err) {
+        container.innerHTML = '<p class="fk-note">読み込めませんでした。</p>';
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+    function fkProcessAutoload() {
+      document.querySelectorAll('[data-fk-autoload]:not([data-fk-done])').forEach(el => {
+        el.setAttribute('data-fk-done', '1');
+        fkOpenPanelInto(el, Number(el.getAttribute('data-fk-autoload')), el.getAttribute('data-fk-word') || '');
+      });
+    }
+    new MutationObserver(() => fkProcessAutoload()).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('click', (ev) => {
+      const moreBtn = ev.target.closest('[data-fk-more]');
+      if (moreBtn) {
+        const t = document.getElementById(moreBtn.getAttribute('data-fk-more'));
+        if (t) {
+          const nowHidden = t.classList.toggle('hidden');
+          moreBtn.setAttribute('aria-expanded', String(!nowHidden));
+        }
+        return;
+      }
+      const jumpBtn = ev.target.closest('[data-fk-entry-jump]');
+      if (jumpBtn) {
+        const t = document.getElementById(jumpBtn.getAttribute('data-fk-target'));
+        if (t) fkOpenEntryInto(t, Number(jumpBtn.getAttribute('data-fk-entry-jump')));
+        return;
+      }
+      const entryBtn = ev.target.closest('[data-fk-entry]');
+      if (entryBtn) {
+        const t = document.getElementById(entryBtn.getAttribute('data-fk-target'));
+        if (!t) return;
+        if (t.dataset.fkOpen === '1') { t.classList.toggle('hidden'); return; }
+        t.dataset.fkOpen = '1';
+        t.classList.remove('hidden');
+        fkOpenEntryInto(t, Number(entryBtn.getAttribute('data-fk-entry')));
+        return;
+      }
+      const panelBtn = ev.target.closest('[data-fk-panel]');
+      if (panelBtn) {
+        const t = document.getElementById(panelBtn.getAttribute('data-fk-target'));
+        if (!t) return;
+        if (t.dataset.fkOpen === '1') { t.classList.toggle('hidden'); return; }
+        t.dataset.fkOpen = '1';
+        t.classList.remove('hidden');
+        fkOpenPanelInto(t, Number(panelBtn.getAttribute('data-fk-panel')), panelBtn.getAttribute('data-fk-word') || '');
+        return;
+      }
+      const tab = ev.target.closest('[data-fk-tab]');
+      if (tab) {
+        fkColumnsTab = tab.getAttribute('data-fk-tab');
+        document.querySelectorAll('[data-fk-tab]').forEach(b => b.setAttribute('aria-selected', String(b === tab)));
+        fkRenderColumns();
+      }
+    });
+
+    function renderFukutakeCard(meta, raw, counters) {
+      const theme = getCardTheme(meta);
+      const data = state.loadedData[meta.id];
+      const vols = getDictVolumes(meta);
+      const fallbackPid = (vols[0] && vols[0].pid) || FK_PID;
+      const qForDict = getDictQueryForHeadword(meta);
+      const res = (data && qForDict) ? searchDictionary(data, qForDict) : null;
+      const isDictFullIndexed = Boolean(meta.hasFullIndex || state.apiIndexedDicts.has(meta.id));
+      const isApiQueried = Boolean(state.apiEndpoint && state.apiLastQuery && state.apiLastQuery === raw && !state.apiError);
+      const apiHits = isApiQueried ? (state.apiMatchesByDict[meta.id] || []) : [];
+      const titleHtml = state.singleBookId
+        ? escapeHtml(meta.title)
+        : `<button type="button" class="single-book-btn block max-w-full truncate text-left hover:underline decoration-2 underline-offset-2" data-single="${escapeHtml(meta.id)}" title="『${escapeHtml(meta.title)}』の単独辞典モードへ">${escapeHtml(meta.title)}</button>`;
+      const singleBtn = state.singleBookId ? '' : `<button type="button" class="single-book-btn inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition" data-single="${escapeHtml(meta.id)}" title="この辞典だけを引く"><i data-lucide="book-open" class="w-2.5 h-2.5"></i>単独</button>`;
+      const header = (badge) => `
+        <article class="bg-white rounded-xl border ${theme.cardBorder} shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
+          <div class="space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-slate-900 leading-snug flex-1 min-w-0 truncate">${titleHtml}</h3>
+              </div>
+              <div class="flex items-center gap-1 mt-0.5 shrink-0">${singleBtn}${badge}</div>
+            </div>`;
+      const containsInfo = isApiQueried ? (state.apiContainsByDict[meta.id] || null) : null;
+      let containsHtml = '';
+      if (containsInfo) {
+        const containsModes = [['head', '始まる'], ['tail', '終わる'], ['middle', '途中に含む']]
+          .filter(([m]) => (containsInfo[m] || []).length > 0);
+        if (containsModes.length > 0) {
+          let activeContainsMode = state.containsModeByDict[meta.id] || 'head';
+          if (!containsModes.some(([m]) => m === activeContainsMode)) activeContainsMode = containsModes[0][0];
+          const activeContainsHits = containsInfo[activeContainsMode] || [];
+          const containsSwitchHtml = containsModes.length > 1
+            ? `<span class="inline-flex items-center gap-0.5">${containsModes.map(([m, label]) => {
+                const cnt = (containsInfo[m] || []).length;
+                const cls = m === activeContainsMode ? 'bg-slate-800 text-white' : theme.subBtn;
+                return `<button type="button" class="contains-mode-btn px-1.5 py-0.5 rounded font-semibold transition ${cls}" data-contains-dict="${escapeHtml(meta.id)}" data-contains-mode="${m}">${label} ${cnt}</button>`;
+              }).join('')}</span>`
+            : '';
+          containsHtml = `<div class="contains-area space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-500">
+                <span>「${escapeHtml(containsInfo.needle)}」を含む見出し：</span>
+                ${containsSwitchHtml}
+                <input type="text" class="contains-filter ml-auto w-32 sm:w-40 px-2 py-0.5 text-[11px] rounded border border-stone-300 bg-white/80 text-slate-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-slate-400" placeholder="この中を絞り込む" data-contains-filter="${escapeHtml(meta.id)}">
+              </div>
+              <div class="contains-list text-[11px] text-slate-700">
+                ${activeContainsHits.map((h, idx) => {
+                  const hUrl = fkFrameUrl(h.frame);
+                  const hSide = h.side === 'L' ? '左' : (h.side === 'R' ? '右' : '');
+                  const extraCls = idx >= 10 ? ' contains-extra hidden' : '';
+                  return `<a href="${escapeHtml(hUrl)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link contains-item${extraCls}" data-search="${escapeHtml(h.display)}" title="${h.frame}コマ${hSide}">${escapeHtml(h.display)}</a>`;
+                }).join('')}
+                <p class="contains-empty hidden text-stone-400 py-1">絞り込みに一致する見出しはありません</p>
+              </div>
+              ${activeContainsHits.length > 10 ? `<button type="button" class="contains-expand-btn mt-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-stone-300 bg-white/80 text-slate-700 hover:bg-stone-100 transition">すべて表示</button>` : ''}
+            </div>`;
+        }
+      }
+      const apiErrorNotice = (state.apiError && state.apiLastQuery === raw && isDictFullIndexed)
+        ? '<p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1.5 leading-relaxed">見出しとの一致を確認できませんでした（通信エラー等。表示の位置は目安です）。</p>'
+        : '';
+      const fullTextBtn = (frame) => `<a href="${fkFrameUrl(frame || 1)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>`;
+
+      if (isApiQueried && apiHits.length > 0) {
+        counters.headwordHits++;
+        if (isDictFullIndexed) counters.entryHits += apiHits.length;
+        const rank = { headword: 0, idiom: 1, column: 2, relation: 3 };
+        const hits = [...apiHits].sort((a, b) => ((rank[a.entry_type] ?? 9) - (rank[b.entry_type] ?? 9)) || (a.frame - b.frame));
+        const hasMain = hits.some(h => h.entry_type === 'headword');
+        const hasIdiom = hits.some(h => h.entry_type === 'idiom');
+        const hasColumn = hits.some(h => h.entry_type === 'column');
+        const badge = hasMain
+          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>'
+          : hasIdiom
+          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">慣用句</span>'
+          : hasColumn
+          ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">関連コラム</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">関係のみ</span>';
+        const primary = hits.find(h => h.entry_type === 'headword') || hits[0];
+        const relLabel = { rui: '類', tai: '対', sansho: '参照', sanko: '▽', jukugo: '熟語', on: '音', kun: '訓' };
+        const rowsHtml = hits.map(h => {
+          const m = fkParseMeta(h);
+          const side = h.side === 'L' ? '・左' : (h.side === 'R' ? '・右' : '');
+          const openLink = `<a href="${fkFrameUrl(h.frame)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link text-[11px] font-semibold text-[#7E46A8] hover:underline">${h.frame}コマ${side}</a>`;
+          if (h.entry_type === 'headword') {
+            const tid = 'fkdet' + (++fkUid);
+            return `<div class="py-1 border-t border-stone-100 first:border-t-0">
+              <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
+                <strong class="text-[13px] text-slate-900">${escapeHtml(h.display)}</strong>
+                ${openLink}
+                <button type="button" class="wlsp-more" data-fk-entry="${m.eid}" data-fk-target="${tid}">詳細</button>
+              </div>
+              <div id="${tid}" class="hidden"></div>
+            </div>`;
+          }
+          if (h.entry_type === 'idiom') {
+            const tid = 'fkdet' + (++fkUid);
+            return `<div class="py-1 border-t border-stone-100 first:border-t-0">
+              <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
+                <strong class="text-[13px] text-slate-900">${escapeHtml(h.display)}</strong>
+                <span class="fk-note">慣用句（親：${escapeHtml(m.owner || '')}）</span>
+                ${openLink}
+                <button type="button" class="wlsp-more" data-fk-entry="${m.eid}" data-fk-target="${tid}">親の詳細</button>
+              </div>
+              <div id="${tid}" class="hidden"></div>
+            </div>`;
+          }
+          if (h.entry_type === 'column') {
+            const tid = 'fkpan' + (++fkUid);
+            const auto = state.singleBookId === 'fukutake';
+            return `<div class="py-1 border-t border-stone-100 first:border-t-0">
+              <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
+                <span class="fk-type${fkTypeCls(m.type)}">${escapeHtml(m.type || '')}</span>
+                <strong class="text-[13px] text-slate-900">${escapeHtml(h.display)}</strong>
+                <span class="fk-note">掲載語：${escapeHtml(h.display)}（親：${escapeHtml(m.owner || '')}）</span>
+                ${openLink}
+                ${auto ? '' : `<button type="button" class="wlsp-more" data-fk-panel="${m.panel}" data-fk-word="${escapeHtml(h.display)}" data-fk-target="${tid}">コラムを開く</button>`}
+              </div>
+              ${auto
+                ? `<div id="${tid}" class="mt-1" data-fk-autoload="${m.panel}" data-fk-word="${escapeHtml(h.display)}"></div>`
+                : `<div id="${tid}" class="hidden mt-1"></div>`}
+            </div>`;
+          }
+          // relation（単独モードのみ届く）
+          return `<div class="py-1 border-t border-stone-100 first:border-t-0">
+            <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
+              <strong class="text-[13px] text-slate-900">${escapeHtml(h.display)}</strong>
+              <span class="fk-note">${escapeHtml(relLabel[m.rel] || '')}：${escapeHtml(m.owner || '')}</span>
+              ${openLink}
+            </div>
+          </div>`;
+        }).join('');
+        return `${header(badge)}
+            <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 text-xs text-stone-500">
+              <span class="text-slate-900 font-semibold"><span class="font-mono font-bold text-sm">${primary.frame}</span>コマ目</span>
+              <span class="truncate">見出し：<strong class="text-slate-700">${escapeHtml(primary.display)}</strong></span>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-1.5">
+              <a href="${fkFrameUrl(primary.frame)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
+              ${fullTextBtn(primary.frame)}
+            </div>
+            ${apiErrorNotice}
+            <div>${rowsHtml}</div>
+            ${containsHtml}
+          </div>
+        </article>`;
+      }
+
+      // API で 0 件（全見出し確定）→ 立項なし（推定）。静的着地があれば併せる。
+      if (isApiQueried && isDictFullIndexed && apiHits.length === 0) {
+        counters.headwordHits++;
+        const badge = containsHtml
+          ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">部分一致あり</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-600 text-[10px] font-semibold shrink-0">立項なし（推定）</span>';
+        const landing = res
+          ? `<div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 text-xs text-stone-500">
+              <span class="text-slate-900 font-semibold"><span class="font-mono font-bold text-sm">${res.frame}</span>コマ目</span>
+              <span class="truncate">見出し：<strong class="text-slate-700">${escapeHtml(res.matchedHeadword || '')}</strong>${res.nextHeadword ? ' 〜 ' + escapeHtml(res.nextHeadword) : ' 〜'}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <a href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
+              ${fullTextBtn(res.frame)}
+            </div>`
+          : `<div class="flex items-center gap-1.5">${fullTextBtn(1)}</div>`;
+        return `${header(badge)}
+          </div>
+          <div class="space-y-1.5">
+            ${apiErrorNotice}
+            ${landing}
+            ${containsHtml}
+          </div>
+        </article>`;
+      }
+
+      // 静的のみ（API 未照会・エラー時）: 推定着地カード
+      if (!res) {
+        if (vols.length === 0) return '';
+        counters.fulltextHits++;
+        return `${header('<span class="px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 text-[10px] font-medium shrink-0">全文検索</span>')}
+          </div>
+          <div class="space-y-1.5">
+            ${apiErrorNotice}
+            <div class="flex items-center gap-1.5">${fullTextBtn(1)}</div>
+          </div>
+        </article>`;
+      }
+      counters.headwordHits++;
+      return `${header('<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold shrink-0">コマ索引</span>')}
+          <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 text-xs text-stone-500">
+            <span class="text-slate-900 font-semibold"><span class="font-mono font-bold text-sm">${res.frame}</span>コマ目</span>
+            <span class="truncate">見出し：<strong class="text-slate-700">${escapeHtml(res.matchedHeadword || '')}</strong>${res.nextHeadword ? ' 〜 ' + escapeHtml(res.nextHeadword) : ' 〜'}</span>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          ${apiErrorNotice}
+          <div class="flex items-center gap-1.5">
+            <a href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
+            ${fullTextBtn(res.frame)}
+          </div>
+          ${containsHtml}
+        </div>
+      </article>`;
+    }
+
+    // ---- 福武コラム一覧（単独モード） ----
+    let fkColumnsCache = null;
+    let fkColumnsTab = 'all';
+    function renderFkColumnsBar() {
+      const bar = document.getElementById('fkColumnsBar');
+      const panel = document.getElementById('fkColumnsPanel');
+      if (!bar || !panel) return;
+      const show = state.singleBookId === 'fukutake';
+      bar.classList.toggle('hidden', !show);
+      if (!show) {
+        panel.classList.add('hidden');
+        const ch = document.getElementById('fkColumnsChevron');
+        if (ch) ch.textContent = '▸';
+      }
+    }
+    async function fkEnsureColumns() {
+      if (fkColumnsCache) return fkColumnsCache;
+      const data = await fkFetchJson('/api/columns?dict=fukutake');
+      fkColumnsCache = data.columns || [];
+      return fkColumnsCache;
+    }
+    function fkRenderColumns() {
+      const body = document.getElementById('fkColumnsBody');
+      if (!body) return;
+      if (!fkColumnsCache) {
+        body.innerHTML = '<p class="fk-note">読み込み中…</p>';
+        fkEnsureColumns().then(() => fkRenderColumns()).catch(() => { body.innerHTML = '<p class="fk-note">読み込めませんでした。</p>'; });
+        return;
+      }
+      const rows = fkColumnsCache
+        .filter(c => fkColumnsTab === 'all' || c.type === fkColumnsTab)
+        .sort((a, b) => (a.kana < b.kana ? -1 : a.kana > b.kana ? 1 : (a.frame - b.frame)));
+      if (!rows.length) { body.innerHTML = '<p class="fk-note">該当するコラムはありません。</p>'; return; }
+      body.innerHTML = rows.map(c => {
+        const tid = 'fkcol' + (++fkUid);
+        const ownerLabel = `${c.kana || ''}${c.kanji ? '【' + c.kanji + '】' : ''}`;
+        return `<div class="py-1 border-t border-stone-100 first:border-t-0">
+          <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
+            <span class="fk-type${fkTypeCls(c.type)}">${escapeHtml(c.type || '')}</span>
+            <strong class="${c.type === '和漢' ? 'text-sm' : 'text-[13px]'} text-slate-900">${escapeHtml(ownerLabel)}</strong>
+            <a href="${fkFrameUrl(c.first)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link text-[11px] font-semibold text-[#7E46A8] hover:underline">${c.first}コマ</a>
+            <button type="button" class="wlsp-more" data-fk-panel="${c.panel}" data-fk-target="${tid}">開く</button>
+          </div>
+          <div id="${tid}" class="hidden mt-1"></div>
+        </div>`;
+      }).join('');
+    }
+    document.getElementById('toggleFkColumnsBtn')?.addEventListener('click', () => {
+      const panel = document.getElementById('fkColumnsPanel');
+      panel?.classList.toggle('hidden');
+      const ch = document.getElementById('fkColumnsChevron');
+      if (ch) ch.textContent = panel?.classList.contains('hidden') ? '▸' : '▾';
+      if (panel && !panel.classList.contains('hidden')) fkRenderColumns();
+    });
+    document.getElementById('closeFkColumnsBtn')?.addEventListener('click', () => {
+      document.getElementById('fkColumnsPanel')?.classList.add('hidden');
+      const ch = document.getElementById('fkColumnsChevron');
+      if (ch) ch.textContent = '▸';
+    });
+
     function renderNdlCard(meta, raw, counters) {
       if (meta.id === 'britannica') return renderBritannicaCard(meta, raw, counters);
       if (meta.id === 'concorde') return renderConcordeCard(meta, raw, counters);
       if (meta.id === 'saito') return renderSaitoCard(meta, raw, counters);
+      if (meta.id === 'fukutake') return renderFukutakeCard(meta, raw, counters);
       const data = state.loadedData[meta.id];
       const vols = getDictVolumes(meta);
       if (!data && vols.length === 0) return '';
@@ -7226,6 +7745,7 @@ function renderSaitoCard(meta, raw, counters) {
       renderSetManage();
       renderRadicalPicker();
       renderThemePanel();
+      renderFkColumnsBar();
       renderFeedback();
       renderSampleWords();
       renderResults();
