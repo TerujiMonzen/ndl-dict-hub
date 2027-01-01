@@ -2116,6 +2116,20 @@ function searchDictionary(dictData, rawQuery) {
           });
         });
 
+        // 『大言海』は packed 検索のため、後方一致・部分一致は汎用の
+        // contains ではなく data.daigenkai 側で返る。汎用カードの
+        // 部分一致表示（終わる／途中に含む）に合流させる。
+        const dgMeta = data.daigenkai || null;
+        if (dgMeta && ((dgMeta.tail_items || []).length || (dgMeta.middle_items || []).length)) {
+          containsByDict['daigenkai'] = {
+            needle: raw,
+            counts: dgMeta.counts || {},
+            head: [],
+            tail: dgMeta.tail_items || [],
+            middle: dgMeta.middle_items || [],
+          };
+        }
+
         state.apiDegraded = data.degraded || null;
         const indexedDicts = Array.isArray(data.indexedDicts) ? data.indexedDicts : [];
         const multiterm = data.multiterm || null;
@@ -2551,7 +2565,9 @@ function searchDictionary(dictData, rawQuery) {
     }
 
     function isKanwaDict(meta) {
-      return Boolean(meta && !meta.isExternal && (meta.script === 'kanji' || meta.category === '漢和・漢字' || String(meta.lang || '').toLowerCase() === 'kanji'));
+      // 漢和かどうかはカテゴリで決める（script や lang では決めない）。
+      // 『大言海』は script が kanji でも国語辞典なので、ここに入れない。
+      return Boolean(meta && !meta.isExternal && meta.category === '漢和・漢字');
     }
 
     function isKogoDict(meta) {
