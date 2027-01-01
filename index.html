@@ -2116,18 +2116,26 @@ function searchDictionary(dictData, rawQuery) {
           });
         });
 
-        // 『大言海』は packed 検索のため、後方一致・部分一致は汎用の
-        // contains ではなく data.daigenkai 側で返る。汎用カードの
-        // 部分一致表示（終わる／途中に含む）に合流させる。
+        // 『大言海』は packed 検索のため、前方・後方・部分一致は汎用の
+        // contains ではなく data.daigenkai 側で返る。前方一致は results
+        // 側（match_kind: head）に入っているので、他の辞典と同じ
+        // 「始まる／終わる／途中に含む」の切替表示に合流させる。
         const dgMeta = data.daigenkai || null;
-        if (dgMeta && ((dgMeta.tail_items || []).length || (dgMeta.middle_items || []).length)) {
-          containsByDict['daigenkai'] = {
-            needle: raw,
-            counts: dgMeta.counts || {},
-            head: [],
-            tail: dgMeta.tail_items || [],
-            middle: dgMeta.middle_items || [],
-          };
+        if (dgMeta) {
+          const dgAll = byDict['daigenkai'] || [];
+          const dgHead = dgAll.filter(it => (it.match_kind || it.match) === 'head');
+          if (dgHead.length) {
+            byDict['daigenkai'] = dgAll.filter(it => (it.match_kind || it.match) !== 'head');
+          }
+          if (dgHead.length || (dgMeta.tail_items || []).length || (dgMeta.middle_items || []).length) {
+            containsByDict['daigenkai'] = {
+              needle: raw,
+              counts: dgMeta.counts || {},
+              head: dgHead,
+              tail: dgMeta.tail_items || [],
+              middle: dgMeta.middle_items || [],
+            };
+          }
         }
 
         state.apiDegraded = data.degraded || null;
@@ -4292,7 +4300,7 @@ function searchDictionary(dictData, rawQuery) {
           subBtn: 'bg-[#F5E3EC]/70 hover:bg-[#F5E3EC] text-[#7A1E48]'
         };
       }
-      if (meta && meta.script === 'kana') {
+      if (meta && (meta.script === 'kana' || meta.category === '国語・ことば')) {
         return {
           cardBorder: 'border-[#e9d5ff]/90 border-l-4 border-l-[#7E46A8]',
           primaryBtn: 'bg-[#5B2C83] hover:bg-[#7E46A8] text-white',
