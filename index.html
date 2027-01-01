@@ -5534,7 +5534,7 @@ function renderSaitoCard(meta, raw, counters) {
           const ftBtn = (pid, label) => `<a href="${escapeHtml(`https://dl.ndl.go.jp/pid/${pid}/1/1?keyword=${encodeURIComponent(raw)}`)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-semibold ${theme.fulltextBtn} rounded-lg transition"><i data-lucide="search" class="w-3.5 h-3.5"></i> ${escapeHtml(label)}</a>`;
           const ftArea = vols.length === 1
             ? `<div class="flex-1 flex">${ftBtn(vols[0].pid, 'この辞典内を全文検索').replace('inline-flex', 'flex-1 inline-flex')}</div>`
-            : `<div class="flex flex-wrap items-center gap-1.5 w-full">${vols.map((v, i) => ftBtn(v.pid, v.label || `${i + 1}巻`)).join('')}</div>`;
+            : `<div class="flex flex-wrap items-center gap-1.5 w-full">${vols.map((v, i) => ftBtn(v.pid, (v.label || `${i + 1}巻`) + (v.range ? ` ${v.range}` : ''))).join('')}</div>`;
           return `
           <article class="bg-white rounded-xl border ${theme.cardBorder} shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
             <div class="space-y-1">
