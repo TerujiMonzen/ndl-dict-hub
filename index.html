@@ -417,6 +417,20 @@ article[id^="dictcard-"] { scroll-margin-top: 84px; }
     html.dark .fk-panel { background:#241B30; border-color:#4A3566; border-left-color:#B88CE0; }
     .fk-type { display:inline-flex; align-items:center; font-size:11px; font-weight:700; color:#5B21B6; background:#EFE7F7; border-radius:5px; padding:2px 7px; }
     html.dark .fk-type { color:#D9C6F5; background:#3A2A52; }
+    .kj-badge { display:inline-flex; align-items:center; justify-content:center; width:19px; height:19px; border-radius:4px; font-size:11px; font-weight:700; color:#fff; flex-shrink:0; }
+    .kj-badge-wa { background:#7E46A8; }
+    .kj-badge-kan { background:#18825B; }
+    .kj-badge-gai { background:#D13B57; }
+    html.dark .kj-badge-wa { background:#8B5CB8; }
+    html.dark .kj-badge-kan { background:#1F9D6B; }
+    html.dark .kj-badge-gai { background:#DE5470; }
+    .kj-src { font-size:11px; color:#57534E; line-height:1.5; }
+    html.dark .kj-src { color:#A8A29E; }
+    .kj-note { font-size:11px; color:#78716C; }
+    .kj-detail { font-size:12px; }
+    .kj-rel-label { font-size:11px; font-weight:700; color:#78716C; margin-top:6px; margin-bottom:2px; }
+    .kj-group-head { font-size:12px; font-weight:700; color:#44403C; }
+    html.dark .kj-group-head { color:#D6D3D1; }
     .fk-type-wakan { color:#8A5A00; background:#FBF0D3; }
     html.dark .fk-type-wakan { color:#F2D492; background:#4A3A14; }
     .fk-type-ruigi { color:#0B5563; background:#DDF2F4; }
@@ -2052,6 +2066,7 @@ function searchDictionary(dictData, rawQuery) {
       state.apiBritannica = null;
       state.apiConcorde = null;
       state.apiSaito = null;
+      state.apiKoji = null;
       state.apiError = '';
     }
 
@@ -2113,6 +2128,7 @@ function searchDictionary(dictData, rawQuery) {
         state.apiBritannica = cached.britannica || null;
         state.apiConcorde = cached.concorde || null;
         state.apiSaito = cached.saito || null;
+        state.apiKoji = cached.koji || null;
         state.apiError = '';
         state.apiUnavailable = false;
         state.apiDegraded = null;
@@ -2194,8 +2210,9 @@ function searchDictionary(dictData, rawQuery) {
         const britannica = data.britannica || null;
         const concorde = data.concorde || null;
         const saito = data.saito || null;
+        const koji = data.koji_zokushin || null;
         if (state.apiCache.size > 300) state.apiCache.clear();
-        state.apiCache.set(cacheKey, { indexedDicts, byDict, containsByDict, multiterm, britannica, concorde, saito });
+        state.apiCache.set(cacheKey, { indexedDicts, byDict, containsByDict, multiterm, britannica, concorde, saito, koji });
 
         state.apiLoading = false;
         state.apiLastQuery = raw;
@@ -2206,6 +2223,7 @@ function searchDictionary(dictData, rawQuery) {
         state.apiBritannica = britannica;
         state.apiConcorde = concorde;
         state.apiSaito = saito;
+        state.apiKoji = koji;
         state.apiError = '';
       } catch (err) {
         if (seq !== state.apiSeq) return;
@@ -5666,11 +5684,358 @@ function renderSaitoCard(meta, raw, counters) {
       if (ch) ch.textContent = '▸';
     });
 
+    // ---- 故事・俗信ことわざ大辞典（koji_zokushin） ----
+    const KJ_PID = '12446352';
+    const kjEntryCache = new Map();
+    const kjGroupCache = new Map();
+    const kjSourceCache = new Map();
+    let kjUid = 0;
+    function kjFrameUrl(frame) { return `https://dl.ndl.go.jp/pid/${KJ_PID}/1/${frame}`; }
+    async function kjFetchJson(path) {
+      const r = await fetch(`${state.apiEndpoint}${path}`);
+      if (!r.ok) throw new Error('kj api ' + r.status);
+      return r.json();
+    }
+    async function kjLoadEntry(eid) {
+      if (!kjEntryCache.has(eid)) kjEntryCache.set(eid, (await kjFetchJson(`/api/entry?dict=koji_zokushin&eid=${eid}`)).entry);
+      return kjEntryCache.get(eid);
+    }
+    async function kjLoadGroup(gid) {
+      if (!kjGroupCache.has(gid)) kjGroupCache.set(gid, (await kjFetchJson(`/api/kwgroup?dict=koji_zokushin&gid=${gid}`)).group);
+      return kjGroupCache.get(gid);
+    }
+    async function kjLoadSource(ord) {
+      if (!kjSourceCache.has(ord)) kjSourceCache.set(ord, (await kjFetchJson(`/api/source?dict=koji_zokushin&src=${ord}`)).source);
+      return kjSourceCache.get(ord);
+    }
+    function kjBadge(o) {
+      if (o === 'wa') return '<span class="kj-badge kj-badge-wa">和</span>';
+      if (o === 'kan') return '<span class="kj-badge kj-badge-kan">漢</span>';
+      if (o === 'gai') return '<span class="kj-badge kj-badge-gai">外</span>';
+      return '';
+    }
+    function kjBadges(org) { return (org || []).map(kjBadge).join(''); }
+    function kjBitBadges(bit) {
+      let h = '';
+      if (bit & 1) h += kjBadge('wa');
+      if (bit & 2) h += kjBadge('kan');
+      if (bit & 4) h += kjBadge('gai');
+      return h;
+    }
+    function kjCitText(c) {
+      const aux = [];
+      if (c.ttl && c.raw && !c.raw.includes(c.ttl)) aux.push('正称：' + c.ttl);
+      if (c.aut && !(c.raw || '').includes(c.aut)) aux.push(c.aut);
+      if (c.inh) aux.push(`『${c.inh}』と同出`);
+      return escapeHtml(c.raw || c.ttl || '') + (aux.length ? ` <span class="kj-note">（${escapeHtml(aux.join('／'))}）</span>` : '');
+    }
+    function kjSrcLine(kj) {
+      if (!kj || !kj.srcs || !kj.srcs.length) return '';
+      const parts = kj.srcs.map(c => `<span class="inline-flex items-center gap-1">${kjBadge(c.o)}<span>${kjCitText(c)}</span></span>`);
+      let h = `<div class="kj-src">${parts.join('<span class="kj-note">、</span>')}`;
+      if (kj.more > 0) h += `<span class="kj-note">　ほか${kj.more}件</span>`;
+      return h + '</div>';
+    }
+    function kjCapList(items, cap) {
+      if (items.length <= cap) return items.join('');
+      const id = 'kjx' + (++kjUid);
+      return items.slice(0, cap).join('')
+        + `<span class="hidden" id="${id}">${items.slice(cap).join('')}</span>`
+        + `<button type="button" class="wlsp-more" data-kj-more="${id}" aria-expanded="false">他${items.length - cap}件<span class="wlsp-more-chev"></span></button>`;
+    }
+    function kjGroupHtml(g) {
+      const title = `${escapeHtml(g.kana || '')}${g.kanji ? '〔' + escapeHtml(g.kanji) + '〕' : ''}`;
+      const chips = (g.items || []).map(it => {
+        const badges = kjBitBadges(it.o || 0);
+        return `<a href="${kjFrameUrl(it.bf)}" target="_blank" rel="noopener noreferrer" class="wlsp-chip open-ndl-link">${badges}${escapeHtml(it.tx)}</a>`;
+      });
+      return `<div class="py-1 border-t border-stone-100 first:border-t-0">
+        <div class="flex items-baseline flex-wrap gap-x-2"><span class="kj-group-head">${title}</span><span class="kj-note">${g.tot}件</span></div>
+        <div class="wlsp-chips mt-0.5">${kjCapList(chips, 60)}</div>
+      </div>`;
+    }
+    function kjSourceRowHtml(s) {
+      const tid = 'kjsrc' + (++kjUid);
+      const label = s.kind === 'a' ? `著者：${escapeHtml(s.id || '')}` : escapeHtml(s.title || s.id || '');
+      const aut = s.kind === 's' && s.aut && s.aut.length ? `<span class="kj-note">${escapeHtml(s.aut.join('・'))}</span>` : '';
+      return `<div class="py-1 border-t border-stone-100 first:border-t-0">
+        <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
+          ${s.kind === 's' ? kjBadge(s.o) : ''}
+          <strong class="text-[13px] text-slate-900">${label}</strong>
+          ${aut}
+          <span class="kj-note">${s.cnt}件</span>
+          <button type="button" class="wlsp-more" data-kj-source="${s.ord}" data-kj-target="${tid}">開く</button>
+        </div>
+        <div id="${tid}" class="hidden mt-1"></div>
+      </div>`;
+    }
+    function kjSourceBodyHtml(src) {
+      let head = '';
+      if (src.master) {
+        const m = src.master;
+        head = `<p class="kj-note">${escapeHtml(m.ttl || '')}${m.aut && m.aut.length ? '（' + escapeHtml(m.aut.join('・')) + '）' : ''} ― 全${src.tot}件</p>`;
+      } else {
+        head = `<p class="kj-note">著者：${escapeHtml(src.id || '')} ― 全${src.tot}件</p>`;
+      }
+      const links = (src.entries || []).map(e =>
+        `<a href="${kjFrameUrl(e.f)}" target="_blank" rel="noopener noreferrer" class="wlsp-chip open-ndl-link">${escapeHtml(e.h)}${e.loc ? '・' + escapeHtml(e.loc) : ''}</a>`);
+      return `<div class="kj-detail">${head}<div class="wlsp-chips mt-0.5">${kjCapList(links, 60)}</div></div>`;
+    }
+    function kjEntryDetailHtml(e) {
+      let h = '<div class="kj-detail">';
+      if (e.par_h) {
+        h += `<p class="kj-note">まとめ見出し：<a href="${kjFrameUrl(e.par_f || e.f)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link underline underline-offset-2 font-semibold">${escapeHtml(e.par_h)}</a></p>`;
+      }
+      if (e.ref) {
+        h += `<div><p class="kj-rel-label">参照</p><div class="wlsp-chips"><a href="${kjFrameUrl(e.ref.f)}" target="_blank" rel="noopener noreferrer" class="wlsp-chip open-ndl-link">⇒ ${escapeHtml(e.ref.t)}</a></div></div>`;
+      }
+      const relK = (e.rel || []).filter(r => r.y === 'k');
+      const relH = (e.rel || []).filter(r => r.y === 'h');
+      const relHtml = (items, label) => items.length
+        ? `<div><p class="kj-rel-label">${label}</p><div class="wlsp-chips">${kjCapList(items.map(r => `<a href="${kjFrameUrl(r.f)}" target="_blank" rel="noopener noreferrer" class="wlsp-chip open-ndl-link">${escapeHtml(r.t)}</a>`), 40)}</div></div>`
+        : '';
+      h += relHtml(relK, '関連');
+      h += relHtml(relH, '反対');
+      const cits = e.cit || [];
+      const citHtml = (items, label) => items.length
+        ? `<div><p class="kj-rel-label">${label}</p>${items.map(c => `<p class="kj-src"><span class="inline-flex items-center gap-1">${kjBadge(c.o)}<span>${kjCitText(c)}</span></span></p>`).join('')}</div>`
+        : '';
+      h += citHtml(cits.filter(c => c.role === 'sh'), '主典');
+      h += citHtml(cits.filter(c => c.role === 'in'), '言及');
+      const yourei = cits.filter(c => c.role === 'yo');
+      if (yourei.length) {
+        h += `<div><p class="kj-rel-label">用例 ${yourei.length}件</p>${yourei.slice(0, 3).map(c => `<p class="kj-src"><span class="inline-flex items-center gap-1">${kjBadge(c.o)}<span>${kjCitText(c)}</span></span></p>`).join('')}${yourei.length > 3 ? `<p class="kj-note">ほか${yourei.length - 3}件（詳細は出典検索で）</p>` : ''}</div>`;
+      }
+      if ((e.kw_heads || []).length) {
+        h += `<div><p class="kj-rel-label">掲載大分類</p><div class="wlsp-chips">${e.kw_heads.map(k => `<button type="button" class="wlsp-chip" data-kj-group="${k.gid}" data-kj-target="kjgrp${e.eid}-${k.gid}">${escapeHtml(k.kana || '')}${k.kanji ? '〔' + escapeHtml(k.kanji) + '〕' : ''}</button>`).join('')}</div>`
+          + e.kw_heads.map(k => `<div id="kjgrp${e.eid}-${k.gid}" class="hidden mt-1"></div>`).join('') + '</div>';
+      }
+      return h + '</div>';
+    }
+    async function kjOpenEntryInto(container, eid) {
+      container.innerHTML = '<p class="kj-note">読み込み中…</p>';
+      try {
+        const e = await kjLoadEntry(eid);
+        container.innerHTML = kjEntryDetailHtml(e);
+      } catch (err) {
+        container.innerHTML = '<p class="kj-note">読み込めませんでした。</p>';
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+    async function kjOpenGroupInto(container, gid) {
+      container.innerHTML = '<p class="kj-note">読み込み中…</p>';
+      try {
+        const g = await kjLoadGroup(gid);
+        container.innerHTML = kjGroupHtml(g);
+      } catch (err) {
+        container.innerHTML = '<p class="kj-note">読み込めませんでした。</p>';
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+    async function kjOpenSourceInto(container, ord) {
+      container.innerHTML = '<p class="kj-note">読み込み中…</p>';
+      try {
+        const s = await kjLoadSource(ord);
+        container.innerHTML = kjSourceBodyHtml(s);
+      } catch (err) {
+        container.innerHTML = '<p class="kj-note">読み込めませんでした。</p>';
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+    document.addEventListener('click', (ev) => {
+      const moreBtn = ev.target.closest('[data-kj-more]');
+      if (moreBtn) {
+        const t = document.getElementById(moreBtn.getAttribute('data-kj-more'));
+        if (t) {
+          const nowHidden = t.classList.toggle('hidden');
+          moreBtn.setAttribute('aria-expanded', String(!nowHidden));
+        }
+        return;
+      }
+      const entryBtn = ev.target.closest('[data-kj-entry]');
+      if (entryBtn) {
+        const t = document.getElementById(entryBtn.getAttribute('data-kj-target'));
+        if (!t) return;
+        if (t.dataset.kjOpen === '1') { t.classList.toggle('hidden'); return; }
+        t.dataset.kjOpen = '1';
+        t.classList.remove('hidden');
+        kjOpenEntryInto(t, Number(entryBtn.getAttribute('data-kj-entry')));
+        return;
+      }
+      const groupBtn = ev.target.closest('[data-kj-group]');
+      if (groupBtn) {
+        const t = document.getElementById(groupBtn.getAttribute('data-kj-target'));
+        if (!t) return;
+        if (t.dataset.kjOpen === '1') { t.classList.toggle('hidden'); return; }
+        t.dataset.kjOpen = '1';
+        t.classList.remove('hidden');
+        kjOpenGroupInto(t, Number(groupBtn.getAttribute('data-kj-group')));
+        return;
+      }
+      const srcBtn = ev.target.closest('[data-kj-source]');
+      if (srcBtn) {
+        const t = document.getElementById(srcBtn.getAttribute('data-kj-target'));
+        if (!t) return;
+        if (t.dataset.kjOpen === '1') { t.classList.toggle('hidden'); return; }
+        t.dataset.kjOpen = '1';
+        t.classList.remove('hidden');
+        kjOpenSourceInto(t, Number(srcBtn.getAttribute('data-kj-source')));
+      }
+    });
+
+    function renderKojiCard(meta, raw, counters) {
+      const theme = getCardTheme(meta);
+      const data = state.loadedData[meta.id];
+      const vols = getDictVolumes(meta);
+      const fallbackPid = (vols[0] && vols[0].pid) || KJ_PID;
+      const qForDict = getDictQueryForHeadword(meta);
+      const res = (data && qForDict) ? searchDictionary(data, qForDict) : null;
+      const isDictFullIndexed = Boolean(meta.hasFullIndex || state.apiIndexedDicts.has(meta.id));
+      const isApiQueried = Boolean(state.apiEndpoint && state.apiLastQuery && state.apiLastQuery === raw && !state.apiError);
+      const apiHits = isApiQueried ? (state.apiMatchesByDict[meta.id] || []) : [];
+      const kjMeta = isApiQueried ? state.apiKoji : null;
+      const kwItems = kjMeta ? (kjMeta.kw_items || []) : [];
+      const srcItems = kjMeta ? (kjMeta.source_items || []) : [];
+      const tailItems = kjMeta ? (kjMeta.tail_items || []) : [];
+      const middleItems = kjMeta ? (kjMeta.middle_items || []) : [];
+      const titleHtml = state.singleBookId
+        ? escapeHtml(meta.title)
+        : `<button type="button" class="single-book-btn block max-w-full truncate text-left hover:underline decoration-2 underline-offset-2" data-single="${escapeHtml(meta.id)}" title="『${escapeHtml(meta.title)}』の単独辞典モードへ">${escapeHtml(meta.title)}</button>`;
+      const singleBtn = state.singleBookId ? '' : `<button type="button" class="single-book-btn inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition" data-single="${escapeHtml(meta.id)}" title="この辞典だけを引く"><i data-lucide="book-open" class="w-2.5 h-2.5"></i>単独</button>`;
+      const header = (badge) => `
+        <article class="bg-white rounded-xl border ${theme.cardBorder} shadow-sm px-3.5 py-3 flex flex-col justify-between gap-2">
+          <div class="space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-slate-900 leading-snug flex-1 min-w-0 truncate">${titleHtml}</h3>
+              </div>
+              <div class="flex items-center gap-1 mt-0.5 shrink-0">${singleBtn}${badge}</div>
+            </div>`;
+      const apiErrorNotice = (state.apiError && state.apiLastQuery === raw && isDictFullIndexed)
+        ? '<p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1.5 leading-relaxed">見出しとの一致を確認できませんでした（通信エラー等。表示の位置は目安です）。</p>'
+        : '';
+      const fullTextBtn = (frame) => `<a href="${kjFrameUrl(frame || 1)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>`;
+      const containsSection = (tailItems.length || middleItems.length) ? `
+        <div class="space-y-1">
+          <p class="kj-rel-label">「${escapeHtml(raw)}」を含む大分類・出典</p>
+          ${tailItems.map(x => x.section === 'kw' ? kjGroupHtml(x) : kjSourceRowHtml(x)).join('')}
+          ${middleItems.map(x => x.section === 'kw' ? kjGroupHtml(x) : kjSourceRowHtml(x)).join('')}
+        </div>` : '';
+      const hasAny = apiHits.length > 0 || kwItems.length > 0 || srcItems.length > 0 || tailItems.length > 0 || middleItems.length > 0;
+      if (isApiQueried && hasAny) {
+        counters.headwordHits++;
+        if (isDictFullIndexed) counters.entryHits += apiHits.length;
+        const badge = apiHits.length
+          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">立項あり</span>'
+          : kwItems.length
+          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">大分類</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold shrink-0">出典・著者</span>';
+        const primary = apiHits[0] || null;
+        const rowsHtml = apiHits.map(h => {
+          const eid = String(h.meta || '').replace('koji_eid:', '');
+          const tid = 'kjdet' + (++kjUid);
+          const side = h.side === 'L' ? '・左' : (h.side === 'R' ? '・右' : '');
+          const kj = h.koji || {};
+          return `<div class="py-1 border-t border-stone-100 first:border-t-0">
+            <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
+              ${kjBadges(kj.org)}
+              <strong class="text-[13px] text-slate-900">${escapeHtml(h.display)}</strong>
+              ${h.reading && h.reading !== h.display ? `<span class="kj-note">${escapeHtml(h.reading)}</span>` : ''}
+              <a href="${kjFrameUrl(h.frame)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link text-[11px] font-semibold text-[#7E46A8] hover:underline">${h.frame}コマ${side}</a>
+              ${kj.t === 'v' ? '<span class="kj-note">索引のみ</span>' : `<button type="button" class="wlsp-more" data-kj-entry="${eid}" data-kj-target="${tid}">詳細</button>`}
+            </div>
+            ${kjSrcLine(kj)}
+            <div id="${tid}" class="hidden"></div>
+          </div>`;
+        }).join('');
+        const kwSection = kwItems.length ? `<div><p class="kj-rel-label">大分類</p>${kwItems.map(g => kjGroupHtml(g)).join('')}</div>` : '';
+        const srcSection = srcItems.length ? `<div><p class="kj-rel-label">出典・著者</p>${srcItems.map(s => kjSourceRowHtml(s)).join('')}</div>` : '';
+        return `${header(badge)}
+            ${primary ? `<div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 text-xs text-stone-500">
+              <span class="text-slate-900 font-semibold"><span class="font-mono font-bold text-sm">${primary.frame}</span>コマ目</span>
+              <span class="truncate">見出し：<strong class="text-slate-700">${escapeHtml(primary.display)}</strong></span>
+            </div>` : ''}
+          </div>
+          <div class="space-y-1.5">
+            ${primary ? `<div class="flex items-center gap-1.5">
+              <a href="${kjFrameUrl(primary.frame)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
+              ${fullTextBtn(primary.frame)}
+            </div>` : `<div class="flex items-center gap-1.5">${fullTextBtn(1)}</div>`}
+            ${apiErrorNotice}
+            ${rowsHtml ? `<div>${rowsHtml}</div>` : ''}
+            ${kwSection}
+            ${srcSection}
+            ${containsSection}
+          </div>
+        </article>`;
+      }
+      // API で 0 件（全見出し確定）→ 立項なし（推定）
+      if (isApiQueried && isDictFullIndexed) {
+        counters.headwordHits++;
+        const badge = '<span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-600 text-[10px] font-semibold shrink-0">立項なし（推定）</span>';
+        const nohitFrame = kjMeta && kjMeta.nohit ? kjMeta.nohit.body_frame : null;
+        const landing = nohitFrame
+          ? `<div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 text-xs text-stone-500">
+              <span class="text-slate-900 font-semibold"><span class="font-mono font-bold text-sm">${nohitFrame}</span>コマ目</span>
+              <span class="truncate">推定位置</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <a href="${kjFrameUrl(nohitFrame)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
+              ${fullTextBtn(nohitFrame)}
+            </div>`
+          : res
+          ? `<div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 text-xs text-stone-500">
+              <span class="text-slate-900 font-semibold"><span class="font-mono font-bold text-sm">${res.frame}</span>コマ目</span>
+              <span class="truncate">見出し：<strong class="text-slate-700">${escapeHtml(res.matchedHeadword || '')}</strong>${res.nextHeadword ? ' 〜 ' + escapeHtml(res.nextHeadword) : ' 〜'}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <a href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
+              ${fullTextBtn(res.frame)}
+            </div>`
+          : `<div class="flex items-center gap-1.5">${fullTextBtn(1)}</div>`;
+        return `${header(badge)}
+          </div>
+          <div class="space-y-1.5">
+            ${apiErrorNotice}
+            ${landing}
+          </div>
+        </article>`;
+      }
+      // 静的のみ（API 未照会・エラー時）: 推定着地カード
+      if (!res) {
+        if (vols.length === 0) return '';
+        counters.fulltextHits++;
+        return `${header('<span class="px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 text-[10px] font-medium shrink-0">全文検索</span>')}
+          </div>
+          <div class="space-y-1.5">
+            ${apiErrorNotice}
+            <div class="flex items-center gap-1.5">${fullTextBtn(1)}</div>
+          </div>
+        </article>`;
+      }
+      counters.headwordHits++;
+      return `${header('<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold shrink-0">コマ索引</span>')}
+          <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 text-xs text-stone-500">
+            <span class="text-slate-900 font-semibold"><span class="font-mono font-bold text-sm">${res.frame}</span>コマ目</span>
+            <span class="truncate">見出し：<strong class="text-slate-700">${escapeHtml(res.matchedHeadword || '')}</strong>${res.nextHeadword ? ' 〜 ' + escapeHtml(res.nextHeadword) : ' 〜'}</span>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          ${apiErrorNotice}
+          <div class="flex items-center gap-1.5">
+            <a href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 ${theme.primaryBtn} text-xs font-semibold rounded-lg transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> デジコレで開く</a>
+            ${fullTextBtn(res.frame)}
+          </div>
+        </div>
+      </article>`;
+    }
+
     function renderNdlCard(meta, raw, counters) {
       if (meta.id === 'britannica') return renderBritannicaCard(meta, raw, counters);
       if (meta.id === 'concorde') return renderConcordeCard(meta, raw, counters);
       if (meta.id === 'saito') return renderSaitoCard(meta, raw, counters);
       if (meta.id === 'fukutake') return renderFukutakeCard(meta, raw, counters);
+      if (meta.id === 'koji_zokushin') return renderKojiCard(meta, raw, counters);
       const data = state.loadedData[meta.id];
       const vols = getDictVolumes(meta);
       if (!data && vols.length === 0) return '';
