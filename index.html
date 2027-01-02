@@ -5807,7 +5807,7 @@ function renderSaitoCard(meta, raw, counters) {
         h += `<div><p class="kj-rel-label">用例 ${yourei.length}件</p>${yourei.slice(0, 3).map(c => `<p class="kj-src"><span class="inline-flex items-center gap-1">${kjBadge(c.o)}<span>${kjCitText(c)}</span></span></p>`).join('')}${yourei.length > 3 ? `<p class="kj-note">ほか${yourei.length - 3}件（詳細は出典検索で）</p>` : ''}</div>`;
       }
       if ((e.kw_heads || []).length) {
-        h += `<div><p class="kj-rel-label">掲載大分類</p><div class="wlsp-chips">${e.kw_heads.map(k => `<button type="button" class="wlsp-chip" data-kj-group="${k.gid}" data-kj-target="kjgrp${e.eid}-${k.gid}">${escapeHtml(k.kana || '')}${k.kanji ? '〔' + escapeHtml(k.kanji) + '〕' : ''}</button>`).join('')}</div>`
+        h += `<div><p class="kj-rel-label">掲載大分類</p><div class="wlsp-chips">${e.kw_heads.map(k => `<button type="button" class="wlsp-chip" data-kj-group="${k.gid}" data-kj-target="kjgrp${e.eid}-${k.gid}">${escapeHtml(k.kana || '')}${k.kanji ? '〔' + escapeHtml(k.kanji) + '〕' : ''} <span data-kj-state>開く</span></button>`).join('')}</div>`
           + e.kw_heads.map(k => `<div id="kjgrp${e.eid}-${k.gid}" class="hidden mt-1"></div>`).join('') + '</div>';
       }
       return h + '</div>';
@@ -5842,6 +5842,14 @@ function renderSaitoCard(meta, raw, counters) {
       }
       if (window.lucide) window.lucide.createIcons();
     }
+    function kjSyncToggleLabel(btn, t) {
+      const closed = t.classList.contains('hidden');
+      const stateEl = btn.querySelector('[data-kj-state]');
+      if (stateEl) { stateEl.textContent = closed ? '開く' : '閉じる'; return; }
+      if (btn.hasAttribute('data-kj-entry')) { btn.textContent = closed ? '詳細' : '閉じる'; return; }
+      const cur = btn.textContent.trim();
+      if (cur === '開く' || cur === '閉じる') btn.textContent = closed ? '開く' : '閉じる';
+    }
     document.addEventListener('click', (ev) => {
       const moreBtn = ev.target.closest('[data-kj-more]');
       if (moreBtn) {
@@ -5856,9 +5864,10 @@ function renderSaitoCard(meta, raw, counters) {
       if (entryBtn) {
         const t = document.getElementById(entryBtn.getAttribute('data-kj-target'));
         if (!t) return;
-        if (t.dataset.kjOpen === '1') { t.classList.toggle('hidden'); return; }
+        if (t.dataset.kjOpen === '1') { t.classList.toggle('hidden'); kjSyncToggleLabel(entryBtn, t); return; }
         t.dataset.kjOpen = '1';
         t.classList.remove('hidden');
+        kjSyncToggleLabel(entryBtn, t);
         kjOpenEntryInto(t, Number(entryBtn.getAttribute('data-kj-entry')));
         return;
       }
@@ -5866,9 +5875,10 @@ function renderSaitoCard(meta, raw, counters) {
       if (groupBtn) {
         const t = document.getElementById(groupBtn.getAttribute('data-kj-target'));
         if (!t) return;
-        if (t.dataset.kjOpen === '1') { t.classList.toggle('hidden'); return; }
+        if (t.dataset.kjOpen === '1') { t.classList.toggle('hidden'); kjSyncToggleLabel(groupBtn, t); return; }
         t.dataset.kjOpen = '1';
         t.classList.remove('hidden');
+        kjSyncToggleLabel(groupBtn, t);
         kjOpenGroupInto(t, Number(groupBtn.getAttribute('data-kj-group')));
         return;
       }
@@ -5876,9 +5886,10 @@ function renderSaitoCard(meta, raw, counters) {
       if (srcBtn) {
         const t = document.getElementById(srcBtn.getAttribute('data-kj-target'));
         if (!t) return;
-        if (t.dataset.kjOpen === '1') { t.classList.toggle('hidden'); return; }
+        if (t.dataset.kjOpen === '1') { t.classList.toggle('hidden'); kjSyncToggleLabel(srcBtn, t); return; }
         t.dataset.kjOpen = '1';
         t.classList.remove('hidden');
+        kjSyncToggleLabel(srcBtn, t);
         kjOpenSourceInto(t, Number(srcBtn.getAttribute('data-kj-source')));
       }
     });
