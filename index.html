@@ -5928,7 +5928,7 @@ function renderSaitoCard(meta, raw, counters) {
       const fullTextBtn = (frame) => `<a href="${kjFrameUrl(frame || 1)}?keyword=${encodeURIComponent(raw)}" target="_blank" rel="noopener noreferrer" class="open-ndl-link inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium ${theme.subBtn} rounded-lg shrink-0 transition" title="デジコレでこの辞典内を「${escapeHtml(raw)}」で全文検索"><i data-lucide="search" class="w-3.5 h-3.5"></i> 全文検索</a>`;
       const containsSection = (tailItems.length || middleItems.length) ? `
         <div class="space-y-1">
-          <p class="kj-rel-label">「${escapeHtml(raw)}」を含む大分類・出典</p>
+          <p class="kj-rel-label">「${escapeHtml(raw)}」を含む大分類</p>
           ${tailItems.map(x => x.section === 'kw' ? kjGroupHtml(x) : kjSourceRowHtml(x)).join('')}
           ${middleItems.map(x => x.section === 'kw' ? kjGroupHtml(x) : kjSourceRowHtml(x)).join('')}
         </div>` : '';
